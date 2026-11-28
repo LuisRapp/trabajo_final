@@ -28,9 +28,9 @@ Rama: `feat/rediseno-front-uniforme` · Entrega: `ask-on-risk` · Runner: `php a
 
 ## Tasks
 
-- T1 — Fundación CSS: escala `type-*` + `.page-shell`/`.page-stack`. Aditivo, no altera clases existentes. — inline — [ ]
-- T2 — Componentes `x-ui.page-header` y `x-ui.card-header`. Aditivos. — inline — [ ]
-- T3 — Piloto `empleados` + `ventas`: encabezado de página y encabezado de card. Solo markup. — inline — [ ]
+- T1 — Fundación CSS: escala `type-*` + `.page-shell`/`.page-stack`. Aditivo, no altera clases existentes. — inline — [x] commit `269f0b3`
+- T2 — Componentes `x-ui.page-header` y `x-ui.card-header`. Aditivos. — inline — [x] commit `269f0b3`
+- T3 — Piloto `empleados` + `ventas`: encabezado de página y encabezado de card. Solo markup. — inline — [x] commit `ab11c22`
 
 ## Oleadas (a expandir como tasks cuando se aborde cada una)
 
@@ -50,3 +50,4 @@ Rama: `feat/rediseno-front-uniforme` · Entrega: `ask-on-risk` · Runner: `php a
 - **L3 (verbatim):** "me refiero solo al front end, la capa de negocio no, eso yo ya lo limpie en la sesion anterior porfavor no toques eso porque vas a buguear"
 - **L4 (verbatim):** "si toca codigo sino como vas a poder redisenar algo, perdon fue un error mio al expresarme"
 - **L5 — Diagnóstico con evidencia:** 11 variantes de `h1`; `h2` a `text-sm` (12) vs `h3` a `text-base` (30); `main-content` con `padding: 1rem` más ~30 pantallas sumando `px-4 py-6`; 3 layouts coexistiendo (1 real, 2 muertos); 4 archivos con colores legacy; 28 cards con la misma banda `bg-corteza-suave` y `h5` en dos tamaños distintos (18px y 14px). Memoria #159 dejó anotado: "Aplicar el mismo sistema de diseño a otros módulos restantes del ERP".
+- **L6 — Verificación de la fundación:** `php artisan view:cache` OK (compilan las 159 vistas), `npm run build` OK (7 clases `type-*`/`page-*` presentes en el CSS compilado), `php artisan test` → **852 passed, 9 skipped**. `git diff --name-only` de los dos commits: solo `.css`, `.blade.php` y el `.md` del task (S1 respetada). Sin cambios en `app/`, `database/`, `routes/`, `config/` ni `tests/`.
