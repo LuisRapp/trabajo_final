@@ -10,53 +10,53 @@
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         @can('gestionar-usuarios')
-            <x-ui.module-card titulo="Usuarios" icono="users" :href="route('usuarios.index')" />
+            <x-ui.module-card title="Usuarios" icon="users" :href="route('usuarios.index')" />
         @endcan
 
         @can('gestionar-permisos')
-            <x-ui.module-card titulo="Roles y Permisos" icono="shield-check" :href="route('roles-permisos.index')" />
+            <x-ui.module-card title="Roles y Permisos" icon="shield-check" :href="route('roles-permisos.index')" />
         @endcan
 
         @can('ver-auditoria')
             <x-ui.module-card
-                titulo="Auditorías"
-                icono="document-text"
+                title="Auditorías"
+                icon="document-text"
                 :href="route('auditorias.index')"
-                accion="Ver historial"
+                action="Ver historial"
             />
         @endcan
 
         @can('configurar-mantenimiento')
             <x-ui.module-card
-                titulo="Configuración Mantenimiento"
-                icono="calendar-date-range"
+                title="Configuración Mantenimiento"
+                icon="calendar-date-range"
                 :href="route('configuracion-mantenimiento.index')"
-                accion="Configurar"
+                action="Configurar"
             />
         @endcan
 
         @can('ver-categorias-madera')
-            <x-ui.module-card titulo="Categorías de Madera" icono="tag" :href="route('categorias-madera.index')" />
+            <x-ui.module-card title="Categorías de Madera" icon="tag" :href="route('categorias-madera.index')" />
         @endcan
 
         @can('ver-unidades-medida')
-            <x-ui.module-card titulo="Unidades de Medida" icono="scale" :href="route('unidades-medida.index')" />
+            <x-ui.module-card title="Unidades de Medida" icon="scale" :href="route('unidades-medida.index')" />
         @endcan
 
         @can('ver-lista-precios')
-            <x-ui.module-card titulo="Lista de Precios" icono="currency-dollar" :href="route('lista-precios.index')" />
+            <x-ui.module-card title="Lista de Precios" icon="currency-dollar" :href="route('lista-precios.index')" />
         @endcan
 
         @can('ver-tipos-maquinaria')
-            <x-ui.module-card titulo="Tipos de Maquinaria" icono="cog-6-tooth" :href="route('tipos-maquinaria.index')" />
+            <x-ui.module-card title="Tipos de Maquinaria" icon="cog-6-tooth" :href="route('tipos-maquinaria.index')" />
         @endcan
 
         @can('ver-tipos-mantenimiento')
-            <x-ui.module-card titulo="Tipos de Mantenimiento" icono="wrench-screwdriver" :href="route('tipos-mantenimiento.index')" />
+            <x-ui.module-card title="Tipos de Mantenimiento" icon="wrench-screwdriver" :href="route('tipos-mantenimiento.index')" />
         @endcan
 
         @can('ver-roles-laborales')
-            <x-ui.module-card titulo="Roles Laborales" icono="briefcase" :href="route('roles-laborales.index')" />
+            <x-ui.module-card title="Roles Laborales" icon="briefcase" :href="route('roles-laborales.index')" />
         @endcan
     </div>
 </div>

@@ -11,6 +11,10 @@
                 <x-dynamic-component component="flux::icon.{{ $icon }}" class="size-6 shrink-0 text-pino" />
             @endif
             <span class="truncate">{{ $title }}</span>
+
+            @isset($badge)
+                <span class="shrink-0">{{ $badge }}</span>
+            @endisset
         </h1>
 
         @if ($description)

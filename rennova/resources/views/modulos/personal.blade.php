@@ -10,39 +10,39 @@
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         @can('ver-empleados')
-            <x-ui.module-card titulo="Empleados" icono="user" :href="route('empleados.index')" />
+            <x-ui.module-card title="Empleados" icon="user" :href="route('empleados.index')" />
         @endcan
 
         @can('ver-choferes')
-            <x-ui.module-card titulo="Choferes" icono="identification" :href="route('choferes.index')" />
+            <x-ui.module-card title="Choferes" icon="identification" :href="route('choferes.index')" />
         @endcan
 
         @can('ver-adelantos')
-            <x-ui.module-card titulo="Adelantos" icono="banknotes" :href="route('adelantos.index')" />
+            <x-ui.module-card title="Adelantos" icon="banknotes" :href="route('adelantos.index')" />
         @endcan
 
         @can('ver-recibos')
-            <x-ui.module-card titulo="Recibos" icono="document-text" :href="route('recibos.index')" />
+            <x-ui.module-card title="Recibos" icon="document-text" :href="route('recibos.index')" />
         @endcan
 
         @can('ver-liquidacion-pagos')
-            <x-ui.module-card titulo="Liquidación de Pagos" icono="calculator" :href="route('liquidacion-pagos.index')" />
+            <x-ui.module-card title="Liquidación de Pagos" icon="calculator" :href="route('liquidacion-pagos.index')" />
         @endcan
 
         @can('ver-asignaciones-lote')
-            <x-ui.module-card titulo="Asignaciones por Lote" icono="link" :href="route('asignaciones-lote.index')" />
+            <x-ui.module-card title="Asignaciones por Lote" icon="link" :href="route('asignaciones-lote.index')" />
         @endcan
 
         @can('ver-roles-laborales')
-            <x-ui.module-card titulo="Roles Laborales" icono="shield-check" :href="route('roles-laborales.index')" />
+            <x-ui.module-card title="Roles Laborales" icon="shield-check" :href="route('roles-laborales.index')" />
         @endcan
 
         @can('ver-roles-laborales')
             <x-ui.module-card
-                titulo="Histórico Roles"
-                icono="clock"
+                title="Histórico Roles"
+                icon="clock"
                 :href="route('historico-roles-laborales.index')"
-                accion="Ver histórico"
+                action="Ver histórico"
             />
         @endcan
     </div>
