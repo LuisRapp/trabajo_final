@@ -1,24 +1,19 @@
-<div class="w-full py-6 px-4 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-tinta flex items-center gap-2">
-            <flux:icon.clipboard-document-list class="size-6 text-pino" />
-            Auditorías del Sistema
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Auditorías del Sistema"
+        description="Registro de cambios con usuario, entidad y fecha."
+        icon="clipboard-document-list"
+    />
 
     <x-ui.card class="overflow-hidden">
-        <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-            <div class="flex items-center justify-between">
-                <h2 class="text-sm font-semibold text-tinta flex items-center gap-2">
-                    <flux:icon.clock class="size-4" />
-                    Registro de Cambios
-                </h2>
+        <x-ui.card-header title="Registro de Cambios" icon="clock">
+            <x-slot:actions>
                 <x-ui.button type="button" variant="secondary" size="sm" icon="magnifying-glass"
                     wire:click="toggleFiltros" aria-controls="filtrosAuditoria" aria-expanded="{{ $mostrarFiltros ? 'true' : 'false' }}">
                     Filtros
                 </x-ui.button>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-ui.card-header>
         <div class="p-6">
             <!-- Filtros Colapsables -->
             @if($mostrarFiltros)
@@ -155,15 +150,13 @@
         @if(isset($modalDetalle) && $modalDetalle == $auditoria->id)
         <div class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center" wire:key="modal-{{ $auditoria->id }}">
             <div class="bg-white rounded-sm border border-arena shadow-xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-                <div class="bg-corteza-suave border-b border-arena px-6 py-4 flex justify-between items-center">
-                    <h5 class="text-lg font-semibold text-tinta flex items-center gap-2">
-                        <flux:icon.information-circle class="size-5 text-pino" />
-                        Detalles de Auditoría #{{ $auditoria->id }}
-                    </h5>
-                    <button type="button" class="text-tinta-suave hover:text-tinta" wire:click="$set('modalDetalle', null)">
-                        <flux:icon.x-mark class="size-5" />
-                    </button>
-                </div>
+                <x-ui.card-header title="Detalles de Auditoría #{{ $auditoria->id }}" icon="information-circle">
+                    <x-slot:actions>
+                        <button type="button" class="text-tinta-suave hover:text-tinta" wire:click="$set('modalDetalle', null)">
+                            <flux:icon.x-mark class="size-5" />
+                        </button>
+                    </x-slot:actions>
+                </x-ui.card-header>
                 <div class="p-6">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 pb-4 border-b border-arena">
                         <div>
@@ -194,7 +187,7 @@
                     @endif
 
                     @if($auditoria->event === 'updated' && $auditoria->old_values && $auditoria->new_values)
-                        <h6 class="mb-3 text-sm font-semibold text-tinta flex items-center gap-2">
+                        <h6 class="type-card-title mb-3 flex items-center gap-2">
                             <flux:icon.arrow-right class="size-4 text-pino" />
                             Cambios Realizados
                         </h6>
@@ -229,7 +222,7 @@
                             </table>
                         </x-ui.table-container>
                     @elseif($auditoria->event === 'created' && $auditoria->new_values)
-                        <h6 class="mb-3 text-sm font-semibold text-tinta flex items-center gap-2">
+                        <h6 class="type-card-title mb-3 flex items-center gap-2">
                             <flux:icon.arrow-right class="size-4 text-pino" />
                             Datos Creados
                         </h6>
@@ -237,7 +230,7 @@
                             <pre class="text-sm max-h-[400px] overflow-y-auto text-tinta"><code>{{ json_encode($auditoria->new_values, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</code></pre>
                         </div>
                     @elseif($auditoria->event === 'deleted' && $auditoria->old_values)
-                        <h6 class="mb-3 text-sm font-semibold text-tinta flex items-center gap-2">
+                        <h6 class="type-card-title mb-3 flex items-center gap-2">
                             <flux:icon.arrow-right class="size-4 text-pino" />
                             Datos Eliminados
                         </h6>

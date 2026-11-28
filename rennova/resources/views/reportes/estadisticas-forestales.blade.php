@@ -1,17 +1,16 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="w-full py-6 px-4 sm:px-6 lg:px-8">
-    <div class="mb-6 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div>
-            <h1 class="text-2xl font-bold text-tinta flex items-center gap-2">
-                <flux:icon.chart-bar class="size-6 text-pino" />
-                Estadísticas Forestales
-            </h1>
-            <p class="mt-1 text-sm text-tinta-suave">Análisis de costos, ingresos y rentabilidad por lote</p>
-        </div>
-        <p class="text-xs text-tinta-suave">Rango actual: <span class="font-semibold text-tinta">{{ $rango_label ?? '' }}</span></p>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Estadísticas Forestales"
+        description="Análisis de costos, ingresos y rentabilidad por lote."
+        icon="chart-bar"
+    >
+        <x-slot:actions>
+            <p class="text-xs text-tinta-suave">Rango actual: <span class="font-semibold text-tinta">{{ $rango_label ?? '' }}</span></p>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if($lotes->isEmpty())
         <x-ui.alert variant="warning" class="mb-6">
@@ -21,7 +20,7 @@
         <x-ui.card class="mb-6">
             <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between p-4">
                 <div>
-                    <h2 class="text-sm font-semibold text-tinta">Reportes PDF</h2>
+                    <h2 class="type-card-title">Reportes PDF</h2>
                     <p class="mt-1 text-xs text-tinta-suave">Generá reportes por lote o global con rango de fechas.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -36,23 +35,24 @@
         </x-ui.card>
 
         <div id="reporteModal"
-            style="position:fixed; inset:0; z-index:9999; display:none; align-items:center; justify-content:center; background:rgba(28,25,23,0.55); padding:16px;">
-            <div style="width:100%; max-width:640px; background:#ffffff; border:1px solid #d6d3cd; border-radius:12px; padding:20px; box-shadow:0 20px 40px rgba(28,25,23,0.25);">
-                <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:12px; border-bottom:1px solid #d6d3cd;">
-                    <h3 style="font-size:14px; font-weight:700; color:#1c1917; margin:0;">Generar reporte PDF</h3>
-                    <button type="button" id="closeReporteModal" style="background:transparent; border:none; font-size:16px; color:#57534e; cursor:pointer;">
+            class="fixed inset-0 z-[9999] items-center justify-center bg-tinta/55 p-4"
+            style="display:none;">
+            <div class="w-full max-w-2xl rounded-sm border border-arena bg-white p-5 shadow-xl">
+                <div class="flex items-center justify-between border-b border-arena pb-3">
+                    <h3 class="type-section-title">Generar reporte PDF</h3>
+                    <button type="button" id="closeReporteModal" class="text-tinta-suave transition-colors hover:text-tinta">
                         <flux:icon.x-mark class="size-5" />
                     </button>
                 </div>
 
-                <form id="reporteForm" method="GET" action="{{ route('reportes.estadisticas-forestales.pdf') }}" target="_blank" style="display:grid; gap:16px; margin-top:16px;">
-                    <div style="border:1px solid #d6d3cd; border-radius:12px; padding:16px;">
-                        <div style="margin-bottom:12px; font-size:12px; font-weight:700; color:#1c1917;">Configuración del reporte</div>
-                        <div style="display:grid; gap:12px;">
+                <form id="reporteForm" method="GET" action="{{ route('reportes.estadisticas-forestales.pdf') }}" target="_blank" class="mt-4 grid gap-4">
+                    <div class="rounded-sm border border-arena p-4">
+                        <div class="type-caption mb-3">Configuración del reporte</div>
+                        <div class="grid gap-3">
                             <div>
-                                <label style="display:block; font-size:12px; font-weight:600; color:#57534e; margin-bottom:6px;">Lote (opcional)</label>
+                                <label class="mb-1.5 block text-xs font-semibold text-tinta-suave">Lote (opcional)</label>
                                 <input type="text" id="loteSearch" list="lotesList" placeholder="Buscar lote por nombre o ID"
-                                    style="width:100%; border:1px solid #d6d3cd; border-radius:8px; padding:8px 10px; font-size:13px; color:#1c1917; background:#ffffff;" />
+                                    class="form-input" />
                                 <datalist id="lotesList">
                                     <option value="Todos los lotes"></option>
                                     @foreach($lotes as $lote)
@@ -60,24 +60,24 @@
                                     @endforeach
                                 </datalist>
                                 <input type="hidden" name="id_lote" id="idLoteValue" />
-                                <p style="margin-top:6px; font-size:11px; color:#57534e;">Si elegís un lote, se genera el reporte de ese lote. Si lo dejás vacío, es global.</p>
-                                <p id="loteSearchStatus" style="margin-top:6px; font-size:11px; color:#991b1b; display:none;"></p>
+                                <p class="mt-1.5 text-xs text-tinta-suave">Si elegís un lote, se genera el reporte de ese lote. Si lo dejás vacío, es global.</p>
+                                <p id="loteSearchStatus" class="mt-1.5 hidden text-xs text-tierra"></p>
                             </div>
-                            <div style="display:grid; gap:12px; grid-template-columns: repeat(2, minmax(0, 1fr));">
+                            <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label style="display:block; font-size:12px; font-weight:600; color:#57534e; margin-bottom:6px;">Desde</label>
-                                    <input type="date" id="fechaDesde" name="desde" style="width:100%; border:1px solid #d6d3cd; border-radius:8px; padding:8px 10px; font-size:13px; color:#1c1917; background:#ffffff;" />
+                                    <label class="mb-1.5 block text-xs font-semibold text-tinta-suave">Desde</label>
+                                    <input type="date" id="fechaDesde" name="desde" class="form-input" />
                                 </div>
                                 <div>
-                                    <label style="display:block; font-size:12px; font-weight:600; color:#57534e; margin-bottom:6px;">Hasta</label>
-                                    <input type="date" id="fechaHasta" name="hasta" style="width:100%; border:1px solid #d6d3cd; border-radius:8px; padding:8px 10px; font-size:13px; color:#1c1917; background:#ffffff;" />
+                                    <label class="mb-1.5 block text-xs font-semibold text-tinta-suave">Hasta</label>
+                                    <input type="date" id="fechaHasta" name="hasta" class="form-input" />
                                 </div>
                             </div>
-                            <p id="dateRangeStatus" style="margin-top:4px; font-size:11px; color:#991b1b; display:none;"></p>
+                            <p id="dateRangeStatus" class="mt-1 hidden text-xs text-tierra"></p>
                         </div>
                     </div>
 
-                    <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <div class="flex justify-end gap-2">
                         <x-ui.button type="button" id="cancelReporteModal" variant="secondary" size="sm">
                             Cancelar
                         </x-ui.button>
@@ -92,38 +92,38 @@
         <!-- KPI Cards -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
             <x-ui.card class="p-4">
-                <p class="text-xs font-medium text-tinta-suave">Precio Promedio Venta</p>
-                <p class="mt-2 text-lg font-bold text-tinta">${{ number_format($estadisticas_globales['precio_promedio'], 2) }}/tn</p>
+                <p class="type-caption">Precio Promedio Venta</p>
+                <p class="type-metric mt-2">${{ number_format($estadisticas_globales['precio_promedio'], 2) }}/tn</p>
             </x-ui.card>
             <x-ui.card class="p-4">
-                <p class="text-xs font-medium text-tinta-suave">Costo Promedio</p>
-                <p class="mt-2 text-lg font-bold text-tinta">${{ number_format($estadisticas_globales['costo_promedio'], 2) }}/tn</p>
+                <p class="type-caption">Costo Promedio</p>
+                <p class="type-metric mt-2">${{ number_format($estadisticas_globales['costo_promedio'], 2) }}/tn</p>
             </x-ui.card>
             <x-ui.card class="p-4">
-                <p class="text-xs font-medium text-tinta-suave">Punto de Equilibrio</p>
-                <p class="mt-2 text-lg font-bold text-tinta">{{ number_format($estadisticas_globales['punto_equilibrio'], 2) }} tn/día</p>
+                <p class="type-caption">Punto de Equilibrio</p>
+                <p class="type-metric mt-2">{{ number_format($estadisticas_globales['punto_equilibrio'], 2) }} tn/día</p>
             </x-ui.card>
             <x-ui.card class="p-4">
-                <p class="text-xs font-medium text-tinta-suave">Rentabilidad Promedio</p>
-                <p class="mt-2 text-lg font-bold {{ $estadisticas_globales['rentabilidad_promedio'] >= 0 ? 'text-musgo' : 'text-tierra' }}">
+                <p class="type-caption">Rentabilidad Promedio</p>
+                <p class="type-metric mt-2 {{ $estadisticas_globales['rentabilidad_promedio'] >= 0 ? 'text-musgo' : 'text-tierra' }}">
                     ${{ number_format($estadisticas_globales['rentabilidad_promedio'], 2) }}/tn
                 </p>
             </x-ui.card>
             <x-ui.card class="p-4">
-                <p class="text-xs font-medium text-tinta-suave">Ingresos Totales</p>
-                <p class="mt-2 text-lg font-bold text-tinta">${{ number_format($estadisticas_globales['ingresos_totales'], 2) }}</p>
+                <p class="type-caption">Ingresos Totales</p>
+                <p class="type-metric mt-2">${{ number_format($estadisticas_globales['ingresos_totales'], 2) }}</p>
             </x-ui.card>
             <x-ui.card class="p-4">
-                <p class="text-xs font-medium text-tinta-suave">Rendimiento</p>
-                <p class="mt-2 text-lg font-bold text-tinta">{{ number_format($estadisticas_globales['rendimiento'], 2) }} tn/ha</p>
+                <p class="type-caption">Rendimiento</p>
+                <p class="type-metric mt-2">{{ number_format($estadisticas_globales['rendimiento'], 2) }} tn/ha</p>
             </x-ui.card>
             <x-ui.card class="p-4">
-                <p class="text-xs font-medium text-tinta-suave">Prod. por Día Operativo</p>
-                <p class="mt-2 text-lg font-bold text-tinta">{{ number_format($estadisticas_globales['tn_dia_operativo'], 2) }} tn/día</p>
+                <p class="type-caption">Prod. por Día Operativo</p>
+                <p class="type-metric mt-2">{{ number_format($estadisticas_globales['tn_dia_operativo'], 2) }} tn/día</p>
             </x-ui.card>
             <x-ui.card class="p-4">
-                <p class="text-xs font-medium text-tinta-suave">Margen Bruto</p>
-                <p class="mt-2 text-lg font-bold {{ $estadisticas_globales['margen_bruto_pct'] >= 0 ? 'text-musgo' : 'text-tierra' }}">
+                <p class="type-caption">Margen Bruto</p>
+                <p class="type-metric mt-2 {{ $estadisticas_globales['margen_bruto_pct'] >= 0 ? 'text-musgo' : 'text-tierra' }}">
                     {{ number_format($estadisticas_globales['margen_bruto_pct'], 2) }}%
                 </p>
             </x-ui.card>
@@ -132,9 +132,8 @@
         <!-- GRÁFICO 1: Producción vs Punto de Equilibrio -->
         <div class="mb-6">
             <x-ui.card>
-                <div class="border-b border-arena px-4 py-3">
-                    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                        <h2 class="text-sm font-semibold text-tinta">Producción vs Punto de Equilibrio ({{ $rango_label ?? '' }})</h2>
+                <x-ui.card-header title="Producción vs Punto de Equilibrio ({{ $rango_label ?? '' }})">
+                    <x-slot:actions>
                         <form method="GET" action="{{ route('reportes.estadisticas-forestales') }}" class="flex flex-nowrap items-center gap-2">
                             <input type="date" name="desde" value="{{ $filtro_desde ?? '' }}" max="{{ now()->toDateString() }}"
                                 class="form-input h-8 w-32 min-w-[8rem] px-2 text-xs" />
@@ -145,8 +144,8 @@
                                 Aplicar
                             </x-ui.button>
                         </form>
-                    </div>
-                </div>
+                    </x-slot:actions>
+                </x-ui.card-header>
                 <div class="p-4">
                     <div id="chartProduccion"></div>
                 </div>
@@ -156,18 +155,14 @@
         <!-- GRÁFICOS 2 y 3 -->
         <div class="grid grid-cols-1 gap-4 mb-6 lg:grid-cols-2">
             <x-ui.card>
-                <div class="border-b border-arena px-4 py-3">
-                    <h2 class="text-sm font-semibold text-tinta">Distribución de Costos</h2>
-                </div>
+                <x-ui.card-header title="Distribución de Costos" />
                 <div class="p-4">
                     <div id="chartDistribucion"></div>
                 </div>
             </x-ui.card>
 
             <x-ui.card>
-                <div class="border-b border-arena px-4 py-3">
-                    <h2 class="text-sm font-semibold text-tinta">Evolución Costo por Tonelada ({{ $rango_label ?? '' }})</h2>
-                </div>
+                <x-ui.card-header title="Evolución Costo por Tonelada ({{ $rango_label ?? '' }})" />
                 <div class="p-4">
                     <div id="chartEvolucion"></div>
                 </div>
@@ -176,9 +171,7 @@
 
         <!-- TABLA: Detalle por Lote -->
         <x-ui.card>
-            <div class="border-b border-arena px-4 py-3">
-                <h2 class="text-sm font-semibold text-tinta">Detalle por Lote</h2>
-            </div>
+            <x-ui.card-header title="Detalle por Lote" />
             <x-ui.table-container>
                 <table class="data-table">
                     <colgroup>
@@ -247,10 +240,10 @@
 
         <!-- Tendencia Mes vs Mes -->
         <x-ui.card class="mt-6">
-            <div class="border-b border-arena px-4 py-3">
-                <h2 class="text-sm font-semibold text-tinta">Tendencia Mensual de Producción (meses cerrados)</h2>
-                <p class="mt-1 text-xs text-tinta-suave">La variación se calcula solo entre meses cerrados; el mes en curso se marca como parcial.</p>
-            </div>
+            <x-ui.card-header
+                title="Tendencia Mensual de Producción (meses cerrados)"
+                description="La variación se calcula solo entre meses cerrados; el mes en curso se marca como parcial."
+            />
             <x-ui.table-container>
                 <table class="data-table">
                     <thead>
@@ -286,7 +279,7 @@
         <!-- Información y Recomendaciones -->
         <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <x-ui.card class="p-4">
-                <h3 class="text-sm font-semibold text-tinta">Cómo interpretar los datos</h3>
+                <h3 class="type-card-title">Cómo interpretar los datos</h3>
                 <ul class="mt-3 space-y-2 text-sm text-tinta-suave">
                     <li><span class="font-semibold text-tinta">Precio Promedio:</span> Precio unitario esperado por tonelada.</li>
                     <li><span class="font-semibold text-tinta">Costo Promedio:</span> Costo operacional por tonelada (insumos + maquinaria + mano de obra).</li>
@@ -295,7 +288,7 @@
                 </ul>
             </x-ui.card>
             <x-ui.card class="p-4">
-                <h3 class="text-sm font-semibold text-tinta">Recomendaciones</h3>
+                <h3 class="type-card-title">Recomendaciones</h3>
                 <ul class="mt-3 space-y-2 text-sm text-tinta-suave">
                     <li>Si rentabilidad &gt; 0: El lote es rentable.</li>
                     <li>Si rentabilidad ≈ 0: Estar atento a variaciones de costo.</li>

@@ -11,29 +11,29 @@
             <div class="text-pino mb-2 flex justify-center">
                 <flux:icon.inbox class="size-8" />
             </div>
-            <h3 class="text-2xl font-bold text-tinta">{{ $estadisticas['total'] }}</h3>
-            <p class="text-tinta-suave text-xs">Total</p>
+            <h3 class="type-metric">{{ $estadisticas['total'] }}</h3>
+            <p class="type-caption mt-1">Total</p>
         </x-ui.card>
         <x-ui.card class="p-5 text-center">
             <div class="text-pino mb-2 flex justify-center">
                 <flux:icon.bell-alert class="size-8" />
             </div>
-            <h3 class="text-2xl font-bold text-pino">{{ $estadisticas['no_leidas'] }}</h3>
-            <p class="text-tinta-suave text-xs">No Leídas</p>
+            <h3 class="type-metric text-pino">{{ $estadisticas['no_leidas'] }}</h3>
+            <p class="type-caption mt-1">No Leídas</p>
         </x-ui.card>
         <x-ui.card class="p-5 text-center">
             <div class="text-resina mb-2 flex justify-center">
                 <flux:icon.clock class="size-8" />
             </div>
-            <h3 class="text-2xl font-bold text-resina">{{ $estadisticas['pendientes'] }}</h3>
-            <p class="text-tinta-suave text-xs">Pendientes</p>
+            <h3 class="type-metric text-resina">{{ $estadisticas['pendientes'] }}</h3>
+            <p class="type-caption mt-1">Pendientes</p>
         </x-ui.card>
         <x-ui.card class="p-5 text-center">
             <div class="text-tierra mb-2 flex justify-center">
                 <flux:icon.exclamation-triangle class="size-8" />
             </div>
-            <h3 class="text-2xl font-bold text-tierra">{{ $estadisticas['vencidas'] }}</h3>
-            <p class="text-tinta-suave text-xs">Vencidas</p>
+            <h3 class="type-metric text-tierra">{{ $estadisticas['vencidas'] }}</h3>
+            <p class="type-caption mt-1">Vencidas</p>
         </x-ui.card>
     </div>
 
@@ -101,7 +101,7 @@
                                     <td class="px-3 py-3">
                                         <div class="flex justify-between items-start">
                                             <div class="flex-1">
-                                                <h6 class="mb-1 {{ !$notificacion->leida ? 'font-bold' : 'font-semibold' }} text-sm text-tinta">
+                                                <h6 class="type-card-title mb-1 {{ !$notificacion->leida ? 'font-bold' : '' }}">
                                                     {{ $notificacion->titulo }}
                                                 </h6>
                                                 <p class="text-tinta-suave mb-2 text-xs">
