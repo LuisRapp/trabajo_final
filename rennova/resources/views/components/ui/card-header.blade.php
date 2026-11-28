@@ -6,14 +6,21 @@
 
 @php
     $toneClasses = match ($tone) {
-        'primary' => 'bg-pino text-white',
-        default => 'bg-corteza-suave',
+        'primary' => 'border-pino bg-pino text-white',
+        'warning' => 'border-resina/20 bg-resina-suave',
+        'success' => 'border-musgo/20 bg-musgo-suave',
+        default => 'border-arena bg-corteza-suave',
     };
 
-    $titleClasses = $tone === 'primary' ? 'text-white' : '';
+    $titleClasses = match ($tone) {
+        'primary' => 'text-white',
+        'warning' => 'text-resina',
+        'success' => 'text-musgo',
+        default => '',
+    };
 @endphp
 
-<div {{ $attributes->merge(['class' => "flex items-center justify-between gap-3 border-b border-arena px-4 py-3 {$toneClasses}"]) }}>
+<div {{ $attributes->merge(['class' => "flex items-center justify-between gap-3 border-b px-4 py-3 {$toneClasses}"]) }}>
     <h2 class="type-card-title flex min-w-0 items-center gap-2 {{ $titleClasses }}">
         @if ($icon)
             <x-dynamic-component component="flux::icon.{{ $icon }}" class="size-4 shrink-0" />
