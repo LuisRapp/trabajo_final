@@ -1,15 +1,12 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="w-full py-6 px-4 sm:px-6 lg:px-8">
-        {{-- Header --}}
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-tinta flex items-center gap-2">
-                <flux:icon.squares-2x2 class="size-6 text-pino" />
-                Panel de Control
-            </h1>
-            <p class="mt-1 text-sm text-tinta-suave">Bienvenido/a, {{ auth()->user()->name }}</p>
-        </div>
+    <div class="page-shell">
+        <x-ui.page-header
+            title="Panel de Control"
+            :description="'Bienvenido/a, ' . auth()->user()->name"
+            icon="squares-2x2"
+        />
 
         {{-- Pronóstico del tiempo por lote --}}
         <livewire:selector-lote />
@@ -20,10 +17,10 @@
             <x-ui.card class="p-5 mb-6">
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <p class="text-xs font-medium text-tinta-suave">Proyección global del mes (todos los lotes, lun-vie)</p>
-                        <p class="mt-1 text-2xl font-bold text-tinta">
+                        <p class="type-caption">Proyección global del mes (todos los lotes, lun-vie)</p>
+                        <p class="type-metric mt-1">
                             {{ number_format($proyeccion['proyeccion_mensual_tn'], 1) }}
-                            <span class="text-sm font-normal text-tinta-suave">/ {{ number_format($proyeccion['objetivo_mensual_tn'], 1) }} TN objetivo</span>
+                            <span class="type-metric-unit">/ {{ number_format($proyeccion['objetivo_mensual_tn'], 1) }} TN objetivo</span>
                         </p>
                     </div>
                     @if($proyeccion['cumple_objetivo'])
@@ -41,7 +38,7 @@
             <x-ui.alert variant="warning" class="mb-6">
                 <div class="flex flex-col gap-3">
                     <div>
-                        <h3 class="text-sm font-semibold">No hay lotes activos</h3>
+                        <h3 class="type-card-title">No hay lotes activos</h3>
                         <p class="text-xs mt-1">Creá un lote para comenzar a gestionar operaciones forestales.</p>
                     </div>
                     <x-ui.button href="{{ route('lotes.index') }}" icon="plus" size="sm" class="w-fit">
@@ -60,8 +57,8 @@
                         <flux:icon.scale class="size-5" />
                     </div>
                 </div>
-                <p class="text-xs font-medium text-tinta-suave">Toneladas Extraídas (Mes)</p>
-                <p class="mt-1 text-2xl font-bold text-tinta">{{ number_format($toneladasExtraidas, 1) }} <span class="text-sm font-normal text-tinta-suave">TN</span></p>
+                <p class="type-caption">Toneladas Extraídas (Mes)</p>
+                <p class="type-metric mt-1">{{ number_format($toneladasExtraidas, 1) }} <span class="text-sm font-normal text-tinta-suave">TN</span></p>
             </x-ui.card>
 
             {{-- Cargas del Mes --}}
@@ -71,8 +68,8 @@
                         <flux:icon.truck class="size-5" />
                     </div>
                 </div>
-                <p class="text-xs font-medium text-tinta-suave">Cargas del Mes</p>
-                <p class="mt-1 text-2xl font-bold text-tinta">{{ number_format($cargasMes) }}</p>
+                <p class="type-caption">Cargas del Mes</p>
+                <p class="type-metric mt-1">{{ number_format($cargasMes) }}</p>
             </x-ui.card>
 
             {{-- Días Operativos (Mes) --}}
@@ -82,8 +79,8 @@
                         <flux:icon.calendar class="size-5" />
                     </div>
                 </div>
-                <p class="text-xs font-medium text-tinta-suave">Días Operativos (Mes)</p>
-                <p class="mt-1 text-2xl font-bold text-tinta">{{ number_format($diasOperativos) }}</p>
+                <p class="type-caption">Días Operativos (Mes)</p>
+                <p class="type-metric mt-1">{{ number_format($diasOperativos) }}</p>
             </x-ui.card>
 
             {{-- Costo Promedio por TN --}}
@@ -93,8 +90,8 @@
                         <flux:icon.banknotes class="size-5" />
                     </div>
                 </div>
-                <p class="text-xs font-medium text-tinta-suave">Costo Prom. por TN (Mes)</p>
-                <p class="mt-1 text-2xl font-bold text-tinta">${{ number_format($costoPromedioTn, 2) }}</p>
+                <p class="type-caption">Costo Prom. por TN (Mes)</p>
+                <p class="type-metric mt-1">${{ number_format($costoPromedioTn, 2) }}</p>
             </x-ui.card>
 
             {{-- Precio Venta Promedio por TN --}}
@@ -104,8 +101,8 @@
                         <flux:icon.tag class="size-5" />
                     </div>
                 </div>
-                <p class="text-xs font-medium text-tinta-suave">Precio Venta Prom. por TN (Mes)</p>
-                <p class="mt-1 text-2xl font-bold text-tinta">${{ number_format($precioVentaPromedioTn, 2) }}</p>
+                <p class="type-caption">Precio Venta Prom. por TN (Mes)</p>
+                <p class="type-metric mt-1">${{ number_format($precioVentaPromedioTn, 2) }}</p>
             </x-ui.card>
 
             {{-- Mantenimientos Pendientes --}}
@@ -115,8 +112,8 @@
                         <flux:icon.wrench class="size-5" />
                     </div>
                 </div>
-                <p class="text-xs font-medium text-tinta-suave">Mantenimientos Pendientes</p>
-                <p class="mt-1 text-2xl font-bold text-tinta">{{ number_format($mantenimientosPendientes) }}</p>
+                <p class="type-caption">Mantenimientos Pendientes</p>
+                <p class="type-metric mt-1">{{ number_format($mantenimientosPendientes) }}</p>
             </x-ui.card>
         </div>
 
@@ -128,7 +125,7 @@
                         <flux:icon.truck class="size-5" />
                     </div>
                     <div>
-                        <h3 class="font-semibold text-sm">Gestión de Maquinaria</h3>
+                        <h3 class="type-card-title">Gestión de Maquinaria</h3>
                         <p class="text-xs text-tinta-suave">Administrar equipos</p>
                     </div>
                 </a>
@@ -140,7 +137,7 @@
                         <flux:icon.cube class="size-5" />
                     </div>
                     <div>
-                        <h3 class="font-semibold text-sm">Control de Inventario</h3>
+                        <h3 class="type-card-title">Control de Inventario</h3>
                         <p class="text-xs text-tinta-suave">Gestionar insumos</p>
                     </div>
                 </a>
@@ -152,7 +149,7 @@
                         <flux:icon.clipboard-document-list class="size-5" />
                     </div>
                     <div>
-                        <h3 class="font-semibold text-sm">Partes Diarios</h3>
+                        <h3 class="type-card-title">Partes Diarios</h3>
                         <p class="text-xs text-tinta-suave">Registrar operaciones</p>
                     </div>
                 </a>
@@ -164,7 +161,7 @@
                         <flux:icon.calculator class="size-5" />
                     </div>
                     <div>
-                        <h3 class="font-semibold text-sm">Liquidaciones</h3>
+                        <h3 class="type-card-title">Liquidaciones</h3>
                         <p class="text-xs text-tinta-suave">Gestionar pagos</p>
                     </div>
                 </a>
