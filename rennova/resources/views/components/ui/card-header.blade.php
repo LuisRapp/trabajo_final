@@ -10,6 +10,7 @@
         'primary' => 'border-pino bg-pino text-white',
         'warning' => 'border-resina/20 bg-resina-suave',
         'success' => 'border-musgo/20 bg-musgo-suave',
+        'danger' => 'border-tierra/20 bg-tierra-suave',
         default => 'border-arena bg-corteza-suave',
     };
 
@@ -17,6 +18,7 @@
         'primary' => 'text-white',
         'warning' => 'text-resina',
         'success' => 'text-musgo',
+        'danger' => 'text-tierra',
         default => '',
     };
 @endphp

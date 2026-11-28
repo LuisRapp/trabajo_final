@@ -1,16 +1,21 @@
 <div class="flex items-start gap-6 max-md:flex-col">
-    <div class="w-full pb-4 md:w-[220px]">
-        <flux:navlist>
-            <flux:navlist.item :href="route('profile.edit')" wire:navigate>{{ __('Perfil') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('password.edit')" wire:navigate>{{ __('Contraseña') }}</flux:navlist.item>
-            @if (Laravel\Fortify\Features::canManageTwoFactorAuthentication())
-                <flux:navlist.item :href="route('two-factor.show')" wire:navigate>{{ __('Doble factor') }}</flux:navlist.item>
-            @endif
-            <flux:navlist.item :href="route('appearance.edit')" wire:navigate>{{ __('Apariencia') }}</flux:navlist.item>
-        </flux:navlist>
-    </div>
+    <nav class="flex w-full flex-col gap-0.5 pb-4 md:w-[220px]" aria-label="Configuración">
+        <a href="{{ route('profile.edit') }}" wire:navigate
+            class="sidebar-link {{ request()->routeIs('profile.edit') ? 'active' : '' }}">Perfil</a>
 
-    <flux:separator class="md:hidden" />
+        <a href="{{ route('password.edit') }}" wire:navigate
+            class="sidebar-link {{ request()->routeIs('password.edit') ? 'active' : '' }}">Contraseña</a>
+
+        @if (Laravel\Fortify\Features::canManageTwoFactorAuthentication())
+            <a href="{{ route('two-factor.show') }}" wire:navigate
+                class="sidebar-link {{ request()->routeIs('two-factor.*') ? 'active' : '' }}">Doble factor</a>
+        @endif
+
+        <a href="{{ route('appearance.edit') }}" wire:navigate
+            class="sidebar-link {{ request()->routeIs('appearance.edit') ? 'active' : '' }}">Apariencia</a>
+    </nav>
+
+    <div class="h-px w-full bg-arena md:hidden"></div>
 
     <div class="min-w-0 flex-1 max-md:pt-6">
         <x-ui.card class="p-6">
