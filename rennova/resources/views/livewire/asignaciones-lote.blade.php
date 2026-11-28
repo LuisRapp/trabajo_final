@@ -21,17 +21,15 @@
              id="historial-asignaciones"
              role="tabpanel">
             <x-ui.card class="overflow-hidden">
-                <div class="bg-corteza-suave border-b border-arena px-6 py-4 flex justify-between items-center">
-                    <h5 class="text-lg font-semibold text-tinta flex items-center gap-2">
-                        <flux:icon.list-bullet class="size-5" />
-                        Historial de Asignaciones por Lote
-                    </h5>
-                    @can('crear-asignaciones-lote')
-                    <x-ui.button variant="primary" icon="plus" wire:click="nuevaAsignacion">
-                        Nueva Asignación
-                    </x-ui.button>
-                    @endcan
-                </div>
+                <x-ui.card-header title="Historial de Asignaciones por Lote" icon="list-bullet">
+                    <x-slot:actions>
+                        @can('crear-asignaciones-lote')
+                            <x-ui.button variant="primary" icon="plus" wire:click="nuevaAsignacion">
+                                Nueva Asignación
+                            </x-ui.button>
+                        @endcan
+                    </x-slot:actions>
+                </x-ui.card-header>
                 <div class="p-6">
                     @if (session()->has('message'))
                         <x-ui.alert variant="success" class="mb-5">
@@ -149,17 +147,15 @@
              id="formulario-asignacion"
              role="tabpanel">
             <x-ui.card class="overflow-hidden mb-5" id="formulario-asignacion-card">
-                <div class="bg-corteza-suave border-b border-arena px-6 py-4 flex items-center">
-                    <h5 class="text-lg font-semibold text-tinta flex items-center gap-2">
-                        @if($modo === 'editar')
-                            <flux:icon.pencil-square class="size-5" />
-                            Modificar Asignación
-                        @else
-                            <flux:icon.plus class="size-5" />
-                            Nueva Asignación
-                        @endif
-                    </h5>
-                </div>
+                <x-ui.card-header>
+                    @if($modo === 'editar')
+                        <flux:icon.pencil-square class="size-4" />
+                        Modificar Asignación
+                    @else
+                        <flux:icon.plus class="size-4" />
+                        Nueva Asignación
+                    @endif
+                </x-ui.card-header>
                 <div class="p-6">
                     @if (session()->has('message'))
                         <x-ui.alert variant="success" class="mb-5">
