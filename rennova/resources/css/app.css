@@ -151,6 +151,11 @@
         color: var(--color-tinta);
     }
 
+    .type-support {
+        @apply text-sm;
+        color: var(--color-tinta-suave);
+    }
+
     .type-metric {
         @apply text-2xl font-semibold tabular-nums;
         color: var(--color-tinta);
