@@ -31,11 +31,12 @@ Rama: `feat/rediseno-front-uniforme` · Entrega: `ask-on-risk` · Runner: `php a
 - T1 — Fundación CSS: escala `type-*` + `.page-shell`/`.page-stack`. Aditivo, no altera clases existentes. — inline — [x] commit `269f0b3`
 - T2 — Componentes `x-ui.page-header` y `x-ui.card-header`. Aditivos. — inline — [x] commit `269f0b3`
 - T3 — Piloto `empleados` + `ventas`: encabezado de página y encabezado de card. Solo markup. — inline — [x] commit `ab11c22`
+- T4 — Lote 1: `dashboard` + las 5 landings de módulo. Se agrega `x-ui.module-card` (reemplaza 3 variantes de card copiadas) y `.type-support`. — inline — [x] commits `06464ea`, `9a1e316`
 
 ## Oleadas (a expandir como tasks cuando se aborde cada una)
 
-1. Fundación (T1–T3).
-2. Landing de módulos: `dashboard`, `modulos/operaciones`, `modulos/inventario-forestal`, `modulos/maquinaria`, `modulos/personal`, `modulos/administracion`.
+1. Fundación (T1–T3). — hecho
+2. Landings de módulo (T4). — hecho
 3. Operaciones: `lotes`, `ficha-lote`, `lote-planificacion-tareas`, `asignaciones-lote`, `allocation-proposals`, `cargas`, `carga-form`, `ventas`, `partes-diarios`, `clientes`.
 4. Inventario: `gestion-stock`, `insumos`, `proveedores`, `configuracion-kits`, `configuracion-insumos-kit`.
 5. Maquinaria: `maquinarias`, `mantenimientos`, `programar-mantenimiento`, `gestion-mantenimientos`, `completar-orden-modal`, `historico-costos-maquinarias`, `tipos-maquinaria`, `tipos-mantenimiento`.
@@ -51,3 +52,4 @@ Rama: `feat/rediseno-front-uniforme` · Entrega: `ask-on-risk` · Runner: `php a
 - **L4 (verbatim):** "si toca codigo sino como vas a poder redisenar algo, perdon fue un error mio al expresarme"
 - **L5 — Diagnóstico con evidencia:** 11 variantes de `h1`; `h2` a `text-sm` (12) vs `h3` a `text-base` (30); `main-content` con `padding: 1rem` más ~30 pantallas sumando `px-4 py-6`; 3 layouts coexistiendo (1 real, 2 muertos); 4 archivos con colores legacy; 28 cards con la misma banda `bg-corteza-suave` y `h5` en dos tamaños distintos (18px y 14px). Memoria #159 dejó anotado: "Aplicar el mismo sistema de diseño a otros módulos restantes del ERP".
 - **L6 — Verificación de la fundación:** `php artisan view:cache` OK (compilan las 159 vistas), `npm run build` OK (7 clases `type-*`/`page-*` presentes en el CSS compilado), `php artisan test` → **852 passed, 9 skipped**. `git diff --name-only` de los dos commits: solo `.css`, `.blade.php` y el `.md` del task (S1 respetada). Sin cambios en `app/`, `database/`, `routes/`, `config/` ni `tests/`.
+- **L7 — Lote 1 verificado:** las 5 landings tenían el mismo patrón copiado en 3 variantes (icono 12 + centrado, icono 12 + botón con `inline-flex` redundante, e icono en pill + título a la izquierda). `x-ui.module-card` las unifica: pill `bg-pino-suave` 40px, título `type-section-title`, descripción opcional `type-support`, botón full-width con `mt-auto`. Guardianes por archivo preservados exactos: operaciones 5, inventario 6, maquinaria 6, personal 8, administración 10 (mismo número de `@can`/`@endcan`/`route()` antes y después). `dashboard` pasó a `page-header` + `type-caption` en etiquetas + `type-metric` en valores (7+7 reemplazos, `h1` sueltos = 0). Verificación: `view:cache` OK, `npm run build` OK, `php artisan test` → **852 passed, 9 skipped**.
