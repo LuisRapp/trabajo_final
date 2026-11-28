@@ -1,13 +1,9 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.document-text class="size-6" />
-            Ventas
-        </h1>
-        <p class="mt-1 text-sm text-tinta-suave">
-            Facturá las cargas pendientes y consultá el historial con su comprobante.
-        </p>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Ventas"
+        description="Facturá las cargas pendientes y consultá el historial con su comprobante."
+        icon="document-text"
+    />
 
     {{-- Los avisos de los paneles se muestran dentro de cada panel; aca solo
          cuando no hay ningun panel abierto, para que no queden detras. --}}
