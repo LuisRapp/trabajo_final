@@ -1,5 +1,5 @@
-<div class="flex items-start max-md:flex-col">
-    <div class="me-10 w-full pb-4 md:w-[220px]">
+<div class="flex items-start gap-6 max-md:flex-col">
+    <div class="w-full pb-4 md:w-[220px]">
         <flux:navlist>
             <flux:navlist.item :href="route('profile.edit')" wire:navigate>{{ __('Perfil') }}</flux:navlist.item>
             <flux:navlist.item :href="route('password.edit')" wire:navigate>{{ __('Contraseña') }}</flux:navlist.item>
@@ -12,12 +12,17 @@
 
     <flux:separator class="md:hidden" />
 
-    <div class="flex-1 self-stretch max-md:pt-6">
-        <flux:heading>{{ $heading ?? '' }}</flux:heading>
-        <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
+    <div class="min-w-0 flex-1 max-md:pt-6">
+        <x-ui.card class="p-6">
+            <h2 class="type-section-title">{{ $heading ?? '' }}</h2>
 
-        <div class="mt-5 w-full max-w-lg">
-            {{ $slot }}
-        </div>
+            @if (! empty($subheading))
+                <p class="type-page-subtitle mt-1">{{ $subheading }}</p>
+            @endif
+
+            <div class="mt-5 w-full max-w-lg">
+                {{ $slot }}
+            </div>
+        </x-ui.card>
     </div>
 </div>

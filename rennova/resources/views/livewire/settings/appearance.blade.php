@@ -1,12 +1,13 @@
 <?php
 
+use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new class extends Component {
+new #[Layout('layouts.app')] class extends Component {
     //
 }; ?>
 
-<section class="w-full">
+<section class="page-shell">
     @include('partials.settings-heading')
 
     <x-settings.layout :heading="__('Apariencia')" :subheading=" __('Actualizá la apariencia de tu cuenta')">

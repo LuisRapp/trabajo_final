@@ -4,9 +4,10 @@ use App\Models\Usuario;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new class extends Component {
+new #[Layout('layouts.app')] class extends Component {
     public string $name = '';
     public string $email = '';
 
@@ -69,7 +70,7 @@ new class extends Component {
     }
 }; ?>
 
-<section class="w-full">
+<section class="page-shell">
     @include('partials.settings-heading')
 
     <x-settings.layout :heading="__('Perfil')" :subheading="__('Actualizá tu nombre y correo electrónico')">
