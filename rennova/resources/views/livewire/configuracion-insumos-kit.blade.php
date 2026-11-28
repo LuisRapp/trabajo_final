@@ -1,25 +1,16 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <x-ui.card class="mb-6">
-        <div class="p-6">
-            <div class="flex justify-between items-center">
-                <div>
-                    <h4 class="mb-1 text-xl font-bold text-tinta flex items-center gap-2">
-                        <flux:icon.wrench-screwdriver class="size-5" />
-                        Configurando Kit: <strong>{{ $kit->nombre_kit }}</strong>
-                    </h4>
-                    <p class="text-tinta-suave flex items-center gap-2">
-                        <flux:icon.cog class="size-4" />
-                        Tipo de Maquinaria:
-                        <x-ui.badge variant="info">{{ $kit->tipoMaquinaria->nombre }}</x-ui.badge>
-                    </p>
-                </div>
-                <a href="{{ route('kits-preventivos.index') }}" class="btn-secondary inline-flex items-center gap-1.5">
-                    <flux:icon.arrow-left class="size-4" />
-                    Volver a Kits
-                </a>
-            </div>
-        </div>
-    </x-ui.card>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Configurando Kit: {{ $kit->nombre_kit }}"
+        :description="'Tipo de maquinaria: ' . $kit->tipoMaquinaria->nombre"
+        icon="wrench-screwdriver"
+    >
+        <x-slot:actions>
+            <a href="{{ route('kits-preventivos.index') }}" class="btn-secondary">
+                <flux:icon.arrow-left class="size-4" />
+                Volver a Kits
+            </a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -34,12 +25,10 @@
     @endif
 
     <x-ui.card class="mb-6 overflow-hidden">
-        <div class="bg-pino text-white px-6 py-4">
-            <h5 class="text-lg font-semibold flex items-center gap-2">
-                <flux:icon.plus class="size-5" />
-                Añadir Insumo al Kit
-            </h5>
-        </div>
+        <x-ui.card-header tone="primary">
+            <flux:icon.plus class="size-4" />
+            Añadir Insumo al Kit
+        </x-ui.card-header>
         <div class="p-6">
             <form autocomplete="off" wire:submit.prevent="agregarInsumo">
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -74,12 +63,7 @@
     </x-ui.card>
 
     <x-ui.card class="overflow-hidden">
-        <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-            <h5 class="text-lg font-semibold text-tinta flex items-center gap-2">
-                <flux:icon.archive-box class="size-5" />
-                Insumos en el Kit
-            </h5>
-        </div>
+        <x-ui.card-header title="Insumos en el Kit" icon="archive-box" />
         <div class="p-6">
             <x-ui.table-container>
                 <table class="data-table">

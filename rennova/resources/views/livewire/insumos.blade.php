@@ -1,7 +1,9 @@
-<div class="w-full py-6 px-4 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-tinta">Insumos</h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Insumos"
+        description="Control de inventario de insumos y materiales."
+        icon="cube"
+    />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -17,11 +19,7 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-insumos', 'editar-insumos'])
             <x-ui.card class="mb-6 overflow-hidden">
-                <div class="px-4 py-3 border-b border-arena bg-hueso">
-                    <h5 class="text-sm font-semibold text-tinta">
-                        {{ $insumo_id ? 'Editar Insumo' : 'Nuevo Insumo' }}
-                    </h5>
-                </div>
+                <x-ui.card-header>{{ $insumo_id ? 'Editar Insumo' : 'Nuevo Insumo' }}</x-ui.card-header>
                 <div class="p-4">
                     <form autocomplete="off" wire:submit.prevent="guardar">
                         <div class="mb-4">

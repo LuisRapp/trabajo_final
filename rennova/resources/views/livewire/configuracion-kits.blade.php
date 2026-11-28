@@ -1,13 +1,9 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.wrench-screwdriver class="size-6" />
-            Kits de Mantenimiento Preventivo
-        </h1>
-        <p class="mt-1 text-sm text-tinta-suave">
-            Definí qué insumos necesita cada maquinaria para su mantenimiento preventivo.
-        </p>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Kits de Mantenimiento Preventivo"
+        description="Definí qué insumos necesita cada maquinaria para su mantenimiento preventivo."
+        icon="wrench-screwdriver"
+    />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -29,21 +25,21 @@
     @if ($tab_activo === 'nuevo')
         @canany(['crear-kits-mantenimiento', 'editar-kits-mantenimiento'])
             <x-ui.card>
-                <div class="flex items-center justify-between gap-3 border-b border-arena bg-hueso px-4 py-3">
-                    <h5 class="text-sm font-semibold text-tinta">
-                        @if ($editando_kit && $maquinaria_kit)
-                            Kit de {{ $maquinaria_kit->modelo }} ({{ optional($maquinaria_kit->tipoMaquinaria)->nombre ?? 'Sin tipo' }})
-                        @else
-                            Configurar un kit nuevo
-                        @endif
-                    </h5>
-
-                    @if ($maquinaria_seleccionada)
-                        <span class="text-xs text-tinta-suave">
-                            {{ $items_count }} {{ $items_count === 1 ? 'insumo' : 'insumos' }} en el kit
-                        </span>
+                <x-ui.card-header>
+                    @if ($editando_kit && $maquinaria_kit)
+                        Kit de {{ $maquinaria_kit->modelo }} ({{ optional($maquinaria_kit->tipoMaquinaria)->nombre ?? 'Sin tipo' }})
+                    @else
+                        Configurar un kit nuevo
                     @endif
-                </div>
+
+                    <x-slot:actions>
+                        @if ($maquinaria_seleccionada)
+                            <span class="text-xs text-tinta-suave">
+                                {{ $items_count }} {{ $items_count === 1 ? 'insumo' : 'insumos' }} en el kit
+                            </span>
+                        @endif
+                    </x-slot:actions>
+                </x-ui.card-header>
 
                 <div class="p-4">
                     <form autocomplete="off" wire:submit.prevent="guardar">
@@ -143,7 +139,7 @@
 
                             <div class="mt-6 border-t border-arena pt-4">
                                 <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                                    <h6 class="flex items-center gap-2 text-sm font-semibold text-tinta">
+                                    <h6 class="type-card-title flex items-center gap-2">
                                         <flux:icon.list-bullet class="size-4" />
                                         Insumos del kit
                                     </h6>
@@ -232,13 +228,13 @@
         @endcanany
     @elseif ($tab_activo === 'listado')
         <x-ui.card>
-            <div class="flex items-center justify-between gap-3 border-b border-arena bg-hueso px-4 py-3">
-                <h5 class="text-sm font-semibold text-tinta">Kits configurados</h5>
-
-                @if (count($kits_registrados) > 0)
-                    <x-ui.badge variant="neutral">{{ count($kits_registrados) }}</x-ui.badge>
-                @endif
-            </div>
+            <x-ui.card-header title="Kits configurados">
+                <x-slot:actions>
+                    @if (count($kits_registrados) > 0)
+                        <x-ui.badge variant="neutral">{{ count($kits_registrados) }}</x-ui.badge>
+                    @endif
+                </x-slot:actions>
+            </x-ui.card-header>
 
             <div class="p-4">
                 @if (count($kits_registrados) > 0)
