@@ -1,20 +1,16 @@
 <div>
     @if($es_dia_caido)
         <x-ui.card class="overflow-hidden mb-6">
-            <div class="bg-pino text-blanco px-6 py-4">
-                <h5 class="text-lg font-semibold mb-0 flex items-center gap-2">
-                    <flux:icon.banknotes class="size-5" />
-                    Asignación de Jornales
-                </h5>
-            </div>
+            <x-ui.card-header tone="primary">
+                <flux:icon.banknotes class="size-4" />
+                Asignación de Jornales
+            </x-ui.card-header>
             <div class="p-6">
                 <x-ui.card class="overflow-hidden mb-4">
-                    <div class="bg-corteza-suave border-b border-arena px-4 py-3">
-                        <h6 class="font-semibold text-tinta flex items-center gap-2">
-                            <flux:icon.user class="size-5" />
-                            Agregar Empleado al Jornal
-                        </h6>
-                    </div>
+                    <x-ui.card-header>
+                        <flux:icon.user class="size-4" />
+                        Agregar Empleado al Jornal
+                    </x-ui.card-header>
                     <div class="p-4">
                         <div class="grid grid-cols-1 md:grid-cols-10 gap-4 items-end">
                             <div class="md:col-span-8">

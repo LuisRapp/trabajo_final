@@ -108,9 +108,7 @@
 
     @if($tab_activo === 'listado')
         <x-ui.card class="overflow-hidden">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="text-lg font-semibold text-tinta">Listado de Empleados</h5>
-            </div>
+            <x-ui.card-header title="Listado de Empleados" />
             <div class="p-6">
                 <div class="mb-6">
                     <div class="flex items-center gap-2 px-3 py-2 border border-arena rounded-sm bg-corteza-suave">
