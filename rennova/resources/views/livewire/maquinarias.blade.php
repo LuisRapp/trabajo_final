@@ -1,10 +1,5 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.truck class="size-6" />
-            Maquinarias
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Maquinarias" icon="truck" />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -20,17 +15,15 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-maquinarias', 'editar-maquinarias'])
         <x-ui.card class="mb-6 overflow-hidden">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="flex items-center gap-2 text-lg font-semibold text-tinta">
-                    @if($maquinaria_id)
-                        <flux:icon.pencil-square class="size-5" />
-                        Editar Maquinaria
-                    @else
-                        <flux:icon.plus class="size-5" />
-                        Nueva Maquinaria
-                    @endif
-                </h5>
-            </div>
+            <x-ui.card-header>
+                @if($maquinaria_id)
+                    <flux:icon.pencil-square class="size-4" />
+                    Editar Maquinaria
+                @else
+                    <flux:icon.plus class="size-4" />
+                    Nueva Maquinaria
+                @endif
+            </x-ui.card-header>
             <div class="p-6">
                 <form autocomplete="off" wire:submit.prevent="guardar">
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">

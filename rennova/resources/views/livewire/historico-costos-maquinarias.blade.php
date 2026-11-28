@@ -1,10 +1,5 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.chart-bar class="size-6" />
-            Historico de Costos de Maquinarias
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Histórico de Costos de Maquinarias" icon="chart-bar" />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -20,17 +15,15 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-historico-costos-maquinarias', 'editar-historico-costos-maquinarias'])
         <x-ui.card class="mb-6 overflow-hidden">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="text-lg font-semibold text-tinta">
-                    @if($historico_id)
-                        <flux:icon.pencil-square class="size-5 inline" />
-                        Editar Historico
-                    @else
-                        <flux:icon.plus class="size-5 inline" />
-                        Nuevo Historico
-                    @endif
-                </h5>
-            </div>
+            <x-ui.card-header>
+                @if($historico_id)
+                    <flux:icon.pencil-square class="size-4" />
+                    Editar Histórico
+                @else
+                    <flux:icon.plus class="size-4" />
+                    Nuevo Histórico
+                @endif
+            </x-ui.card-header>
             <div class="p-6">
                 <form autocomplete="off" wire:submit.prevent="guardar">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">

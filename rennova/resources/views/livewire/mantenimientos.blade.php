@@ -1,10 +1,5 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6 flex items-center justify-between">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.wrench class="size-6" />
-            Mantenimientos
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Mantenimientos" icon="wrench" />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -26,17 +21,15 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-mantenimientos', 'editar-mantenimientos'])
         <x-ui.card class="overflow-hidden">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="flex items-center gap-2 text-lg font-semibold text-tinta mb-0">
-                    @if($mantenimiento_id)
-                        <flux:icon.pencil-square class="size-5" />
-                        Editar Orden
-                    @else
-                        <flux:icon.plus class="size-5" />
-                        Nueva Orden de Mantenimiento
-                    @endif
-                </h5>
-            </div>
+            <x-ui.card-header>
+                @if($mantenimiento_id)
+                    <flux:icon.pencil-square class="size-4" />
+                    Editar Orden
+                @else
+                    <flux:icon.plus class="size-4" />
+                    Nueva Orden de Mantenimiento
+                @endif
+            </x-ui.card-header>
             <div class="p-6">
                 @if(count($kitPreventivo) > 0)
                     <x-ui.alert variant="info" class="mb-6" :dismissible="false">
@@ -261,7 +254,7 @@
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" wire:key="modal-aprobar">
             <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-sm border border-arena bg-white shadow-xl">
                 <div class="flex items-center justify-between border-b border-arena bg-hueso px-5 py-4">
-                    <h2 class="flex items-center gap-2 text-lg font-semibold text-tinta">
+                    <h2 class="type-section-title flex items-center gap-2">
                         <flux:icon.check class="size-5" />
                         Aprobar orden #{{ $orden_aprobar->id_mantenimiento }}
                     </h2>

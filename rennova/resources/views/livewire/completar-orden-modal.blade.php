@@ -52,7 +52,7 @@
         <div class="lw-modal-overlay" wire:key="modal-overlay-completar">
             <div class="lw-modal-card" wire:key="modal-card-completar-{{ $orden_completar_id }}">
                 <div class="lw-modal-header">
-                    <h5 class="mb-0 flex items-center gap-2">
+                    <h5 class="type-card-title mb-0 flex items-center gap-2 text-white">
                         <flux:icon.check class="size-5" />
                         Completar Orden de Mantenimiento
                     </h5>
@@ -92,7 +92,7 @@
                     </div>
 
                     <hr class="my-6 border-arena">
-                    <h6 class="mb-4 font-semibold text-tinta flex items-center gap-2">
+                    <h6 class="type-card-title mb-4 flex items-center gap-2">
                         <flux:icon.archive-box class="size-4" />
                         Insumos Utilizados
                         @if(!$orden_es_correctivo)

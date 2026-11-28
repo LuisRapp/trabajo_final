@@ -1,27 +1,19 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        @if ($notificacionId)
-            <div class="flex items-start gap-3">
-                <div>
-                    <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-                        <flux:icon.information-circle class="size-6" />
-                        Detalle de Mantenimiento por Notificacion
-                    </h1>
-                    <p class="text-sm text-tinta-suave mt-1">
-                        Esta orden ya fue generada automaticamente por una notificacion. Confirme la fecha para dejarla programada.
-                    </p>
-                </div>
-            </div>
-        @else
-            <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-                <flux:icon.calendar-date-range class="size-6" />
-                Programar Mantenimiento
-            </h1>
-            <p class="text-sm text-tinta-suave mt-1">
-                Programe una nueva orden de mantenimiento preventivo o correctivo.
-            </p>
-        @endif
-    </div>
+@php
+    $tituloPantalla = $notificacionId
+        ? 'Detalle de Mantenimiento por Notificación'
+        : 'Programar Mantenimiento';
+
+    $detallePantalla = $notificacionId
+        ? 'Esta orden ya fue generada automáticamente por una notificación. Confirmá la fecha para dejarla programada.'
+        : 'Programá una nueva orden de mantenimiento preventivo o correctivo.';
+@endphp
+
+<div class="page-shell">
+    <x-ui.page-header
+        :title="$tituloPantalla"
+        :description="$detallePantalla"
+        :icon="$notificacionId ? 'information-circle' : 'calendar-date-range'"
+    />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -37,12 +29,10 @@
     @if (! $notificacionId)
         {{-- ALTA: formulario para programar una nueva orden --}}
         <x-ui.card class="overflow-hidden">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="flex items-center gap-2 text-lg font-semibold text-tinta mb-0">
-                    <flux:icon.plus class="size-5" />
-                    Nueva Orden de Mantenimiento
-                </h5>
-            </div>
+            <x-ui.card-header>
+                <flux:icon.plus class="size-4" />
+                Nueva Orden de Mantenimiento
+            </x-ui.card-header>
             <div class="p-6">
                 <form autocomplete="off" wire:submit.prevent="programarOrden">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -134,7 +124,7 @@
                         <p class="mt-1 text-xs">{{ $notificacion->mensaje }}</p>
                     </x-ui.alert>
                     <div class="bg-hueso rounded-sm p-4 border border-arena">
-                        <h6 class="text-pino font-semibold mb-2 flex items-center gap-2">
+                        <h6 class="type-card-title mb-2 flex items-center gap-2 text-pino">
                             <flux:icon.wrench class="size-4" />
                             Detalles del Mantenimiento
                         </h6>
