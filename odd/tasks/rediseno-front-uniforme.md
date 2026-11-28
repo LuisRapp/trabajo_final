@@ -1,0 +1,52 @@
+# Rediseño front uniforme
+
+Objetivo: unificar el aspecto de todas las pantallas del ERP y establecer una jerarquía tipográfica real, sin tocar la capa de negocio.
+Rama: `feat/rediseno-front-uniforme` · Entrega: `ask-on-risk` · Runner: `php artisan test` (SQLite) · Build: `npm run build`
+
+## Specs
+
+- **S1 — Alcance exclusivamente front.** Solo se editan `resources/css/app.css` y `resources/views/**/*.blade.php`. Prohibido editar `app/`, `database/`, `routes/`, `config/`, `tests/`.
+  Usuario: "me refiero solo al front end, la capa de negocio no, eso yo ya lo limpie en la sesion anterior porfavor no toques eso porque vas a buguear".
+  Aceptación: `git diff --name-only` de cada work unit contiene únicamente `.css` y `.blade.php`.
+
+- **S2 — Escala tipográfica única y monótona.** Un solo juego de clases `type-*`. Ningún nivel puede renderizar más grande que su padre.
+  Se elimina el estado actual: `h2` con `text-sm` (12 usos) conviviendo con `h3` con `text-base` (30 usos), y `h5` de card a 18px por encima del título de sección.
+  Aceptación: existen `type-page-title` 24px/600, `type-section-title` 16px/600, `type-card-title` 14px/600, `type-caption` 12px/500 uppercase, `type-metric` 24px/600 tabular; ninguna pantalla migrada usa tamaños ad-hoc para títulos.
+
+- **S3 — Un solo encabezado de página.** `<x-ui.page-header>` con `title`, `description` opcional, `icon` opcional y slot `actions`.
+  Aceptación: cada pantalla migrada tiene exactamente un `x-ui.page-header` como primer bloque y ningún `h1` suelto.
+
+- **S4 — Un solo patrón de contenedor.** `.page-shell` + `.page-stack`. Sin padding horizontal duplicado: `main-content` ya aplica `1rem`; las pantallas migradas no suman `px-4`.
+
+- **S5 — Solo tokens forestales.** Cero clases `slate|gray|zinc|emerald|blue|red|amber|indigo|green|cyan|neutral` en vistas alcanzables.
+
+- **S6 — Tablas industriales.** Columnas numéricas (montos, toneladas, cantidades) con `tabular-nums`; números alineados a la derecha.
+
+- **S7 — Sin layouts inalcanzables.** Se eliminan `layouts/livewire.blade.php`, `components/layouts/app.blade.php` y `components/layouts/app/*`. Se preserva el árbol `components/layouts/auth*` (usado por `livewire/auth/confirm-password.blade.php` y `two-factor-challenge.blade.php`).
+
+- **S8 — Verificación.** `npm run build` sin errores, suite completa en verde, e invariantes por grep.
+
+## Tasks
+
+- T1 — Fundación CSS: escala `type-*` + `.page-shell`/`.page-stack`. Aditivo, no altera clases existentes. — inline — [ ]
+- T2 — Componentes `x-ui.page-header` y `x-ui.card-header`. Aditivos. — inline — [ ]
+- T3 — Piloto `empleados` + `ventas`: encabezado de página y encabezado de card. Solo markup. — inline — [ ]
+
+## Oleadas (a expandir como tasks cuando se aborde cada una)
+
+1. Fundación (T1–T3).
+2. Landing de módulos: `dashboard`, `modulos/operaciones`, `modulos/inventario-forestal`, `modulos/maquinaria`, `modulos/personal`, `modulos/administracion`.
+3. Operaciones: `lotes`, `ficha-lote`, `lote-planificacion-tareas`, `asignaciones-lote`, `allocation-proposals`, `cargas`, `carga-form`, `ventas`, `partes-diarios`, `clientes`.
+4. Inventario: `gestion-stock`, `insumos`, `proveedores`, `configuracion-kits`, `configuracion-insumos-kit`.
+5. Maquinaria: `maquinarias`, `mantenimientos`, `programar-mantenimiento`, `gestion-mantenimientos`, `completar-orden-modal`, `historico-costos-maquinarias`, `tipos-maquinaria`, `tipos-mantenimiento`.
+6. Personal: `empleados`, `choferes`, `adelantos`, `recibos`, `liquidacion-pagos`, `roles-laborales`, `historico-roles-laborales`.
+7. Reportes y administración: `reportes`, `auditorias`, `usuarios`, `roles-permisos`, `estado-procesos`, `configuracion-*`, catálogos (`lista-precios`, `categorias-madera`, `unidades-medida`).
+8. Limpieza de layouts muertos (S7) + barrido final de invariantes (S5, S6).
+
+## Log
+
+- **L1 (verbatim):** "necesito realizar un rediseno del sistema. no solo cambio de texto, hay decisiones que tome en su momento que quedaron obsolotas y necesito que se remplazen por la realidad de la industria de hoy en dia. en la ultima sesion actualice algunas vistas como la de ventas y partes diarios. hay poca claridad en la jerarquia de los textos son todos iguales, creo que quedaron cosas pendientes en memoria anotados y me interesaria que el sistema tenga un aspecto uniforme entre todas las pantallas cosas que no pasan porque es como que algunas tienen un estilo y otras otro"
+- **L2 (verbatim):** "es muy importante que no toques codigo y cuides de no buguear nada que recien vengo de limpiar todo el sistema y es un dolor de bolas"
+- **L3 (verbatim):** "me refiero solo al front end, la capa de negocio no, eso yo ya lo limpie en la sesion anterior porfavor no toques eso porque vas a buguear"
+- **L4 (verbatim):** "si toca codigo sino como vas a poder redisenar algo, perdon fue un error mio al expresarme"
+- **L5 — Diagnóstico con evidencia:** 11 variantes de `h1`; `h2` a `text-sm` (12) vs `h3` a `text-base` (30); `main-content` con `padding: 1rem` más ~30 pantallas sumando `px-4 py-6`; 3 layouts coexistiendo (1 real, 2 muertos); 4 archivos con colores legacy; 28 cards con la misma banda `bg-corteza-suave` y `h5` en dos tamaños distintos (18px y 14px). Memoria #159 dejó anotado: "Aplicar el mismo sistema de diseño a otros módulos restantes del ERP".
