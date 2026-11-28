@@ -1,13 +1,9 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.cloud class="size-6 text-pino" />
-            Parámetros climáticos
-        </h1>
-        <p class="mt-1 text-sm text-tinta-suave">
-            Umbrales que usa el proceso automático para decidir días operativos, calcular el déficit y sugerir mantenimiento.
-        </p>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Parámetros climáticos"
+        description="Umbrales que usa el proceso automático para decidir días operativos, calcular el déficit y sugerir mantenimiento."
+        icon="cloud"
+    />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-4">{{ session('message') }}</x-ui.alert>
@@ -20,7 +16,7 @@
     <form autocomplete="off" wire:submit.prevent="guardar" class="space-y-4">
         <x-ui.card class="p-5">
             <div class="mb-4">
-                <h2 class="text-sm font-semibold text-tinta">Detección de lluvia</h2>
+                <h2 class="type-card-title">Detección de lluvia</h2>
                 <p class="mt-0.5 text-xs text-tinta-suave">
                     Un día es no operativo si supera el umbral diario y llueve en la madrugada o durante la jornada.
                 </p>
@@ -52,7 +48,7 @@
 
         <x-ui.card class="p-5">
             <div class="mb-4">
-                <h2 class="text-sm font-semibold text-tinta">Barro y secado</h2>
+                <h2 class="type-card-title">Barro y secado</h2>
                 <p class="mt-0.5 text-xs text-tinta-suave">
                     La saturación combina la lluvia del día con el 50% de la del día anterior; el viento y la evapotranspiración secan el suelo.
                 </p>
@@ -91,7 +87,7 @@
 
         <x-ui.card class="p-5">
             <div class="mb-4">
-                <h2 class="text-sm font-semibold text-tinta">Plan de recuperación y mantenimiento</h2>
+                <h2 class="type-card-title">Plan de recuperación y mantenimiento</h2>
                 <p class="mt-0.5 text-xs text-tinta-suave">
                     El aumento máximo reparte el déficit entre los días operativos; el umbral de mantenimiento decide cuándo sugerir una máquina.
                 </p>

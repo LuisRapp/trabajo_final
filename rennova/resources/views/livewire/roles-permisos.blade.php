@@ -1,10 +1,5 @@
-<div class="w-full py-6 px-4 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-tinta flex items-center gap-2">
-            <flux:icon.shield-check class="size-6" />
-            Gestion de Roles y Permisos
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Gestión de Roles y Permisos" icon="shield-check" />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -30,9 +25,7 @@
                 <!-- Lista de Roles -->
                 <div>
                     <x-ui.card class="overflow-hidden">
-                        <div class="bg-pino text-white px-4 py-3">
-                            <h5 class="text-sm font-semibold">Roles del Sistema</h5>
-                        </div>
+                        <x-ui.card-header title="Roles del Sistema" tone="primary" />
                         <div class="p-4">
                             <!-- Crear Nuevo Rol -->
                             <div class="mb-4">
@@ -83,9 +76,7 @@
                 <!-- Permisos del Rol -->
                 <div class="md:col-span-2">
                     <x-ui.card class="overflow-hidden">
-                        <div class="px-4 py-3 border-b border-arena bg-hueso">
-                            <h5 class="text-sm font-semibold text-tinta">Permisos del Rol</h5>
-                        </div>
+                        <x-ui.card-header title="Permisos del Rol" />
                         <div class="p-4">
                             @if($selectedRole)
                                 <form autocomplete="off" wire:submit.prevent="updateRolePermissions">
@@ -138,9 +129,7 @@
                 <!-- Lista de Usuarios -->
                 <div>
                     <x-ui.card class="overflow-hidden">
-                        <div class="bg-pino text-white px-4 py-3">
-                            <h5 class="text-sm font-semibold">Usuarios del Sistema</h5>
-                        </div>
+                        <x-ui.card-header title="Usuarios del Sistema" tone="primary" />
                         <div class="p-4">
                             <x-search-input model="busqueda" placeholder="Buscar usuario por nombre, apellido o email..." />
 
@@ -169,9 +158,7 @@
                 <!-- Roles del Usuario -->
                 <div>
                     <x-ui.card class="overflow-hidden">
-                        <div class="px-4 py-3 border-b border-arena bg-hueso">
-                            <h5 class="text-sm font-semibold text-tinta">Roles del Usuario</h5>
-                        </div>
+                        <x-ui.card-header title="Roles del Usuario" />
                         <div class="p-4">
                             @if($selectedUser)
                                 <form autocomplete="off" wire:submit.prevent="updateUserRoles">

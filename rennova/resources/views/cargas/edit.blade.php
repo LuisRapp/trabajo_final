@@ -1,18 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="w-full">
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-tinta flex items-center gap-2">
-            <flux:icon.pencil-square class="size-6" />
-            Editar Carga #{{ $carga->id_carga }}
-        </h1>
-        <a href="{{ route('cargas.index') }}"
-            class="btn-secondary">
-            <flux:icon.arrow-left class="size-4" />
-            Volver
-        </a>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Editar Carga #{{ $carga->id_carga }}" icon="pencil-square">
+        <x-slot:actions>
+            <a href="{{ route('cargas.index') }}" class="btn-secondary">
+                <flux:icon.arrow-left class="size-4" />
+                Volver
+            </a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <x-ui.card>
         <div class="p-6">
