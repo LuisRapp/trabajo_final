@@ -1,5 +1,6 @@
 @props([
     'title' => null,
+    'description' => null,
     'icon' => null,
     'tone' => 'default',
 ])
@@ -21,12 +22,18 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => "flex items-center justify-between gap-3 border-b px-4 py-3 {$toneClasses}"]) }}>
-    <h2 class="type-card-title flex min-w-0 items-center gap-2 {{ $titleClasses }}">
-        @if ($icon)
-            <x-dynamic-component component="flux::icon.{{ $icon }}" class="size-4 shrink-0" />
+    <div class="min-w-0">
+        <h2 class="type-card-title flex items-center gap-2 {{ $titleClasses }}">
+            @if ($icon)
+                <x-dynamic-component component="flux::icon.{{ $icon }}" class="size-4 shrink-0" />
+            @endif
+            <span class="truncate">{{ $title ?? $slot }}</span>
+        </h2>
+
+        @if ($description)
+            <p class="mt-0.5 text-xs text-tinta-suave">{{ $description }}</p>
         @endif
-        <span class="truncate">{{ $title ?? $slot }}</span>
-    </h2>
+    </div>
 
     @isset($actions)
         <div class="flex shrink-0 items-center gap-2">
