@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Choferes" icon="identification">
+    <x-ui.page-header title="Choferes" icon="identification" description="Choferes con su cliente, DNI y teléfono.">
         <x-slot:actions>
             @canany(['crear-choferes', 'editar-choferes'])
                 <x-ui.button variant="primary" icon="plus" wire:click="nuevo">
@@ -15,7 +15,7 @@
         </x-ui.alert>
     @endif
 
-    <x-ui.card class="overflow-hidden">
+    <x-ui.card>
         <div class="p-4">
             <div class="mb-4 flex items-center gap-2 rounded-sm border border-arena bg-white px-3 py-2">
                 <flux:icon.magnifying-glass class="size-4 shrink-0 text-tinta-suave" />

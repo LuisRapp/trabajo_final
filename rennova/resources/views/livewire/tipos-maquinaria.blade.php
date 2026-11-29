@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Tipos de Maquinaria" icon="cog-6-tooth" />
+    <x-ui.page-header title="Tipos de Maquinaria" icon="cog-6-tooth"  description="Tipos que agrupan la flota de maquinaria."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

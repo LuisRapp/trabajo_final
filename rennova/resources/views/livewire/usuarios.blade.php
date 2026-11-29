@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Usuarios" icon="users" />
+    <x-ui.page-header title="Usuarios" icon="users" / description="Usuarios del sistema con sus datos de contacto.">
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

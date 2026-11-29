@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Gestión de Roles y Permisos" icon="shield-check" />
+    <x-ui.page-header title="Gestión de Roles y Permisos" icon="shield-check"  description="Roles del sistema y los permisos asignados a cada uno."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

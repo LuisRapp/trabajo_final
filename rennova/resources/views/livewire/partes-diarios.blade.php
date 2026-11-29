@@ -11,7 +11,7 @@
         overrideMotivo: @entangle('clima_override_motivo').live
     }"
 >
-    <x-ui.page-header title="Partes Diarios" icon="clipboard-document-check" />
+    <x-ui.page-header title="Partes Diarios" icon="clipboard-document-check"  description="Partes diarios de trabajo con producción, jornales e insumos."/>
 
     <x-flash-messages />
 

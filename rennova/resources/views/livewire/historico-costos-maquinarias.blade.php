@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Histórico de Costos de Maquinarias" icon="chart-bar" />
+    <x-ui.page-header title="Histórico de Costos de Maquinarias" icon="chart-bar"  description="Costo por tonelada de cada maquinaria, con su vigencia."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

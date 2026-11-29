@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Categorías de Madera" icon="tag" />
+    <x-ui.page-header title="Categorías de Madera" icon="tag"  description="Categorías que clasifican la madera."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

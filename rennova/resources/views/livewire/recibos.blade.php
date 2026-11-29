@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Recibos" icon="document-text" />
+    <x-ui.page-header title="Recibos" icon="document-text"  description="Recibos de sueldo con bruto, descuentos y neto."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

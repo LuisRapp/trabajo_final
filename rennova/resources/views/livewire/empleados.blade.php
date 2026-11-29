@@ -19,8 +19,7 @@
         </x-ui.alert>
     @endif
 
-    <x-ui.card class="overflow-hidden">
-        <x-ui.card-header title="Listado de Empleados" />
+    <x-ui.card>
         <div class="p-4">
             <div class="mb-4 flex items-center gap-2 rounded-sm border border-arena bg-white px-3 py-2">
                 <flux:icon.magnifying-glass class="size-4 shrink-0 text-tinta-suave" />

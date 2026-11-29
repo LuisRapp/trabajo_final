@@ -1,6 +1,6 @@
 <div>
     <div class="page-shell">
-    <x-ui.page-header title="Lotes" icon="map-pin" />
+    <x-ui.page-header title="Lotes" icon="map-pin"  description="Lotes forestales con su propietario, especie y superficie."/>
 
     <x-flash-messages />
 

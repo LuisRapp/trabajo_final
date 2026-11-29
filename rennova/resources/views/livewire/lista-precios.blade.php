@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Lista de Precios" icon="currency-dollar" />
+    <x-ui.page-header title="Lista de Precios" icon="currency-dollar"  description="Precios por cliente y categoría, con su fecha de vigencia."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

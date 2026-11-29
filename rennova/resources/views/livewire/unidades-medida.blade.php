@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Unidades de Medida" icon="scale" />
+    <x-ui.page-header title="Unidades de Medida" icon="scale" / description="Unidades de medida disponibles para los insumos.">
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

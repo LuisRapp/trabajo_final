@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Mantenimientos" icon="wrench" />
+    <x-ui.page-header title="Mantenimientos" icon="wrench"  description="Órdenes de mantenimiento preventivo y correctivo."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

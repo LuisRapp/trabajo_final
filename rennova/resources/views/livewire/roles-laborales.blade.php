@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Roles Laborales" icon="briefcase" />
+    <x-ui.page-header title="Roles Laborales" icon="briefcase"  description="Roles de trabajo con su estado."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Tipos de Mantenimiento" icon="wrench" />
+    <x-ui.page-header title="Tipos de Mantenimiento" icon="wrench"  description="Tipos que clasifican las órdenes de mantenimiento."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

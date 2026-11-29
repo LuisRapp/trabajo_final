@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="page-shell">
-    <x-ui.page-header title="Nueva Carga" icon="plus-circle">
+    <x-ui.page-header title="Nueva Carga" icon="plus-circle" description="Registrá una carga con su lote, chofer y pesos.">
         <x-slot:actions>
             <a href="{{ route('cargas.index') }}" class="btn-secondary">
                 <flux:icon.arrow-left class="size-4" />

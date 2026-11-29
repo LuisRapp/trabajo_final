@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Histórico de Roles Laborales" icon="clock" />
+    <x-ui.page-header title="Histórico de Roles Laborales" icon="clock"  description="Jornal y precio por tonelada de cada rol, con su vigencia."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">

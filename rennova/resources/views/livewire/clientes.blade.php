@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Clientes" icon="users">
+    <x-ui.page-header title="Clientes" icon="users" description="Clientes con su CUIT, dirección y contacto.">
         <x-slot:actions>
             @canany(['crear-clientes', 'editar-clientes'])
                 <x-ui.button variant="primary" icon="plus" wire:click="nuevo">

@@ -1,5 +1,5 @@
 <div class="page-shell">
-    <x-ui.page-header title="Cargas" icon="truck" />
+    <x-ui.page-header title="Cargas" icon="truck"  description="Cargas registradas con su lote, categoría y chofer."/>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-5">
