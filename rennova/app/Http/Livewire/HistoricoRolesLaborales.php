@@ -67,6 +67,20 @@ class HistoricoRolesLaborales extends Component
         ]);
     }
 
+    public function nuevo(): void
+    {
+        $this->resetCampos();
+        $this->resetValidation();
+        $this->tab_activo = 'nuevo';
+    }
+
+    public function cerrarPanel(): void
+    {
+        $this->tab_activo = 'listado';
+        $this->resetCampos();
+        $this->resetValidation();
+    }
+
     public function guardar()
     {
         $this->authorize($this->historico_id ? 'editar-historico-roles-laborales' : 'crear-historico-roles-laborales');

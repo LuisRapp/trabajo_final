@@ -49,7 +49,7 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
 - T2 — Migrar `clientes` (prueba del patrón). — [x] commit `826b3d8`
 - T3 — Migrar `proveedores`. — [x]
 - T4 — Lote simple: insumos, empleados, choferes, usuarios, maquinarias, adelantos y recibos. — [x]
-- T5 — Lote catálogos: roles laborales, histórico de roles, categorías de madera, unidades de medida, lista de precios, tipos de maquinaria, tipos de mantenimiento. — [ ]
+- T5 — Lote catálogos: roles laborales, histórico de roles, categorías de madera, unidades de medida, lista de precios, tipos de maquinaria, tipos de mantenimiento. — [x]
 - T6 — Lote flujos largos (drawer ancho o wizard): lotes, mantenimientos, cargas, kits, asignaciones por lote. — [ ]
 - T7 — Patrones de dominio: repetir último registro, cálculo en vivo en cargas, borrador con autoguardado. — [ ]
 
@@ -76,3 +76,9 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
   - Buscadores sin debounce en `maquinarias`, `adelantos` y `recibos` → 400 ms.
   - Empty states artesanales → `x-empty-state`; botones de fila pegados con `rounded-*-none` → independientes.
 - **L12 — Script de descripciones con bug:** al agregar `description` a los `page-header` de una sola línea, el script insertó el atributo **antes** del `>` dejando `" / description=..."` en `usuarios`, `unidades-medida` y `notificaciones/index`. Blade compiló igual, pero el markup quedó mal. Detectado al revisar los encabezados de la tanda siguiente y corregido. Lección: después de un script que edita markup, grep del patrón resultante, no confiar en `view:cache`.
+- **L13 — Lote catálogos (7 pantallas):** roles laborales, histórico de roles, categorías de madera, unidades de medida, lista de precios, tipos de maquinaria y tipos de mantenimiento. Ya son **16 de 25** migradas. Cambios propios:
+  - `lista-precios` tenía el **mismo bug que `recibos`, pero peor**: `editar()` no ponía `tab_activo='nuevo'` ni `guardar()` lo volvía a `'listado'`. Resultado: apretar "Editar" en una fila cargaba los datos pero **no mostraba nada**, porque la vista seguía en el listado. Corregido en los dos métodos; ahora el panel abre y cierra.
+  - Los 7 tenían el buscador a mano con `wire:model.live` sin debounce → 400 ms.
+  - Empty states artesanales → `x-empty-state` en 4 de ellos.
+  - Botones de fila pegados con `rounded-*-none` y `variante="ghost"` → independientes en roles laborales e histórico.
+- **L14 — Estado del contrato:** `PestanasTest` ahora tiene **16 en `pantallas_con_panel`** y **5 en `pantallas_con_pestanas`** (lotes, partes diarios, cargas, histórico de costos, mantenimientos). Los 5 restantes son los flujos largos. Verificación: `PestanasTest` 23/23 y suite **866 passed / 9 skipped / exit=0**.

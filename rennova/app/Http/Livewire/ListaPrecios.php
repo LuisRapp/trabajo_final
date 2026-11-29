@@ -74,6 +74,20 @@ class ListaPrecios extends Component
         $this->resetPage();
     }
 
+    public function nuevo(): void
+    {
+        $this->resetCampos();
+        $this->resetValidation();
+        $this->tab_activo = 'nuevo';
+    }
+
+    public function cerrarPanel(): void
+    {
+        $this->tab_activo = 'listado';
+        $this->resetCampos();
+        $this->resetValidation();
+    }
+
     public function guardar()
     {
         $this->authorize($this->precio_id ? 'editar-lista-precios' : 'crear-lista-precios');
@@ -95,6 +109,7 @@ class ListaPrecios extends Component
             }
 
             session()->flash('message', $this->precio_id ? 'Precio actualizado correctamente.' : 'Precio creado correctamente.');
+            $this->tab_activo = 'listado';
             $this->resetCampos();
             $this->dispatch('precioGuardado');
 
@@ -113,6 +128,7 @@ class ListaPrecios extends Component
         $this->precio = $precioItem->precio;
         $this->fecha_desde = $precioItem->fecha_desde ? $precioItem->fecha_desde->format('Y-m-d') : null;
         $this->fecha_hasta = $precioItem->fecha_hasta ? $precioItem->fecha_hasta->format('Y-m-d') : null;
+        $this->tab_activo = 'nuevo';
     }
 
     public function eliminar($id)
