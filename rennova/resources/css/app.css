@@ -104,6 +104,68 @@
         flex: 1;
     }
 
+    /* ── Contenedor de página ───────────────────────── */
+    /* Una sola forma de envolver una pantalla: el padding horizontal
+       ya lo aporta .main-content, la pagina no lo repite. */
+    .page-shell {
+        width: 100%;
+    }
+
+    .page-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        min-width: 0;
+    }
+
+    /* ── Tipografia: escala unica ───────────────────── */
+    /* Un solo nivel por rol. Ningun nivel puede renderizar mas
+       grande que su padre: se elimina la inversion h2 < h3. */
+    .type-page-title {
+        @apply text-2xl font-semibold tracking-tight;
+        color: var(--color-tinta);
+    }
+
+    .type-page-subtitle {
+        @apply text-sm;
+        color: var(--color-tinta-suave);
+    }
+
+    .type-section-title {
+        @apply text-base font-semibold;
+        color: var(--color-tinta);
+    }
+
+    .type-card-title {
+        @apply text-sm font-semibold;
+        color: var(--color-tinta);
+    }
+
+    .type-caption {
+        @apply text-xs font-medium tracking-wide uppercase;
+        color: var(--color-tinta-suave);
+    }
+
+    .type-body {
+        @apply text-sm;
+        color: var(--color-tinta);
+    }
+
+    .type-support {
+        @apply text-sm;
+        color: var(--color-tinta-suave);
+    }
+
+    .type-metric {
+        @apply text-2xl font-semibold tabular-nums;
+        color: var(--color-tinta);
+    }
+
+    .type-metric-unit {
+        @apply text-sm font-normal;
+        color: var(--color-tinta-suave);
+    }
+
     /* ── Sidebar ────────────────────────────────────── */
     .sidebar {
         width: var(--sidebar-width);

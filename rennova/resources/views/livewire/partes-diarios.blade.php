@@ -1,5 +1,5 @@
 <div
-    class="w-full relative"
+    class="page-shell relative"
     x-data="{
         paso: 1,
         maxPaso: 1,
@@ -11,12 +11,7 @@
         overrideMotivo: @entangle('clima_override_motivo').live
     }"
 >
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-tinta flex items-center gap-2">
-            <flux:icon.clipboard-document-check class="size-6" />
-            Partes Diarios
-        </h1>
-    </div>
+    <x-ui.page-header title="Partes Diarios" icon="clipboard-document-check" />
 
     <x-flash-messages />
 
@@ -82,17 +77,15 @@
             <!-- SECCIÓN 1: Datos Maestros -->
             <div x-show="paso === 1" x-transition>
             <x-ui.card class="mb-5 overflow-hidden">
-                <div class="bg-corteza-suave px-6 py-4 border-b border-arena">
-                    <h5 class="text-lg font-semibold text-tinta mb-0 flex items-center gap-2">
-                        @if($parte_id)
-                            <flux:icon.pencil-square class="size-5" />
-                            Modificar Parte Diario
-                        @else
-                            <flux:icon.plus class="size-5" />
-                            Nuevo Parte Diario
-                        @endif
-                    </h5>
-                </div>
+                <x-ui.card-header>
+                    @if($parte_id)
+                        <flux:icon.pencil-square class="size-4" />
+                        Modificar Parte Diario
+                    @else
+                        <flux:icon.plus class="size-4" />
+                        Nuevo Parte Diario
+                    @endif
+                </x-ui.card-header>
                 <div class="p-6">
                     <!-- Fila 1: Fecha, Lote, Tarea, Día Caído -->
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">

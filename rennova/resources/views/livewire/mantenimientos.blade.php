@@ -1,10 +1,5 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6 flex items-center justify-between">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.wrench class="size-6" />
-            Mantenimientos
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Mantenimientos" icon="wrench" />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -26,17 +21,15 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-mantenimientos', 'editar-mantenimientos'])
         <x-ui.card class="overflow-hidden">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="flex items-center gap-2 text-lg font-semibold text-tinta mb-0">
-                    @if($mantenimiento_id)
-                        <flux:icon.pencil-square class="size-5" />
-                        Editar Orden
-                    @else
-                        <flux:icon.plus class="size-5" />
-                        Nueva Orden de Mantenimiento
-                    @endif
-                </h5>
-            </div>
+            <x-ui.card-header>
+                @if($mantenimiento_id)
+                    <flux:icon.pencil-square class="size-4" />
+                    Editar Orden
+                @else
+                    <flux:icon.plus class="size-4" />
+                    Nueva Orden de Mantenimiento
+                @endif
+            </x-ui.card-header>
             <div class="p-6">
                 @if(count($kitPreventivo) > 0)
                     <x-ui.alert variant="info" class="mb-6" :dismissible="false">
@@ -258,19 +251,18 @@
 
     {{-- Aprobar orden: verifica el kit antes de pasarla a "en curso" --}}
     @if ($modal_aprobar && $orden_aprobar)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" wire:key="modal-aprobar">
-            <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-sm border border-arena bg-white shadow-xl">
-                <div class="flex items-center justify-between border-b border-arena bg-hueso px-5 py-4">
-                    <h2 class="flex items-center gap-2 text-lg font-semibold text-tinta">
-                        <flux:icon.check class="size-5" />
-                        Aprobar orden #{{ $orden_aprobar->id_mantenimiento }}
-                    </h2>
-                    <button type="button" class="text-tinta-suave hover:text-tinta" wire:click="cerrarModalAprobar" title="Cerrar">
-                        <flux:icon.x-mark class="size-5" />
-                    </button>
-                </div>
+        <x-ui.modal
+            title="Aprobar orden #{{ $orden_aprobar->id_mantenimiento }}"
+            icon="check"
+            wire:key="modal-aprobar"
+        >
+            <x-slot:actions>
+                <button type="button" class="text-white/80 transition-colors hover:text-white" wire:click="cerrarModalAprobar" title="Cerrar">
+                    <flux:icon.x-mark class="size-5" />
+                </button>
+            </x-slot:actions>
 
-                <div class="space-y-4 px-5 py-5">
+            <div class="space-y-4">
                     <div class="grid grid-cols-2 gap-3 text-sm">
                         <div>
                             <p class="text-xs uppercase tracking-wide text-tinta-suave">Maquinaria</p>
@@ -346,14 +338,13 @@
                             Es un mantenimiento correctivo: se aprueba sin verificar insumos.
                         </x-ui.alert>
                     @endif
-                </div>
-
-                <div class="flex items-center justify-end gap-2 border-t border-arena bg-hueso px-5 py-3">
-                    <x-ui.button variant="secondary" icon="x-mark" wire:click="cerrarModalAprobar">Cancelar</x-ui.button>
-                    <x-ui.button variant="primary" icon="check" wire:click="aprobarOrden">Aprobar y poner en curso</x-ui.button>
-                </div>
             </div>
-        </div>
+
+            <x-slot:footer>
+                <x-ui.button variant="secondary" icon="x-mark" wire:click="cerrarModalAprobar">Cancelar</x-ui.button>
+                <x-ui.button variant="primary" icon="check" wire:click="aprobarOrden">Aprobar y poner en curso</x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
     @endif
 
     <script>

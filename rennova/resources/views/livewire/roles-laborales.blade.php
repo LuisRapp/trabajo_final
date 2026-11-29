@@ -1,10 +1,5 @@
-<div class="w-full">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-tinta flex items-center gap-2">
-            <flux:icon.briefcase class="size-6" />
-            Roles Laborales
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Roles Laborales" icon="briefcase" />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -20,17 +15,15 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-roles-laborales', 'editar-roles-laborales'])
         <x-ui.card class="overflow-hidden mb-6">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="text-lg font-semibold text-tinta flex items-center gap-2">
-                    @if($rol_id)
-                        <flux:icon.pencil-square class="size-5" />
-                        Editar Rol
-                    @else
-                        <flux:icon.plus class="size-5" />
-                        Nuevo Rol
-                    @endif
-                </h5>
-            </div>
+            <x-ui.card-header>
+                @if($rol_id)
+                    <flux:icon.pencil-square class="size-4" />
+                    Editar Rol
+                @else
+                    <flux:icon.plus class="size-4" />
+                    Nuevo Rol
+                @endif
+            </x-ui.card-header>
             <div class="p-6">
                 <form autocomplete="off" wire:submit.prevent="guardar">
                     <div class="mb-6">

@@ -105,7 +105,7 @@
     <div class="flex flex-wrap items-center justify-between gap-2 px-1">
         <div class="flex items-center gap-2">
             <flux:icon.cloud class="size-4 text-pino" />
-            <h2 class="text-sm font-semibold text-tinta">Clima operativo · {{ $lote }}</h2>
+            <h2 class="type-card-title">Clima operativo · {{ $lote }}</h2>
         </div>
         @if ($generadoEn)
             <span class="text-xs text-tinta-suave">Actualizado {{ $generadoEn }}</span>
@@ -126,15 +126,15 @@
 
         {{-- Días no operativos --}}
         <div class="rounded-lg border border-arena bg-white p-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-tinta-suave">Días no operativos</p>
-            <p class="mt-1 text-2xl font-bold text-tinta">{{ $analisisImpacto['diasPerdidos'] ?? 0 }}</p>
+            <p class="type-caption">Días no operativos</p>
+            <p class="type-metric mt-1">{{ $analisisImpacto['diasPerdidos'] ?? 0 }}</p>
             <p class="text-xs text-tinta-suave">Lluvia o barro · fines de semana excluidos</p>
         </div>
 
         {{-- Producción en riesgo --}}
         <div class="rounded-lg border border-arena bg-white p-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-tinta-suave">Producción en riesgo</p>
-            <p class="mt-1 text-2xl font-bold text-tinta">
+            <p class="type-caption">Producción en riesgo</p>
+            <p class="type-metric mt-1">
                 {{ number_format((float) ($analisisImpacto['deficitTn'] ?? 0), 0, ',', '.') }}
                 <span class="text-sm font-normal text-tinta-suave">tn</span>
             </p>
@@ -145,8 +145,8 @@
 
         {{-- Acción --}}
         <div class="rounded-lg border border-arena bg-white p-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-tinta-suave">Acción</p>
-            <p class="mt-1 text-2xl font-bold {{ $accionConfig['color'] }}">{{ $accionConfig['text'] }}</p>
+            <p class="type-caption">Acción</p>
+            <p class="type-metric mt-1 {{ $accionConfig['color'] }}">{{ $accionConfig['text'] }}</p>
             <p class="text-xs text-tinta-suave">{{ $accionConfig['sub'] }}</p>
         </div>
     </div>
@@ -154,7 +154,7 @@
     {{-- Pronóstico de 7 días --}}
     <div class="rounded-lg border border-arena bg-white">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-arena px-4 py-3">
-            <h3 class="text-xs font-bold uppercase tracking-wide text-tinta">Pronóstico operativo (7 días)</h3>
+            <h3 class="type-caption">Pronóstico operativo (7 días)</h3>
             <div class="flex flex-wrap items-center gap-3 text-xs text-tinta-suave">
                 <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-musgo"></span> Operativo</span>
                 <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-resina"></span> Operativo cond.</span>

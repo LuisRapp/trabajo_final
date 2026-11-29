@@ -1,7 +1,5 @@
-<div class="w-full py-6 px-4 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-tinta">Categorias de Madera</h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Categorías de Madera" icon="tag" />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -17,11 +15,7 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-categorias-madera', 'editar-categorias-madera'])
             <x-ui.card class="mb-6 overflow-hidden">
-                <div class="px-4 py-3 border-b border-arena bg-hueso">
-                    <h5 class="text-sm font-semibold text-tinta">
-                        {{ $categoria_id ? 'Editar Categoria' : 'Nueva Categoria' }}
-                    </h5>
-                </div>
+                <x-ui.card-header>{{ $categoria_id ? 'Editar Categoría' : 'Nueva Categoría' }}</x-ui.card-header>
                 <div class="p-4">
                     <form autocomplete="off" wire:submit.prevent="guardar">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">

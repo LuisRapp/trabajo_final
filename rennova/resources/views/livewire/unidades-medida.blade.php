@@ -1,7 +1,5 @@
-<div class="w-full py-6 px-4 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-tinta">Unidades de Medida</h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Unidades de Medida" icon="scale" />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -17,11 +15,7 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-unidades-medida', 'editar-unidades-medida'])
             <x-ui.card class="mb-6 overflow-hidden">
-                <div class="px-4 py-3 border-b border-arena bg-hueso">
-                    <h5 class="text-sm font-semibold text-tinta">
-                        {{ $unidad_id ? 'Editar Unidad' : 'Nueva Unidad' }}
-                    </h5>
-                </div>
+                <x-ui.card-header>{{ $unidad_id ? 'Editar Unidad' : 'Nueva Unidad' }}</x-ui.card-header>
                 <div class="p-4">
                     <form autocomplete="off" wire:submit.prevent="guardar">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">

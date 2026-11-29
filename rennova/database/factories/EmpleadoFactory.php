@@ -18,7 +18,7 @@ class EmpleadoFactory extends Factory
             'nombre' => $this->faker->firstName(),
             'fecha_nacimiento' => $this->faker->optional()->dateTimeBetween('-60 years', '-22 years'),
             'fecha_inicio_actividades' => $this->faker->dateTimeBetween('-4 years', '-1 month'),
-            'fecha_fin_actividades' => $this->faker->optional(0.1)->dateTimeBetween('-3 months', 'now'),
+            'fecha_fin_actividades' => null,
         ];
     }
 }

@@ -1,16 +1,10 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-            <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-                <flux:icon.archive-box class="size-6" />
-                Control de stock
-            </h1>
-            <p class="mt-1 text-sm text-tinta-suave">
-                Lotes de inventario con su costo, disponibilidad y movimientos.
-            </p>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
+<div class="page-shell">
+    <x-ui.page-header
+        title="Control de stock"
+        description="Lotes de inventario con su costo, disponibilidad y movimientos."
+        icon="archive-box"
+    >
+        <x-slot:actions>
             <x-ui.button variant="secondary" icon="document-arrow-down" wire:click="exportarReporte">
                 Exportar
             </x-ui.button>
@@ -19,8 +13,8 @@
                     Registrar movimiento
                 </x-ui.button>
             @endcan
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if (session()->has('message'))
         <x-ui.alert variant="{{ session('alert-type', 'success') === 'danger' ? 'danger' : 'success' }}" class="mb-4">
@@ -31,20 +25,20 @@
     <!-- Indicadores -->
     <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <x-ui.card class="px-4 py-3">
-            <p class="text-xs font-medium uppercase tracking-wide text-tinta-suave">Lotes activos</p>
-            <p class="mt-1 text-2xl font-bold text-tinta">{{ $estadisticas['total_lotes'] }}</p>
+            <p class="type-caption">Lotes activos</p>
+            <p class="type-metric mt-1">{{ $estadisticas['total_lotes'] }}</p>
         </x-ui.card>
         <x-ui.card class="px-4 py-3">
-            <p class="text-xs font-medium uppercase tracking-wide text-tinta-suave">Stock total</p>
-            <p class="mt-1 text-2xl font-bold text-tinta">{{ number_format($estadisticas['stock_total'], 2) }}</p>
+            <p class="type-caption">Stock total</p>
+            <p class="type-metric mt-1">{{ number_format($estadisticas['stock_total'], 2) }}</p>
         </x-ui.card>
         <x-ui.card class="px-4 py-3">
-            <p class="text-xs font-medium uppercase tracking-wide text-tinta-suave">Valor del inventario</p>
-            <p class="mt-1 text-2xl font-bold text-pino">$ {{ number_format($estadisticas['valor_inventario'], 2, ',', '.') }}</p>
+            <p class="type-caption">Valor del inventario</p>
+            <p class="type-metric mt-1 text-pino">$ {{ number_format($estadisticas['valor_inventario'], 2, ',', '.') }}</p>
         </x-ui.card>
         <x-ui.card class="px-4 py-3">
-            <p class="text-xs font-medium uppercase tracking-wide text-tinta-suave">Próximos a agotar</p>
-            <p class="mt-1 text-2xl font-bold {{ $estadisticas['lotes_proximos_agotar'] > 0 ? 'text-tierra' : 'text-arena-oscura' }}">
+            <p class="type-caption">Próximos a agotar</p>
+            <p class="type-metric mt-1 {{ $estadisticas['lotes_proximos_agotar'] > 0 ? 'text-tierra' : 'text-arena-oscura' }}">
                 {{ $estadisticas['lotes_proximos_agotar'] }}
             </p>
         </x-ui.card>
@@ -187,7 +181,7 @@
             <div class="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
                 <div class="flex items-start justify-between gap-3 border-b border-arena px-5 py-4">
                     <div>
-                        <h2 class="text-lg font-semibold text-tinta">Registrar movimiento</h2>
+                        <h2 class="type-section-title">Registrar movimiento</h2>
                         <p class="mt-0.5 text-xs text-tinta-suave">Elegí el tipo: define qué datos pide el formulario.</p>
                     </div>
                     <button type="button" class="text-tinta-suave transition-colors hover:text-tinta" wire:click="cerrarModal" title="Cerrar">
@@ -314,7 +308,7 @@
             <div class="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
                 <div class="flex items-start justify-between gap-3 border-b border-arena px-5 py-4">
                     <div>
-                        <h2 class="text-lg font-semibold text-tinta">Lote #{{ $lote->id_lote_inventario }}</h2>
+                        <h2 class="type-section-title">Lote #{{ $lote->id_lote_inventario }}</h2>
                         <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-tinta-suave">
                             @if ($lote->agotado)
                                 <x-ui.badge variant="neutral">Agotado</x-ui.badge>
@@ -388,7 +382,7 @@
                     @endif
 
                     <div>
-                        <h3 class="mb-2 text-sm font-semibold text-tinta">Movimientos del lote</h3>
+                        <h3 class="type-section-title mb-2">Movimientos del lote</h3>
 
                         @if ($lote->movimientos->isEmpty())
                             <p class="rounded-sm border border-arena bg-hueso py-6 text-center text-sm text-tinta-suave">

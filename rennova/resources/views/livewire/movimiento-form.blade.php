@@ -1,8 +1,6 @@
 <div class="w-full">
     <x-ui.card class="mb-6 overflow-hidden">
-        <div class="bg-pino text-white px-4 py-3">
-            <h5 class="text-sm font-semibold">Movimientos de Insumos</h5>
-        </div>
+        <x-ui.card-header tone="primary">Movimientos de Insumos</x-ui.card-header>
         <div class="p-4">
             <div id="alertaMovimiento"></div>
 
@@ -19,7 +17,7 @@
             @endif
 
             <div class="border border-arena rounded-sm p-4 mb-4 bg-hueso">
-                <h6 class="text-sm font-semibold mb-4 text-tinta">Registrar Consumo</h6>
+                <h6 class="type-card-title mb-4">Registrar Consumo</h6>
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                     <div>
                         <label class="block text-xs font-semibold text-tinta mb-1.5">Insumo <span class="text-tierra">*</span></label>

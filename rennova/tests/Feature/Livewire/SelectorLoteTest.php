@@ -133,6 +133,9 @@ test('los fines de semana se muestran como no laborales y no cuentan como dias p
 });
 
 test('calcula el dia en espanol y arma una accion concreta aunque el servicio devuelva ingles', function () {
+    // Fecha fija: el fixture declara el primer dia como viernes.
+    $this->travelTo(\Carbon\Carbon::parse('2026-12-04 09:00:00'));
+
     Lote::factory()->create([
         'propietario' => 'Lote test1',
         'estado' => 'activo',

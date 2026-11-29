@@ -1,13 +1,9 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.cog class="size-6 text-pino" />
-            Automatización de mantenimiento
-        </h1>
-        <p class="mt-1 text-sm text-tinta-suave">
-            Cuándo se ejecutan las tareas automáticas de mantenimiento. Los valores se aplican al scheduler del sistema.
-        </p>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Automatización de mantenimiento"
+        description="Cuándo se ejecutan las tareas automáticas de mantenimiento. Los valores se aplican al scheduler del sistema."
+        icon="cog"
+    />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-4">{{ session('message') }}</x-ui.alert>

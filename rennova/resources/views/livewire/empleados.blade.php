@@ -1,10 +1,9 @@
-<div class="w-full">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-tinta flex items-center gap-2">
-            <flux:icon.user class="size-6" />
-            Empleados
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Empleados"
+        description="Alta, edición y consulta del personal."
+        icon="user"
+    />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -20,17 +19,15 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-empleados', 'editar-empleados'])
         <x-ui.card class="overflow-hidden mb-6">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="text-lg font-semibold text-tinta flex items-center gap-2">
-                    @if($empleado_id)
-                        <flux:icon.pencil-square class="size-5" />
-                        Editar Empleado
-                    @else
-                        <flux:icon.plus class="size-5" />
-                        Nuevo Empleado
-                    @endif
-                </h5>
-            </div>
+            <x-ui.card-header>
+                @if($empleado_id)
+                    <flux:icon.pencil-square class="size-4" />
+                    Editar Empleado
+                @else
+                    <flux:icon.plus class="size-4" />
+                    Nuevo Empleado
+                @endif
+            </x-ui.card-header>
             <div class="p-6">
                 <form autocomplete="off" wire:submit.prevent="guardar">
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -111,9 +108,7 @@
 
     @if($tab_activo === 'listado')
         <x-ui.card class="overflow-hidden">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="text-lg font-semibold text-tinta">Listado de Empleados</h5>
-            </div>
+            <x-ui.card-header title="Listado de Empleados" />
             <div class="p-6">
                 <div class="mb-6">
                     <div class="flex items-center gap-2 px-3 py-2 border border-arena rounded-sm bg-corteza-suave">

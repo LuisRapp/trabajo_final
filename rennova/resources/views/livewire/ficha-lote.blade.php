@@ -1,33 +1,32 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-            <h1 class="flex flex-wrap items-center gap-2 text-2xl font-bold text-tinta">
-                <flux:icon.map-pin class="size-6" />
-                Lote #{{ $lote->id_lote }} — {{ $lote->propietario ?? 'Sin propietario' }}
+@php
+    $varianteEstado = match ($lote->estado) {
+        'activo' => 'success',
+        'en_proceso' => 'warning',
+        'cerrado' => 'info',
+        default => 'neutral',
+    };
 
-                @php
-                    $varianteEstado = match ($lote->estado) {
-                        'activo' => 'success',
-                        'en_proceso' => 'warning',
-                        'cerrado' => 'info',
-                        default => 'neutral',
-                    };
-                @endphp
-                <x-ui.badge variant="{{ $varianteEstado }}">{{ ucfirst(str_replace('_', ' ', $lote->estado)) }}</x-ui.badge>
-            </h1>
-            <p class="mt-1 text-sm text-tinta-suave">
-                {{ $lote->especie ?? 'Sin especie' }}
-                &middot; {{ $lote->ubicacion }}
-                &middot; {{ number_format((float) ($lote->superficie ?? 0), 2) }} ha
-                &middot; Tarea principal: <span class="font-medium text-tinta">{{ $tareaPrincipal ?? 'sin definir' }}</span>
-            </p>
-        </div>
+    $tituloLote = 'Lote #' . $lote->id_lote . ' — ' . ($lote->propietario ?? 'Sin propietario');
 
-        <a class="btn-secondary" href="{{ route('lotes.index') }}">
-            <flux:icon.arrow-left class="size-4" />
-            Volver a Lotes
-        </a>
-    </div>
+    $detalleLote = ($lote->especie ?? 'Sin especie')
+        . ' · ' . $lote->ubicacion
+        . ' · ' . number_format((float) ($lote->superficie ?? 0), 2) . ' ha'
+        . ' · Tarea principal: ' . ($tareaPrincipal ?? 'sin definir');
+@endphp
+
+<div class="page-shell">
+    <x-ui.page-header :title="$tituloLote" :description="$detalleLote" icon="map-pin">
+        <x-slot:badge>
+            <x-ui.badge variant="{{ $varianteEstado }}">{{ ucfirst(str_replace('_', ' ', $lote->estado)) }}</x-ui.badge>
+        </x-slot:badge>
+
+        <x-slot:actions>
+            <a class="btn-secondary" href="{{ route('lotes.index') }}">
+                <flux:icon.arrow-left class="size-4" />
+                Volver a Lotes
+            </a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-4">{{ session('message') }}</x-ui.alert>
@@ -97,12 +96,8 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {{-- Tareas --}}
         <x-ui.card class="overflow-hidden">
-            <div class="flex items-center justify-between gap-3 border-b border-arena bg-hueso px-4 py-3">
-                <h5 class="flex items-center gap-2 text-sm font-semibold text-tinta">
-                    <flux:icon.clipboard-document-list class="size-4" />
-                    Tareas planificadas
-                </h5>
-                <div class="flex items-center gap-2">
+            <x-ui.card-header title="Tareas planificadas" icon="clipboard-document-list">
+                <x-slot:actions>
                     <x-ui.badge variant="neutral">{{ $tareas->count() }}</x-ui.badge>
                     @if ($siguiente['accion'] !== null)
                         <x-ui.button variant="secondary" size="sm" icon="{{ $tareas->isEmpty() ? 'plus' : 'pencil-square' }}"
@@ -110,8 +105,8 @@
                             {{ $tareas->isEmpty() ? 'Planificar' : 'Editar' }}
                         </x-ui.button>
                     @endif
-                </div>
-            </div>
+                </x-slot:actions>
+            </x-ui.card-header>
 
             <div class="p-4">
                 @if ($tareas->isEmpty())
@@ -151,13 +146,11 @@
 
         {{-- Recursos --}}
         <x-ui.card class="overflow-hidden">
-            <div class="flex items-center justify-between gap-3 border-b border-arena bg-hueso px-4 py-3">
-                <h5 class="flex items-center gap-2 text-sm font-semibold text-tinta">
-                    <flux:icon.users class="size-4" />
-                    Recursos asignados
-                </h5>
-                <x-ui.badge variant="neutral">{{ $empleados->count() + $maquinarias->count() }}</x-ui.badge>
-            </div>
+            <x-ui.card-header title="Recursos asignados" icon="users">
+                <x-slot:actions>
+                    <x-ui.badge variant="neutral">{{ $empleados->count() + $maquinarias->count() }}</x-ui.badge>
+                </x-slot:actions>
+            </x-ui.card-header>
 
             <div class="p-4">
                 @if ($empleados->isEmpty() && $maquinarias->isEmpty())
@@ -167,7 +160,7 @@
                 @else
                     <div class="space-y-4">
                         <div>
-                            <h6 class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-tinta-suave">
+                            <h6 class="type-caption mb-2 flex items-center gap-2">
                                 <flux:icon.user class="size-3.5" />
                                 Empleados
                             </h6>
@@ -187,7 +180,7 @@
                         </div>
 
                         <div>
-                            <h6 class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-tinta-suave">
+                            <h6 class="type-caption mb-2 flex items-center gap-2">
                                 <flux:icon.truck class="size-3.5" />
                                 Maquinarias
                             </h6>

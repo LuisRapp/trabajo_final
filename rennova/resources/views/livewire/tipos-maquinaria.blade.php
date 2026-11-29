@@ -1,10 +1,5 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.cog-6-tooth class="size-6" />
-            Tipos de Maquinaria
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header title="Tipos de Maquinaria" icon="cog-6-tooth" />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -20,17 +15,15 @@
     @if($tab_activo === 'nuevo')
         @canany(['crear-tipos-maquinaria', 'editar-tipos-maquinaria'])
         <x-ui.card class="mb-6 overflow-hidden">
-            <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                <h5 class="text-lg font-semibold text-tinta">
-                    @if($tipo_id)
-                        <flux:icon.pencil-square class="size-5 inline" />
-                        Editar Tipo
-                    @else
-                        <flux:icon.plus class="size-5 inline" />
-                        Nuevo Tipo
-                    @endif
-                </h5>
-            </div>
+            <x-ui.card-header>
+                @if($tipo_id)
+                    <flux:icon.pencil-square class="size-4" />
+                    Editar Tipo
+                @else
+                    <flux:icon.plus class="size-4" />
+                    Nuevo Tipo
+                @endif
+            </x-ui.card-header>
             <div class="p-6">
                 <form autocomplete="off" wire:submit.prevent="guardar">
                     <div class="mb-6">

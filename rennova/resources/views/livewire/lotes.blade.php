@@ -1,11 +1,6 @@
 <div>
-    <div class="w-full">
-    <div class="mb-6 flex items-center justify-between">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.map-pin class="size-6" />
-            Lotes
-        </h1>
-    </div>
+    <div class="page-shell">
+    <x-ui.page-header title="Lotes" icon="map-pin" />
 
     <x-flash-messages />
 
@@ -18,17 +13,15 @@
         @if ($tab_activo === 'nuevo')
         @canany(['crear-lotes', 'editar-lotes'])
             <x-ui.card class="overflow-hidden">
-                <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-                    <h5 class="flex items-center gap-2 text-lg font-semibold text-tinta">
-                        @if($lote_id)
-                            <flux:icon.pencil-square class="size-5" />
-                            Modificar Lote
-                        @else
-                            <flux:icon.plus class="size-5" />
-                            Nuevo Lote
-                        @endif
-                    </h5>
-                </div>
+                <x-ui.card-header>
+                    @if($lote_id)
+                        <flux:icon.pencil-square class="size-4" />
+                        Modificar Lote
+                    @else
+                        <flux:icon.plus class="size-4" />
+                        Nuevo Lote
+                    @endif
+                </x-ui.card-header>
                 <div class="p-6">
                     <form autocomplete="off" wire:submit.prevent="guardar" class="space-y-6">
                         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -147,7 +140,7 @@
 
         @if ($tab_activo === 'listado')
             <x-ui.card class="overflow-hidden">
-                <div class="bg-corteza-suave border-b border-arena px-6 py-4">
+                <div class="bg-corteza-suave border-b border-arena px-4 py-3">
                     <div class="relative max-w-md">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-tinta-suave">
                             <flux:icon.magnifying-glass class="size-4" />

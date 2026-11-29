@@ -1,12 +1,10 @@
 <div>
     <!-- SECCIÓN 2: Registro de Producción -->
     <x-ui.card class="mb-5">
-        <div class="bg-pino text-blanco px-6 py-4">
-            <h5 class="text-lg font-semibold mb-0 flex items-center gap-2">
-                <flux:icon.truck class="size-5" />
-                Registro de Producción
-            </h5>
-        </div>
+        <x-ui.card-header tone="primary">
+            <flux:icon.truck class="size-4" />
+            Registro de Producción
+        </x-ui.card-header>
         <div class="p-6">
             <!-- Errores generales de validación de carga -->
             @if ($errors->has('carga_id_categoria_madera') || $errors->has('carga_ticket') || $errors->has('carga_peso_bruto') || $errors->has('carga_tara') || $errors->has('carga_peso_neto') || $errors->has('carga_id_chofer') || $errors->has('carga_destino') || $errors->has('carga_empleados') || $errors->has('carga_maquinarias'))

@@ -1,10 +1,9 @@
-<div class="w-full">
-    <div class="mb-6 flex items-center justify-between">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.calculator class="size-7" />
-            Liquidación de Pagos a Empleados
-        </h1>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Liquidación de Pagos a Empleados"
+        description="Calculá y generá recibos con el descuento de adelantos."
+        icon="calculator"
+    />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -19,9 +18,7 @@
     @endif
 
     <x-ui.card class="overflow-hidden">
-        <div class="bg-corteza-suave border-b border-arena px-6 py-4">
-            <h2 class="text-lg font-semibold text-tinta">Gestión de liquidaciones</h2>
-        </div>
+        <x-ui.card-header title="Gestión de liquidaciones" />
         <div class="p-6">
             @if (!$mostrar_liquidacion)
                 @canany(['crear-liquidacion-pagos', 'editar-liquidacion-pagos'])
@@ -84,12 +81,7 @@
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         <div class="space-y-4">
                             <x-ui.card class="overflow-hidden">
-                                <div class="bg-corteza-suave border-b border-arena px-4 py-3">
-                                    <h6 class="font-semibold text-tinta flex items-center gap-2">
-                                        <flux:icon.information-circle class="size-5" />
-                                        Detalle del Cálculo
-                                    </h6>
-                                </div>
+                                <x-ui.card-header title="Detalle del Cálculo" icon="information-circle" />
                                 <div class="p-4">
                                     <div class="space-y-3 text-sm">
                                         <div class="flex items-center justify-between">
@@ -128,12 +120,11 @@
 
                             @if(count($adelantos_pendientes) > 0)
                                 <x-ui.card class="overflow-hidden border-resina/30">
-                                    <div class="bg-resina-suave border-b border-resina/20 px-4 py-3">
-                                        <h6 class="font-semibold text-resina flex items-center gap-2">
-                                            <flux:icon.banknotes class="size-5" />
-                                            Adelantos Pendientes
-                                        </h6>
-                                    </div>
+                                    <x-ui.card-header
+                                        title="Adelantos Pendientes"
+                                        icon="banknotes"
+                                        tone="warning"
+                                    />
                                     <div class="p-4">
                                         <x-ui.table-container>
                                             <table class="data-table">
@@ -168,12 +159,7 @@
                         </div>
 
                         <x-ui.card class="overflow-hidden">
-                            <div class="bg-corteza-suave border-b border-arena px-4 py-3">
-                                <h6 class="font-semibold text-tinta flex items-center gap-2">
-                                    <flux:icon.pencil-square class="size-5" />
-                                    Datos del Recibo (Editable)
-                                </h6>
-                            </div>
+                            <x-ui.card-header title="Datos del Recibo (Editable)" icon="pencil-square" />
                             <div class="p-4">
                                 <form autocomplete="off" wire:submit.prevent="generarRecibo" class="space-y-4">
                                     <div>
@@ -208,7 +194,7 @@
                                     <div>
                                         <label class="block text-sm font-semibold text-tinta mb-2">Monto Neto a Pagar</label>
                                         <div class="rounded-sm border border-musgo bg-musgo-suave px-4 py-3 text-musgo">
-                                            <div class="text-2xl font-bold">${{ number_format($monto_neto, 2) }}</div>
+                                            <div class="type-metric">${{ number_format($monto_neto, 2) }}</div>
                                         </div>
                                     </div>
 
@@ -236,7 +222,7 @@
                 @else
                     <div class="rounded-sm border border-musgo bg-musgo-suave p-8 text-center text-musgo">
                         <flux:icon.check-circle class="size-16 mx-auto" />
-                        <h3 class="mt-3 text-2xl font-semibold">Recibo generado correctamente</h3>
+                        <h3 class="type-section-title mt-3">Recibo generado correctamente</h3>
                         <p class="mt-2 text-sm">El pago ha sido registrado en el sistema.</p>
                         <div class="mt-4 flex flex-wrap justify-center gap-2">
                             @if ($recibo_generado_id)

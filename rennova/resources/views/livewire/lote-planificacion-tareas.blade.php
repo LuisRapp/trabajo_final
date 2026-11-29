@@ -1,18 +1,15 @@
-<div class="w-full">
-    <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-            <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-                <flux:icon.clipboard-document-list class="size-6" />
-                Tareas del Lote #{{ $lote->id_lote }}
-            </h1>
-            <p class="mt-1 text-sm text-tinta-suave">
-                {{ $lote->especie ?? 'Sin especie' }}
-                &middot; {{ $lote->ubicacion }}
-                &middot; {{ number_format((float) ($lote->superficie ?? 0), 2) }} ha
-                &middot; {{ ucfirst(str_replace('_', ' ', $lote->estado)) }}
-            </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
+@php
+    $tituloLote = 'Tareas del Lote #' . $lote->id_lote;
+
+    $detalleLote = ($lote->especie ?? 'Sin especie')
+        . ' · ' . $lote->ubicacion
+        . ' · ' . number_format((float) ($lote->superficie ?? 0), 2) . ' ha'
+        . ' · ' . ucfirst(str_replace('_', ' ', $lote->estado));
+@endphp
+
+<div class="page-shell">
+    <x-ui.page-header :title="$tituloLote" :description="$detalleLote" icon="clipboard-document-list">
+        <x-slot:actions>
             <a class="btn-secondary" href="{{ route('lotes.ficha', ['loteId' => $lote->id_lote]) }}">
                 <flux:icon.arrow-left class="size-4" />
                 Volver al lote
@@ -21,8 +18,8 @@
                 <flux:icon.sparkles class="size-4" />
                 Ver propuestas
             </a>
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-5">
@@ -31,12 +28,13 @@
     @endif
 
     <x-ui.card class="overflow-hidden">
-        <div class="flex items-center justify-between gap-3 border-b border-arena bg-hueso px-4 py-3">
-            <h5 class="text-sm font-semibold text-tinta">Actividades planificadas</h5>
-            <span class="text-xs text-tinta-suave">
-                {{ count($tareas) }} {{ count($tareas) === 1 ? 'tarea' : 'tareas' }}
-            </span>
-        </div>
+        <x-ui.card-header title="Actividades planificadas">
+            <x-slot:actions>
+                <span class="text-xs text-tinta-suave">
+                    {{ count($tareas) }} {{ count($tareas) === 1 ? 'tarea' : 'tareas' }}
+                </span>
+            </x-slot:actions>
+        </x-ui.card-header>
 
         <div class="p-4">
             @error('tareas')

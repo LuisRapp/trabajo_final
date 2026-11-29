@@ -1,13 +1,9 @@
-<div class="w-full px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h1 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-            <flux:icon.bell class="size-6 text-pino" />
-            Notificaciones de mantenimiento
-        </h1>
-        <p class="mt-1 text-sm text-tinta-suave">
-            Elegí qué usuario recibe cada tipo de aviso. Una misma persona puede recibir varios.
-        </p>
-    </div>
+<div class="page-shell">
+    <x-ui.page-header
+        title="Notificaciones de mantenimiento"
+        description="Elegí qué usuario recibe cada tipo de aviso. Una misma persona puede recibir varios."
+        icon="bell"
+    />
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-4">{{ session('message') }}</x-ui.alert>

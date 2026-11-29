@@ -4,9 +4,10 @@ use App\Models\Usuario;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new class extends Component {
+new #[Layout('layouts.app')] class extends Component {
     public string $name = '';
     public string $email = '';
 
@@ -69,48 +70,53 @@ new class extends Component {
     }
 }; ?>
 
-<section class="w-full">
+<section class="page-shell">
     @include('partials.settings-heading')
 
     <x-settings.layout :heading="__('Perfil')" :subheading="__('Actualizá tu nombre y correo electrónico')">
-        <form autocomplete="off" wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            <flux:input wire:model="name" :label="__('Nombre')" type="text" required autofocus autocomplete="name" />
+        <form autocomplete="off" wire:submit="updateProfileInformation" class="w-full space-y-5">
+            <div>
+                <label for="perfil_nombre" class="mb-1.5 block text-sm font-semibold text-tinta">Nombre</label>
+                <input id="perfil_nombre" type="text" wire:model="name" required autofocus autocomplete="name"
+                    class="form-input @error('name') border-tierra bg-tierra-suave @enderror">
+                @error('name') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+            </div>
 
             <div>
-                <flux:input wire:model="email" :label="__('Correo electrónico')" type="email" required autocomplete="email" />
+                <label for="perfil_email" class="mb-1.5 block text-sm font-semibold text-tinta">Correo electrónico</label>
+                <input id="perfil_email" type="email" wire:model="email" required autocomplete="email"
+                    class="form-input @error('email') border-tierra bg-tierra-suave @enderror">
+                @error('email') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
 
-                @if (auth()->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail &&! auth()->user()->hasVerifiedEmail())
-                    <div>
-                        <flux:text class="mt-4">
-                            {{ __('Tu correo no está verificado.') }}
+                @if (auth()->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! auth()->user()->hasVerifiedEmail())
+                    <x-ui.alert variant="info" class="mt-3" :dismissible="false">
+                        <div>
+                            <p>Tu correo no está verificado.</p>
 
-                            <flux:link class="text-sm cursor-pointer" wire:click.prevent="resendVerificationNotification">
-                                {{ __('Hacé clic acá para reenviar el correo de verificación.') }}
-                            </flux:link>
-                        </flux:text>
+                            <button type="button" wire:click.prevent="resendVerificationNotification"
+                                class="mt-1 text-sm font-semibold text-pino underline">
+                                Hacé clic acá para reenviar el correo de verificación.
+                            </button>
 
-                        @if (session('status') === 'verification-link-sent')
-                            <flux:text class="mt-2 font-medium text-musgo dark:text-musgo-suave">
-                                {{ __('Se envió un nuevo enlace de verificación a tu correo.') }}
-                            </flux:text>
-                        @endif
-                    </div>
+                            @if (session('status') === 'verification-link-sent')
+                                <p class="mt-2 font-medium text-musgo">Se envió un nuevo enlace de verificación a tu correo.</p>
+                            @endif
+                        </div>
+                    </x-ui.alert>
                 @endif
             </div>
 
-            <div class="flex items-center gap-4">
-                <div class="flex items-center justify-end">
-                    <x-ui.button variant="primary" type="submit" class="w-full" data-test="update-profile-button">
-                        {{ __('Guardar') }}
-                    </x-ui.button>
-                </div>
+            <div class="flex items-center gap-3">
+                <x-ui.button variant="primary" type="submit" data-test="update-profile-button">
+                    Guardar
+                </x-ui.button>
 
-                <x-action-message class="me-3" on="profile-updated">
-                    {{ __('Guardado.') }}
+                <x-action-message on="profile-updated">
+                    Guardado.
                 </x-action-message>
             </div>
         </form>
-
-        <livewire:settings.delete-user-form />
     </x-settings.layout>
+
+    <livewire:settings.delete-user-form />
 </section>

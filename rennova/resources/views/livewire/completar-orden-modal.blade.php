@@ -1,66 +1,31 @@
 <div>
-    @once
-        <style>
-            .lw-modal-overlay {
-                position: fixed;
-                inset: 0;
-                background-color: rgba(28, 25, 23, 0.6);
-                z-index: 2050;
-                display: flex;
-                align-items: flex-start;
-                justify-content: center;
-                padding: 2rem 1rem;
-                overflow-y: auto;
-            }
-            .lw-modal-card {
-                width: min(900px, 100%);
-                background: #fff;
-                border-radius: 0.125rem;
-                box-shadow: 0 20px 40px rgba(28, 25, 23, 0.25);
-                overflow: hidden;
-                border: 1px solid var(--color-arena);
-            }
-            .lw-modal-header {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                padding: 1rem 1.5rem;
-                background: var(--color-pino);
-                color: #fff;
-            }
-            .lw-modal-body { padding: 1.5rem; }
-            .lw-modal-footer {
-                padding: 1rem 1.5rem;
-                display: flex;
-                justify-content: flex-end;
-                gap: .75rem;
-                background: var(--color-corteza-suave);
-                border-top: 1px solid var(--color-arena);
-            }
-            .lw-close {
-                background: transparent;
-                border: none;
-                color: inherit;
-                font-size: 1.25rem;
-                line-height: 1;
-                cursor: pointer;
-            }
-        </style>
-    @endonce
-
     @if($mostrarModal)
-        <div class="lw-modal-overlay" wire:key="modal-overlay-completar">
-            <div class="lw-modal-card" wire:key="modal-card-completar-{{ $orden_completar_id }}">
-                <div class="lw-modal-header">
-                    <h5 class="mb-0 flex items-center gap-2">
-                        <flux:icon.check class="size-5" />
-                        Completar Orden de Mantenimiento
-                    </h5>
-                    <button type="button" class="lw-close" wire:click="cerrarModal" aria-label="Cerrar">
-                        <flux:icon.x-mark class="size-5" />
-                    </button>
-                </div>
-                <div class="lw-modal-body">
+        <x-ui.modal
+            title="Completar Orden de Mantenimiento"
+            icon="check"
+            size="lg"
+            wire:key="modal-completar-{{ $orden_completar_id }}"
+        >
+            <x-slot:actions>
+                <button type="button" class="text-white/80 transition-colors hover:text-white" wire:click="cerrarModal" aria-label="Cerrar">
+                    <flux:icon.x-mark class="size-5" />
+                </button>
+            </x-slot:actions>
+
+            <x-slot:footer>
+                <x-ui.button type="button" variant="secondary" icon="x-mark" wire:click="cerrarModal">
+                    Cancelar
+                </x-ui.button>
+                <x-ui.button type="button" icon="check" wire:click="completarOrden" wire:loading.attr="disabled">
+                    <span wire:loading.remove wire:target="completarOrden">
+                        Completar Orden
+                    </span>
+                    <span wire:loading wire:target="completarOrden">
+                        <flux:icon.arrow-path class="size-4 inline animate-spin mr-1" />
+                        Procesando...
+                    </span>
+                </x-ui.button>
+            </x-slot:footer>
                     @error('general')
                         <x-ui.alert variant="danger" class="mb-4" :dismissible="false">
                             {{ $message }}
@@ -92,7 +57,7 @@
                     </div>
 
                     <hr class="my-6 border-arena">
-                    <h6 class="mb-4 font-semibold text-tinta flex items-center gap-2">
+                    <h6 class="type-card-title mb-4 flex items-center gap-2">
                         <flux:icon.archive-box class="size-4" />
                         Insumos Utilizados
                         @if(!$orden_es_correctivo)
@@ -134,22 +99,6 @@
                     <x-ui.button type="button" variant="secondary" icon="plus" wire:click="agregarInsumo" class="mt-4">
                         Agregar Insumo
                     </x-ui.button>
-                </div>
-                <div class="lw-modal-footer">
-                    <x-ui.button type="button" variant="secondary" icon="x-mark" wire:click="cerrarModal">
-                        Cancelar
-                    </x-ui.button>
-                    <x-ui.button type="button" icon="check" wire:click="completarOrden" wire:loading.attr="disabled">
-                        <span wire:loading.remove wire:target="completarOrden">
-                            Completar Orden
-                        </span>
-                        <span wire:loading wire:target="completarOrden">
-                            <flux:icon.arrow-path class="size-4 inline animate-spin mr-1" />
-                            Procesando...
-                        </span>
-                    </x-ui.button>
-                </div>
-            </div>
-        </div>
+        </x-ui.modal>
     @endif
 </div>

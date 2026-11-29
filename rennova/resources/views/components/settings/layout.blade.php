@@ -1,23 +1,33 @@
-<div class="flex items-start max-md:flex-col">
-    <div class="me-10 w-full pb-4 md:w-[220px]">
-        <flux:navlist>
-            <flux:navlist.item :href="route('profile.edit')" wire:navigate>{{ __('Perfil') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('password.edit')" wire:navigate>{{ __('Contraseña') }}</flux:navlist.item>
-            @if (Laravel\Fortify\Features::canManageTwoFactorAuthentication())
-                <flux:navlist.item :href="route('two-factor.show')" wire:navigate>{{ __('Doble factor') }}</flux:navlist.item>
+<div class="flex items-start gap-6 max-md:flex-col">
+    <nav class="flex w-full flex-col gap-0.5 pb-4 md:w-[220px]" aria-label="Configuración">
+        <a href="{{ route('profile.edit') }}" wire:navigate
+            class="sidebar-link {{ request()->routeIs('profile.edit') ? 'active' : '' }}">Perfil</a>
+
+        <a href="{{ route('password.edit') }}" wire:navigate
+            class="sidebar-link {{ request()->routeIs('password.edit') ? 'active' : '' }}">Contraseña</a>
+
+        @if (Laravel\Fortify\Features::canManageTwoFactorAuthentication())
+            <a href="{{ route('two-factor.show') }}" wire:navigate
+                class="sidebar-link {{ request()->routeIs('two-factor.*') ? 'active' : '' }}">Doble factor</a>
+        @endif
+
+        <a href="{{ route('appearance.edit') }}" wire:navigate
+            class="sidebar-link {{ request()->routeIs('appearance.edit') ? 'active' : '' }}">Apariencia</a>
+    </nav>
+
+    <div class="h-px w-full bg-arena md:hidden"></div>
+
+    <div class="min-w-0 flex-1 max-md:pt-6">
+        <x-ui.card class="p-6">
+            <h2 class="type-section-title">{{ $heading ?? '' }}</h2>
+
+            @if (! empty($subheading))
+                <p class="type-page-subtitle mt-1">{{ $subheading }}</p>
             @endif
-            <flux:navlist.item :href="route('appearance.edit')" wire:navigate>{{ __('Apariencia') }}</flux:navlist.item>
-        </flux:navlist>
-    </div>
 
-    <flux:separator class="md:hidden" />
-
-    <div class="flex-1 self-stretch max-md:pt-6">
-        <flux:heading>{{ $heading ?? '' }}</flux:heading>
-        <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
-
-        <div class="mt-5 w-full max-w-lg">
-            {{ $slot }}
-        </div>
+            <div class="mt-5 w-full max-w-lg">
+                {{ $slot }}
+            </div>
+        </x-ui.card>
     </div>
 </div>

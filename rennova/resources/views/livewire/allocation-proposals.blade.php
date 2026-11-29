@@ -2,28 +2,24 @@
 <div class="w-full">
     @if(!empty($loteId))
         @php $loteActual = $this->loteParaGenerar; @endphp
-        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h4 class="flex items-center gap-2 text-2xl font-bold text-tinta">
-                    <flux:icon.sparkles class="size-6" />
-                    Sugerencias de asignación
-                </h4>
-                <p class="mt-1 text-sm text-tinta-suave">
-                    Lote #{{ $loteId }}. El lote tiene que estar activo: al confirmar una propuesta pasa a en proceso.
-                </p>
-                @if ($loteActual && $loteActual->estado !== 'activo')
-                    <p class="mt-1 text-xs text-tierra">
-                        El lote está {{ str_replace('_', ' ', $loteActual->estado) }}: no se pueden generar propuestas nuevas.
-                    </p>
-                @endif
-            </div>
-            <div class="flex flex-wrap gap-2">
+        <x-ui.page-header
+            title="Sugerencias de asignación"
+            :description="'Lote #' . $loteId . '. El lote tiene que estar activo: al confirmar una propuesta pasa a en proceso.'"
+            icon="sparkles"
+        >
+            <x-slot:actions>
                 <a class="btn-secondary" href="{{ route('lotes.ficha', ['loteId' => $loteId]) }}">
                     <flux:icon.arrow-left class="size-4" />
                     Volver al lote
                 </a>
-            </div>
-        </div>
+            </x-slot:actions>
+        </x-ui.page-header>
+
+        @if ($loteActual && $loteActual->estado !== 'activo')
+            <p class="mb-4 text-xs text-tierra">
+                El lote está {{ str_replace('_', ' ', $loteActual->estado) }}: no se pueden generar propuestas nuevas.
+            </p>
+        @endif
     @endif
 
     @if(empty($loteId))
@@ -47,12 +43,8 @@
     <div>
         <div class="{{ $mostrar_listado ? '' : 'hidden' }}">
             <x-ui.card class="overflow-hidden">
-                <div class="bg-corteza-suave border-b border-arena px-6 py-4 flex justify-between items-center">
-                    <h5 class="text-lg font-semibold text-tinta flex items-center gap-2">
-                        <flux:icon.sparkles class="size-5" />
-                        Propuestas Automáticas
-                    </h5>
-                    <div class="flex gap-2">
+                <x-ui.card-header title="Propuestas Automáticas" icon="sparkles">
+                    <x-slot:actions>
                         @if(empty($loteId))
                             <a class="btn-secondary" href="{{ route('asignaciones-lote.index') }}">
                                 <flux:icon.arrow-left class="size-4" />
@@ -64,8 +56,8 @@
                             </x-ui.button>
                             @endcanany
                         @endif
-                    </div>
-                </div>
+                    </x-slot:actions>
+                </x-ui.card-header>
 
                 <div class="p-6">
                     @if(empty($loteId))
@@ -164,19 +156,15 @@
 
         <div class="{{ !$mostrar_listado ? '' : 'hidden' }}">
             <x-ui.card class="overflow-hidden">
-                <div class="bg-corteza-suave border-b border-arena px-6 py-4 flex justify-between items-center">
-                    <h5 class="text-lg font-semibold text-tinta flex items-center gap-2">
-                        <flux:icon.clipboard-document-list class="size-5" />
-                        Detalle de Propuesta
-                    </h5>
-                    @if(empty($loteId))
-                        <div class="flex gap-2">
+                <x-ui.card-header title="Detalle de Propuesta" icon="clipboard-document-list">
+                    <x-slot:actions>
+                        @if(empty($loteId))
                             <x-ui.button variant="secondary" icon="arrow-left" wire:click="volver">
                                 Volver
                             </x-ui.button>
-                        </div>
-                    @endif
-                </div>
+                        @endif
+                    </x-slot:actions>
+                </x-ui.card-header>
 
                 <div class="p-6">
                     @if(!$selectedProposal)

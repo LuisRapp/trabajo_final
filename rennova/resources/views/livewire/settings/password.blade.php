@@ -4,9 +4,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new class extends Component {
+new #[Layout('layouts.app')] class extends Component {
     public string $current_password = '';
     public string $password = '';
     public string $password_confirmation = '';
@@ -37,42 +38,39 @@ new class extends Component {
     }
 }; ?>
 
-<section class="w-full">
+<section class="page-shell">
     @include('partials.settings-heading')
 
     <x-settings.layout :heading="__('Actualizar contraseña')" :subheading="__('Asegurate de usar una contraseña larga y aleatoria para mantener tu cuenta segura')">
-        <form autocomplete="off" method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
-            <flux:input
-                wire:model="current_password"
-                :label="__('Contraseña actual')"
-                type="password"
-                required
-                autocomplete="current-password"
-            />
-            <flux:input
-                wire:model="password"
-                :label="__('Nueva contraseña')"
-                type="password"
-                required
-                autocomplete="new-password"
-            />
-            <flux:input
-                wire:model="password_confirmation"
-                :label="__('Confirmar contraseña')"
-                type="password"
-                required
-                autocomplete="new-password"
-            />
+        <form autocomplete="off" method="POST" wire:submit="updatePassword" class="space-y-5">
+            <div>
+                <label for="password_actual" class="mb-1.5 block text-sm font-semibold text-tinta">Contraseña actual</label>
+                <input id="password_actual" type="password" wire:model="current_password" required autocomplete="current-password"
+                    class="form-input @error('current_password') border-tierra bg-tierra-suave @enderror">
+                @error('current_password') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+            </div>
 
-            <div class="flex items-center gap-4">
-                <div class="flex items-center justify-end">
-                    <x-ui.button variant="primary" type="submit" class="w-full" data-test="update-password-button">
-                        {{ __('Guardar') }}
-                    </x-ui.button>
-                </div>
+            <div>
+                <label for="password_nueva" class="mb-1.5 block text-sm font-semibold text-tinta">Nueva contraseña</label>
+                <input id="password_nueva" type="password" wire:model="password" required autocomplete="new-password"
+                    class="form-input @error('password') border-tierra bg-tierra-suave @enderror">
+                @error('password') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+            </div>
 
-                <x-action-message class="me-3" on="password-updated">
-                    {{ __('Guardado.') }}
+            <div>
+                <label for="password_confirmacion" class="mb-1.5 block text-sm font-semibold text-tinta">Confirmar contraseña</label>
+                <input id="password_confirmacion" type="password" wire:model="password_confirmation" required autocomplete="new-password"
+                    class="form-input @error('password_confirmation') border-tierra bg-tierra-suave @enderror">
+                @error('password_confirmation') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="flex items-center gap-3">
+                <x-ui.button variant="primary" type="submit" data-test="update-password-button">
+                    Guardar
+                </x-ui.button>
+
+                <x-action-message on="password-updated">
+                    Guardado.
                 </x-action-message>
             </div>
         </form>
