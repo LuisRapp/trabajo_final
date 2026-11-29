@@ -38,8 +38,8 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
 
 ## Tasks
 
-- T1 — Componente `x-ui.slide-over` + `nuevo()`/`cerrarPanel()` en `Clientes`. — [ ]
-- T2 — Migrar `clientes` (prueba del patrón). — [ ]
+- T1 — Componente `x-ui.slide-over` + `nuevo()`/`cerrarPanel()` en `Clientes`. — [x] commit `826b3d8`
+- T2 — Migrar `clientes` (prueba del patrón). — [x] commit `826b3d8`
 - T3 — Migrar `proveedores`. — [ ]
 - T4 — Lote simple: insumos, empleados, choferes, usuarios, maquinarias, adelantos, recibos. — [ ]
 - T5 — Lote catálogos: roles laborales, histórico de roles, categorías de madera, unidades de medida, lista de precios, tipos de maquinaria, tipos de mantenimiento. — [ ]
@@ -51,3 +51,4 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
 - **L1 (verbatim):** "listo. ahora necesito seguir con el trabajo de diseno de front. vi que unificaste y aplicaste estandares. ahora necesito mejorar flujos de trabajo, presta atencion a como lo hace venta, en lugar de abrir otra pestana abre un panel lateral,parte diario y liquidaciones tambien tiene un flujo mas o menos moderno. necesito eso que estudies los flujos de trabajo para modernizarlos donde se pueda. la idea es que el sistema utilice la manera que tiene la industria actual, nose si me explico"
 - **L2 (verbatim):** "tampoco hace falta que te quedes con el patron de esos 3, si ves que hay patrones mejors o patrones especificos para este ambito que podes aplicar te creo"
 - **L3 — Diagnóstico:** 22 de 25 pantallas con `x-tab-nav` usan la pestaña "Nuevo" que reemplaza el listado. Solo `ventas` y `gestion-stock` usan panel lateral.
+- **L4 — Prueba del patrón en `clientes`:** creado `x-ui.slide-over` (backdrop `bg-tinta/40` + `backdrop-blur`, panel derecho `inset-y-0`, header con `card-header`, body `overflow-y-auto`, footer por slot, cierre por X, backdrop y `Escape`). La migración de `clientes` quedó casi entera en Blade porque el componente ya tenía el estado necesario: `guardar()` pone `tab_activo='listado'` y `editar()` lo pone en `'nuevo'`. Se agregaron solo dos métodos de UI: `nuevo()` (limpia y abre) y `cerrarPanel()` (cierra, limpia y limpia errores). **No se tocó `authorize`, ni `guardar`, ni el servicio**. Se quitó el `x-tab-nav` de "Nuevo/Listado": ahora el listado queda siempre visible y el alta/edición entra por la derecha. Tres tests nuevos: el panel arranca vacío tras editar otro registro, cerrar limpia el formulario, y ante error de validación el panel sigue abierto. Verificación: `view:cache` OK, `npm run build` OK (las clases del panel ya existían en el CSS por `ventas` y `gestion-stock`, el hash no cambió), `ClientesTest` 8/8 y suite completa **855 passed / 9 skipped / exit=0**.
