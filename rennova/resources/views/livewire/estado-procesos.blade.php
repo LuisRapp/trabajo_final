@@ -8,13 +8,15 @@
     @endif
 
     <x-ui.card class="overflow-hidden">
-        <x-ui.card-header title="Automatizaciones programadas" icon="bolt">
-            <x-slot:actions>
-                <a href="{{ route('configuracion-mantenimiento.index') }}" class="text-xs font-medium text-pino underline">
-                    Editar frecuencias
-                </a>
-            </x-slot:actions>
-        </x-ui.card-header>
+        <div class="flex items-center justify-between gap-3 border-b border-arena px-5 py-4">
+            <h2 class="flex items-center gap-2 text-lg font-semibold text-tinta mb-0">
+                <flux:icon.bolt class="size-5 text-pino" />
+                Automatizaciones programadas
+            </h2>
+            <a href="{{ route('configuracion-mantenimiento.index') }}" class="text-xs font-medium text-pino underline">
+                Editar frecuencias
+            </a>
+        </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -84,7 +86,12 @@
 
     <div class="mt-6 grid gap-6">
         <x-ui.card>
-            <x-ui.card-header title="Sincronización climática por lote" icon="cloud" />
+            <div class="border-b border-arena px-5 py-4">
+                <h2 class="flex items-center gap-2 text-lg font-semibold text-tinta mb-0">
+                    <flux:icon.cloud class="size-5 text-pino" />
+                    Sincronización climática por lote
+                </h2>
+            </div>
 
             @if (empty($climaPorLote))
                 <div class="px-5 py-6 text-sm text-tinta-suave">
@@ -159,14 +166,16 @@
         </x-ui.card>
 
         <x-ui.card>
-            <x-ui.card-header title="Cola de trabajos" icon="queue-list">
-                <x-slot:actions>
-                    <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold
-                        {{ $cola['fallidos'] ? 'bg-tierra-suave text-tierra' : 'bg-musgo-suave text-musgo' }}">
-                        {{ $cola['pendientes'] }} pendientes
-                    </span>
-                </x-slot:actions>
-            </x-ui.card-header>
+            <div class="border-b border-arena px-5 py-4 flex items-center justify-between">
+                <h2 class="flex items-center gap-2 text-lg font-semibold text-tinta mb-0">
+                    <flux:icon.queue-list class="size-5 text-pino" />
+                    Cola de trabajos
+                </h2>
+                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold
+                    {{ $cola['fallidos'] ? 'bg-tierra-suave text-tierra' : 'bg-musgo-suave text-musgo' }}">
+                    {{ $cola['pendientes'] }} pendientes
+                </span>
+            </div>
 
             @if (empty($cola['fallidos']))
                 <div class="px-5 py-6 text-sm text-tinta-suave flex items-center gap-2">

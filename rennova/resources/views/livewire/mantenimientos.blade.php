@@ -26,7 +26,7 @@
             :show="$tab_activo === 'nuevo'"
             :title="$mantenimiento_id ? 'Editar orden' : 'Nueva orden de mantenimiento'"
             :icon="$mantenimiento_id ? 'pencil-square' : 'plus'"
-            size="xl"
+            size="lg"
             close="cerrarPanel"
         >
             <div>
@@ -72,7 +72,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-semibold text-tinta mb-2">Tipo de Mantenimiento <span class="text-tierra">*</span></label>
-                            <select wire:model.live="id_tipo_mantenimiento" class="form-input @error('id_tipo_mantenimiento') ring-2 ring-tierra @enderror">
+                            <select wire:model.live="id_tipo_mantenimiento" class="form-input max-w-xs @error('id_tipo_mantenimiento') ring-2 ring-tierra @enderror">
                                 <option value="">Seleccione...</option>
                                 @foreach($tipos as $tipo)
                                     <option value="{{ $tipo->id_tipo_mantenimiento }}" wire:key="option-{{ $tipo->id_tipo_mantenimiento }}">{{ $tipo->nombre }}</option>
@@ -118,19 +118,6 @@
                         </select>
                         @error('estado') <p class="mt-1 text-sm text-tierra">{{ $message }}</p> @enderror
                         <small class="text-tinta-suave text-xs mt-1 block">La orden se completara desde el listado</small>
-                    </div>
-
-                    <div class="flex gap-2 justify-end">
-                        @if ($mantenimiento_id)
-                            <x-ui.button type="button" variant="secondary" icon="x-mark" wire:click="resetCampos">
-                                Cancelar
-                            </x-ui.button>
-                        @endif
-                        @canany(['crear-mantenimientos', 'editar-mantenimientos'])
-                        <x-ui.button type="submit" icon="check">
-                            {{ $mantenimiento_id ? 'Actualizar' : 'Crear Orden' }}
-                        </x-ui.button>
-                        @endcanany
                     </div>
                 </form>
             </div>
