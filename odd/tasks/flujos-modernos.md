@@ -50,7 +50,7 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
 - T3 — Migrar `proveedores`. — [x]
 - T4 — Lote simple: insumos, empleados, choferes, usuarios, maquinarias, adelantos y recibos. — [x]
 - T5 — Lote catálogos: roles laborales, histórico de roles, categorías de madera, unidades de medida, lista de precios, tipos de maquinaria, tipos de mantenimiento. — [x]
-- T6 — Lote flujos largos (drawer ancho o wizard): lotes, mantenimientos, cargas, kits, asignaciones por lote. — [ ]
+- T6 — Lote flujos largos: histórico de costos (panel), lotes/cargas/mantenimientos (drawer `xl`), partes diarios (wizard de página completa sin pestañas). — [x]
 - T7 — Patrones de dominio: repetir último registro, cálculo en vivo en cargas, borrador con autoguardado. — [ ]
 
 ## Log
@@ -82,3 +82,11 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
   - Empty states artesanales → `x-empty-state` en 4 de ellos.
   - Botones de fila pegados con `rounded-*-none` y `variante="ghost"` → independientes en roles laborales e histórico.
 - **L14 — Estado del contrato:** `PestanasTest` ahora tiene **16 en `pantallas_con_panel`** y **5 en `pantallas_con_pestanas`** (lotes, partes diarios, cargas, histórico de costos, mantenimientos). Los 5 restantes son los flujos largos. Verificación: `PestanasTest` 23/23 y suite **866 passed / 9 skipped / exit=0**.
+- **L15 — Flujos largos y cierre del lote:** `historico-costos` pasó a panel normal (`lg`). `lotes`, `cargas` y `mantenimientos` pasaron a drawer ancho (`xl`, `max-w-4xl`) porque sus formularios tienen 6 a 12 campos y en 672 px quedaban apretados. En `cargas` la fila de pesos era `grid-cols-6` y pasó a 3 columnas dentro del panel, con el peso neto al lado de bruto y tara. `partes-diarios` **no usa panel**: es el único wizard de página completa del sistema (3 pasos con tablas adentro), perdió el `x-tab-nav` y ahora entra por un botón "Nuevo parte" y sale por "Volver al listado". Su `cerrarPanel()` **no descarta el borrador**, a propósito: el aviso de "partes sin guardar" permite retomarlo.
+- **L16 — Ronda de limpieza (pedido del usuario):**
+  - `page-header` sin descripción: **0** en todo el proyecto (F11 cumplida).
+  - Vistas con `x-tab-nav`: quedan **4** y no son el antipatrón listado/formulario: `roles-permisos` (Roles ↔ Usuarios), `allocation-proposals` (Propuestas ↔ Detalle), `asignaciones-lote` (Historial ↔ Nueva) y `configuracion-kits` (Nuevo ↔ Listado). Las dos últimas sí son el antipatrón; quedan pendientes y se pueden migrar con el mismo patrón.
+  - Paleta legacy (`slate/gray/zinc/...`): solo en `components/layouts/app/{header,sidebar}.blade.php`, que es el árbol del starter kit, hoy inalcanzable.
+  - Estilos inline: solo `<th style="width">` (anchos de columna), plantillas de PDF/email (ahí el inline es obligatorio) y `display:none` de Alpine. Sin deuda real.
+  - `PestanasTest` quedó con **20 en `pantallas_con_panel`**, **1 en `pantallas_con_wizard`** y el test de "ninguna vista arma las pestañas a mano" sigue vigente.
+  - Suite completa: **866 passed / 9 skipped / exit=0**; `view:cache` y `npm run build` OK.

@@ -408,6 +408,15 @@ class PartesDiarios extends Component
         return true;
     }
 
+    /**
+     * Vuelve al listado sin descartar el borrador: el aviso de "sin guardar"
+     * permite retomarlo.
+     */
+    public function cerrarPanel(): void
+    {
+        $this->tab_activo = 'listado';
+    }
+
     public function guardar()
     {
         $this->authorize($this->parte_id ? 'editar-partes-diarios' : 'crear-partes-diarios');

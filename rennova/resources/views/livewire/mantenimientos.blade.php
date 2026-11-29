@@ -1,5 +1,13 @@
 <div class="page-shell">
-    <x-ui.page-header title="Mantenimientos" icon="wrench"  description="Órdenes de mantenimiento preventivo y correctivo."/>
+    <x-ui.page-header title="Mantenimientos" icon="wrench" description="Órdenes de mantenimiento preventivo y correctivo.">
+        <x-slot:actions>
+            @canany(['crear-mantenimientos', 'editar-mantenimientos'])
+                <x-ui.button variant="primary" icon="plus" wire:click="nuevo">
+                    Nueva orden
+                </x-ui.button>
+            @endcanany
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -13,24 +21,15 @@
         </x-ui.alert>
     @endif
 
-    <x-tab-nav :tabs="[
-        ['value' => 'nuevo', 'label' => 'Nuevo Mantenimiento', 'icon' => 'plus', 'can' => auth()->user()?->canAny(['crear-mantenimientos', 'editar-mantenimientos']) ?? false],
-        ['value' => 'listado', 'label' => 'Listado de Mantenimientos', 'icon' => 'list-bullet'],
-    ]" activeTab="{{ $tab_activo }}" tabProperty="tab_activo" />
-
-    @if($tab_activo === 'nuevo')
-        @canany(['crear-mantenimientos', 'editar-mantenimientos'])
-        <x-ui.card class="overflow-hidden">
-            <x-ui.card-header>
-                @if($mantenimiento_id)
-                    <flux:icon.pencil-square class="size-4" />
-                    Editar Orden
-                @else
-                    <flux:icon.plus class="size-4" />
-                    Nueva Orden de Mantenimiento
-                @endif
-            </x-ui.card-header>
-            <div class="p-6">
+    @canany(['crear-mantenimientos', 'editar-mantenimientos'])
+        <x-ui.slide-over
+            :show="$tab_activo === 'nuevo'"
+            :title="$mantenimiento_id ? 'Editar orden' : 'Nueva orden de mantenimiento'"
+            :icon="$mantenimiento_id ? 'pencil-square' : 'plus'"
+            size="xl"
+            close="cerrarPanel"
+        >
+            <div>
                 @if(count($kitPreventivo) > 0)
                     <x-ui.alert variant="info" class="mb-6" :dismissible="false">
                         <p class="font-semibold mb-1">Kit de Mantenimiento Preventivo</p>
@@ -135,17 +134,24 @@
                     </div>
                 </form>
             </div>
-        </x-ui.card>
-        @endcanany
-    @elseif($tab_activo === 'listado')
-        <x-ui.card>
-            <div class="p-6">
-                <div class="mb-6">
-                    <div class="flex items-center gap-2 px-4 py-3 border border-arena rounded-sm bg-hueso">
-                        <flux:icon.magnifying-glass class="size-4 text-arena-oscura" />
-                        <input autocomplete="off" type="text" wire:model.live="busqueda" placeholder="Buscar por maquinaria, tipo, estado o costo..." class="flex-1 bg-transparent border-0 focus:ring-0 focus:outline-none text-tinta placeholder-arena-oscura">
-                    </div>
-                </div>
+
+            <x-slot:footer>
+                <x-ui.button variant="secondary" icon="x-mark" wire:click="cerrarPanel">
+                    Cancelar
+                </x-ui.button>
+                <x-ui.button variant="primary" icon="check" wire:click="guardar">
+                    {{ $mantenimiento_id ? 'Actualizar' : 'Crear Orden' }}
+                </x-ui.button>
+            </x-slot:footer>
+        </x-ui.slide-over>
+    @endcanany
+
+    <x-ui.card>
+        <div class="p-4">
+            <div class="mb-4 flex items-center gap-2 rounded-sm border border-arena bg-white px-3 py-2">
+                <flux:icon.magnifying-glass class="size-4 shrink-0 text-tinta-suave" />
+                <input autocomplete="off" type="text" wire:model.live.debounce.400ms="busqueda" placeholder="Buscar por maquinaria, tipo, estado o costo..." class="flex-1 border-0 bg-transparent text-sm text-tinta placeholder:text-tinta-suave focus:ring-0 focus:outline-none">
+            </div>
 
                 <x-ui.table-container>
                     <table class="data-table">
@@ -245,7 +251,6 @@
                 </x-ui.table-container>
             </div>
         </x-ui.card>
-    @endif
 
     <livewire:completar-orden-modal />
 

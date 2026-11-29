@@ -41,14 +41,14 @@ dataset('pantallas_con_panel', [
     'lista-precios' => [ListaPrecios::class, ['ver-lista-precios', 'crear-lista-precios', 'editar-lista-precios'], 'Nuevo precio'],
     'tipos-maquinaria' => [TiposMaquinaria::class, ['ver-tipos-maquinaria', 'crear-tipos-maquinaria', 'editar-tipos-maquinaria'], 'Nuevo tipo'],
     'tipos-mantenimiento' => [TipoMantenimiento::class, ['ver-tipos-mantenimiento', 'crear-tipos-mantenimiento', 'editar-tipos-mantenimiento'], 'Nuevo tipo'],
+    'lotes' => [Lotes::class, ['ver-lotes', 'crear-lotes', 'editar-lotes'], 'Nuevo lote'],
+    'cargas' => [Cargas::class, ['ver-cargas', 'crear-cargas', 'editar-cargas'], 'Nueva carga'],
+    'mantenimientos' => [Mantenimientos::class, ['ver-mantenimientos', 'crear-mantenimientos', 'editar-mantenimientos'], 'Nueva orden'],
+    'historico-costos' => [HistoricoCostosMaquinarias::class, ['ver-historico-costos-maquinarias', 'crear-historico-costos-maquinarias', 'editar-historico-costos-maquinarias'], 'Nuevo costo'],
 ]);
 
-dataset('pantallas_con_pestanas', [
-    'lotes' => [Lotes::class, ['ver-lotes', 'crear-lotes', 'editar-lotes'], 'Nuevo Lote', 'Listado de Lotes'],
-    'partes-diarios' => [PartesDiarios::class, ['ver-partes-diarios', 'crear-partes-diarios', 'editar-partes-diarios'], 'Nuevo Parte Diario', 'Listado de Partes Diarios'],
-    'cargas' => [Cargas::class, ['ver-cargas', 'crear-cargas', 'editar-cargas'], 'Nueva Carga', 'Listado de Cargas'],
-    'historico-costos' => [HistoricoCostosMaquinarias::class, ['ver-historico-costos-maquinarias', 'crear-historico-costos-maquinarias', 'editar-historico-costos-maquinarias'], 'Nuevo Historico', 'Listado de Historicos'],
-    'mantenimientos' => [Mantenimientos::class, ['ver-mantenimientos', 'crear-mantenimientos', 'editar-mantenimientos'], 'Nuevo Mantenimiento', 'Listado de Mantenimientos'],
+dataset('pantallas_con_wizard', [
+    'partes-diarios' => [PartesDiarios::class, ['ver-partes-diarios', 'crear-partes-diarios', 'editar-partes-diarios'], 'Nuevo parte'],
 ]);
 
 test('cada pantalla migrada abre el alta en un panel lateral y no usa pestanas', function (string $componente, array $permisos, string $botonAlta) {
@@ -67,14 +67,19 @@ test('cada pantalla migrada abre el alta en un panel lateral y no usa pestanas',
         ->assertDontSeeHtml('role="dialog"');
 })->with('pantallas_con_panel');
 
-test('cada pantalla pendiente sigue mostrando sus dos pestanas', function (string $componente, array $permisos, string $tabAlta, string $tabListado) {
+test('la pantalla de wizard usa boton en vez de pestanas y conserva el borrador al volver', function (string $componente, array $permisos, string $botonAlta) {
     $usuario = usuarioConPermisos($permisos);
 
-    Livewire::actingAs($usuario)
-        ->test($componente)
-        ->assertSee($tabAlta)
-        ->assertSee($tabListado);
-})->with('pantallas_con_pestanas');
+    $componente = Livewire::actingAs($usuario)->test($componente);
+
+    $componente->assertSee($botonAlta)
+        ->assertDontSeeHtml('role="tablist"')
+        ->set('tab_activo', 'nuevo')
+        ->assertSee('Nuevo Parte Diario');
+
+    $componente->call('cerrarPanel')
+        ->assertSet('tab_activo', 'listado');
+})->with('pantallas_con_wizard');
 
 test('sin permiso de alta no se muestra ni el boton ni el panel', function () {
     $usuario = usuarioConPermisos(['ver-empleados']);

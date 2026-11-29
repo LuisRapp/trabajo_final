@@ -11,7 +11,21 @@
         overrideMotivo: @entangle('clima_override_motivo').live
     }"
 >
-    <x-ui.page-header title="Partes Diarios" icon="clipboard-document-check"  description="Partes diarios de trabajo con producción, jornales e insumos."/>
+    <x-ui.page-header title="Partes Diarios" icon="clipboard-document-check" description="Partes diarios de trabajo con producción, jornales e insumos.">
+        <x-slot:actions>
+            @if($tab_activo === 'listado')
+                @canany(['crear-partes-diarios', 'editar-partes-diarios'])
+                    <x-ui.button variant="primary" icon="plus" wire:click="$set('tab_activo', 'nuevo')">
+                        Nuevo parte
+                    </x-ui.button>
+                @endcanany
+            @else
+                <x-ui.button variant="secondary" icon="arrow-left" wire:click="cerrarPanel">
+                    Volver al listado
+                </x-ui.button>
+            @endif
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <x-flash-messages />
 
@@ -31,13 +45,7 @@
         </x-ui.alert>
     @endif
 
-    <!-- Tabs -->
-    <x-tab-nav :tabs="[
-        ['value' => 'nuevo', 'label' => 'Nuevo Parte Diario', 'icon' => 'plus', 'can' => auth()->user()?->canAny(['crear-partes-diarios', 'editar-partes-diarios']) ?? false],
-        ['value' => 'listado', 'label' => 'Listado de Partes Diarios', 'icon' => 'list-bullet'],
-    ]" activeTab="{{ $tab_activo }}" tabProperty="tab_activo" />
-
-    <!-- Pestaña 1: Nuevo Parte Diario -->
+    <!-- Wizard de carga (página completa: 3 pasos con tablas adentro) -->
     @if($tab_activo === 'nuevo')
         @canany(['crear-partes-diarios', 'editar-partes-diarios'])
 
