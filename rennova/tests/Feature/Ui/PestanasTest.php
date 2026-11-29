@@ -16,6 +16,7 @@ use App\Http\Livewire\Proveedores;
 use App\Http\Livewire\Recibos;
 use App\Http\Livewire\TipoMantenimiento;
 use App\Http\Livewire\TiposMaquinaria;
+use App\Http\Livewire\Usuarios;
 use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 
@@ -25,18 +26,19 @@ dataset('pantallas_con_panel', [
     'insumos' => [Insumos::class, ['ver-insumos', 'crear-insumos', 'editar-insumos'], 'Nuevo insumo'],
     'empleados' => [Empleados::class, ['ver-empleados', 'crear-empleados', 'editar-empleados'], 'Nuevo empleado'],
     'choferes' => [Choferes::class, ['ver-choferes', 'crear-choferes', 'editar-choferes'], 'Nuevo chofer'],
+    'usuarios' => [Usuarios::class, ['ver-usuarios', 'crear-usuarios', 'editar-usuarios'], 'Nuevo usuario'],
+    'maquinarias' => [Maquinarias::class, ['ver-maquinarias', 'crear-maquinarias', 'editar-maquinarias'], 'Nueva maquinaria'],
+    'adelantos' => [Adelantos::class, ['ver-adelantos', 'crear-adelantos', 'editar-adelantos'], 'Nuevo adelanto'],
+    'recibos' => [Recibos::class, ['ver-recibos', 'crear-recibos', 'editar-recibos'], 'Nuevo recibo'],
 ]);
 
 dataset('pantallas_con_pestanas', [
-    'adelantos' => [Adelantos::class, ['ver-adelantos', 'crear-adelantos', 'editar-adelantos'], 'Nuevo Adelanto', 'Listado de Adelantos'],
-    'recibos' => [Recibos::class, ['ver-recibos', 'crear-recibos', 'editar-recibos'], 'Nuevo Recibo', 'Listado de Recibos'],
     'historico-roles' => [HistoricoRolesLaborales::class, ['ver-historico-roles-laborales', 'crear-historico-roles-laborales', 'editar-historico-roles-laborales'], 'Nuevo Histórico', 'Listado de Históricos'],
     'lotes' => [Lotes::class, ['ver-lotes', 'crear-lotes', 'editar-lotes'], 'Nuevo Lote', 'Listado de Lotes'],
     'partes-diarios' => [PartesDiarios::class, ['ver-partes-diarios', 'crear-partes-diarios', 'editar-partes-diarios'], 'Nuevo Parte Diario', 'Listado de Partes Diarios'],
     'cargas' => [Cargas::class, ['ver-cargas', 'crear-cargas', 'editar-cargas'], 'Nueva Carga', 'Listado de Cargas'],
     'historico-costos' => [HistoricoCostosMaquinarias::class, ['ver-historico-costos-maquinarias', 'crear-historico-costos-maquinarias', 'editar-historico-costos-maquinarias'], 'Nuevo Historico', 'Listado de Historicos'],
     'mantenimientos' => [Mantenimientos::class, ['ver-mantenimientos', 'crear-mantenimientos', 'editar-mantenimientos'], 'Nuevo Mantenimiento', 'Listado de Mantenimientos'],
-    'maquinarias' => [Maquinarias::class, ['ver-maquinarias', 'crear-maquinarias', 'editar-maquinarias'], 'Nueva Maquinaria', 'Listado de Maquinarias'],
     'tipo-mantenimiento' => [TipoMantenimiento::class, ['ver-tipos-mantenimiento', 'crear-tipos-mantenimiento', 'editar-tipos-mantenimiento'], 'Nuevo Tipo', 'Listado de Tipos'],
     'tipos-maquinaria' => [TiposMaquinaria::class, ['ver-tipos-maquinaria', 'crear-tipos-maquinaria', 'editar-tipos-maquinaria'], 'Nuevo Tipo', 'Listado de Tipos'],
 ]);
