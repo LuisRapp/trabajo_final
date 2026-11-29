@@ -39,15 +39,14 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
   Motivo: `cargas.ticket` es `string(20)->nullable()` **sin constraint único**, así que un duplicado no lo frena la base. Duplicar sin esta regla es la vía más rápida a un remito repetido.
 - **F9 — Undo: alcance acotado.** Con Undo: acciones de estado, catálogo o UI reversibles (quitar un ítem de un kit, descartar un borrador, corregir un nombre). **Sin Undo**: movimientos de stock, costeo FIFO, liquidaciones, recibos y ventas. Esos se corrigen con un ajuste explícito y trazable (motivo + usuario), no con un temporizador.
   Motivo: `SoftDeletes` no habilita Undo. Restaurar un movimiento borrado no reconstruye la capa FIFO que otro proceso ya consumió, y rompe la trazabilidad exigida en `AGENTS.md`.
-- ~~**F10 — Dónde se calcula y dónde se persiste.**~~ **Descartada por decisión del usuario (29/11):** no se implementa `localStorage`, ni sincronización con debounce, ni se cambia el reparto Alpine/Livewire. El sistema sigue con el cálculo en el servidor y el borrador como está hoy.
-  Dato registrado solo como referencia: el borrador de partes diarios no persiste más allá del estado del componente Livewire. No se corrige salvo pedido explícito.
+- ~~**F10 — Dónde se calcula y dónde se persiste.**~~ **Descartada por decisión del usuario (29/11):** no se implementa `localStorage`, ni sincronización con debounce, ni persistencia del borrador. El borrador es **una comodidad de UI** y vive solo en el estado del componente Livewire; el usuario **no quiere que persista en la base**. Tampoco se cambia el reparto Alpine/Livewire.
 
 ## Tasks
 
 - T1 — Componente `x-ui.slide-over` + `nuevo()`/`cerrarPanel()` en `Clientes`. — [x] commit `826b3d8`
 - T2 — Migrar `clientes` (prueba del patrón). — [x] commit `826b3d8`
 - T3 — Migrar `proveedores`. — [x]
-- T4 — Lote simple: insumos, empleados, choferes, usuarios, maquinarias, adelantos, recibos. — [ ]
+- T4 — Lote simple: insumos, empleados, choferes hechos; faltan usuarios, maquinarias, adelantos, recibos.
 - T5 — Lote catálogos: roles laborales, histórico de roles, categorías de madera, unidades de medida, lista de precios, tipos de maquinaria, tipos de mantenimiento. — [ ]
 - T6 — Lote flujos largos (drawer ancho o wizard): lotes, mantenimientos, cargas, kits, asignaciones por lote. — [ ]
 - T7 — Patrones de dominio: repetir último registro, cálculo en vivo en cargas, borrador con autoguardado. — [ ]
@@ -65,3 +64,5 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
   - *Hallazgo lateral*: el "borrador" de partes diarios no persiste en ningún lado (solo estado del componente). Detectado al revisar el punto del autoguardado.
 - **L6 — `proveedores` migrado con el mismo patrón:** mismo cambio mínimo (`nuevo()` y `cerrarPanel()`), sin tocar `authorize` ni el servicio. El formulario tenía una fila de 3 columnas que en un panel de 672 px quedaba apretada: pasó a 2 columnas con el email a lo ancho. Tres tests de flujo nuevos, iguales a los de clientes. Verificación: `ClientesTest` + `ProveedoresTest` 16/16 y suite completa **858 passed / 9 skipped / exit=0**.
 - **L7 — Punto 3 descartado:** por decisión del usuario no se implementa `localStorage`, ni sincronización con debounce, ni se cambia el reparto Alpine/Livewire. F10 queda tachada en el contrato para que nadie la re-proponga.
+- **L8 — Lote corto, tanda 1 (`insumos`, `empleados`, `choferes`):** mismo mecanismo que clientes y proveedores. En `empleados` y `choferes` el buscador estaba armado a mano con `bg-corteza-suave`; pasó a `bg-white` y `wire:model.live.debounce.400ms` (antes `.live` sin debounce, un request por tecla). Los botones de fila usaban `rounded-r-none`/`rounded-l-none` con `variante="ghost"` para pegarse; ahora son botones independientes como en el resto del sistema. Los empty states artesanales (`<tr><td colspan=...>`) pasaron a `x-empty-state`.
+- **L9 — Test de contrato actualizado (`PestanasTest`):** el archivo codificaba el patrón viejo ("cada pantalla de alta muestra sus dos pestañas"). Se reescribió en vez de borrarlo: ahora tiene dos datasets, `pantallas_con_panel` (5 migradas: afirma que ve el botón, que **no** hay `role="tablist"`, que `nuevo()` abre un `role="dialog"` y que `cerrarPanel()` lo cierra) y `pantallas_con_pestanas` (11 pendientes: siguen afirmando las dos pestañas). Es el guardián de que la migración sea verificable y de que nadie vuelva atrás sin darse cuenta. Verificación: `PestanasTest` 18/18 y suite completa **861 passed / 9 skipped / exit=0**.

@@ -3,22 +3,31 @@
 use App\Http\Livewire\Adelantos;
 use App\Http\Livewire\Cargas;
 use App\Http\Livewire\Choferes;
+use App\Http\Livewire\Clientes;
 use App\Http\Livewire\Empleados;
 use App\Http\Livewire\HistoricoCostosMaquinarias;
 use App\Http\Livewire\HistoricoRolesLaborales;
+use App\Http\Livewire\Insumos;
 use App\Http\Livewire\Lotes;
 use App\Http\Livewire\Mantenimientos;
 use App\Http\Livewire\Maquinarias;
 use App\Http\Livewire\PartesDiarios;
+use App\Http\Livewire\Proveedores;
 use App\Http\Livewire\Recibos;
 use App\Http\Livewire\TipoMantenimiento;
 use App\Http\Livewire\TiposMaquinaria;
 use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 
+dataset('pantallas_con_panel', [
+    'clientes' => [Clientes::class, ['ver-clientes', 'crear-clientes', 'editar-clientes'], 'Nuevo cliente'],
+    'proveedores' => [Proveedores::class, ['ver-proveedores', 'crear-proveedores', 'editar-proveedores'], 'Nuevo proveedor'],
+    'insumos' => [Insumos::class, ['ver-insumos', 'crear-insumos', 'editar-insumos'], 'Nuevo insumo'],
+    'empleados' => [Empleados::class, ['ver-empleados', 'crear-empleados', 'editar-empleados'], 'Nuevo empleado'],
+    'choferes' => [Choferes::class, ['ver-choferes', 'crear-choferes', 'editar-choferes'], 'Nuevo chofer'],
+]);
+
 dataset('pantallas_con_pestanas', [
-    'empleados' => [Empleados::class, ['ver-empleados', 'crear-empleados', 'editar-empleados'], 'Nuevo Empleado', 'Listado de Empleados'],
-    'choferes' => [Choferes::class, ['ver-choferes', 'crear-choferes', 'editar-choferes'], 'Nuevo Chofer', 'Listado de Choferes'],
     'adelantos' => [Adelantos::class, ['ver-adelantos', 'crear-adelantos', 'editar-adelantos'], 'Nuevo Adelanto', 'Listado de Adelantos'],
     'recibos' => [Recibos::class, ['ver-recibos', 'crear-recibos', 'editar-recibos'], 'Nuevo Recibo', 'Listado de Recibos'],
     'historico-roles' => [HistoricoRolesLaborales::class, ['ver-historico-roles-laborales', 'crear-historico-roles-laborales', 'editar-historico-roles-laborales'], 'Nuevo Histórico', 'Listado de Históricos'],
@@ -32,7 +41,23 @@ dataset('pantallas_con_pestanas', [
     'tipos-maquinaria' => [TiposMaquinaria::class, ['ver-tipos-maquinaria', 'crear-tipos-maquinaria', 'editar-tipos-maquinaria'], 'Nuevo Tipo', 'Listado de Tipos'],
 ]);
 
-test('cada pantalla de alta muestra sus dos pestanas', function (string $componente, array $permisos, string $tabAlta, string $tabListado) {
+test('cada pantalla migrada abre el alta en un panel lateral y no usa pestanas', function (string $componente, array $permisos, string $botonAlta) {
+    $usuario = usuarioConPermisos($permisos);
+
+    $componente = Livewire::actingAs($usuario)->test($componente);
+
+    $componente->assertSee($botonAlta)
+        ->assertDontSeeHtml('role="tablist"')
+        ->call('nuevo')
+        ->assertSet('tab_activo', 'nuevo')
+        ->assertSeeHtml('role="dialog"');
+
+    $componente->call('cerrarPanel')
+        ->assertSet('tab_activo', 'listado')
+        ->assertDontSeeHtml('role="dialog"');
+})->with('pantallas_con_panel');
+
+test('cada pantalla pendiente sigue mostrando sus dos pestanas', function (string $componente, array $permisos, string $tabAlta, string $tabListado) {
     $usuario = usuarioConPermisos($permisos);
 
     Livewire::actingAs($usuario)
@@ -41,15 +66,13 @@ test('cada pantalla de alta muestra sus dos pestanas', function (string $compone
         ->assertSee($tabListado);
 })->with('pantallas_con_pestanas');
 
-test('sin permiso de alta la pestana del formulario no se muestra', function () {
-    // Antes la pestana se dibujaba siempre y el @canany estaba adentro: un usuario
-    // de solo lectura veia "Nuevo Empleado" y al clickearlo encontraba un hueco.
+test('sin permiso de alta no se muestra ni el boton ni el panel', function () {
     $usuario = usuarioConPermisos(['ver-empleados']);
 
     Livewire::actingAs($usuario)
         ->test(Empleados::class)
-        ->assertSee('Listado de Empleados')
-        ->assertDontSee('Nuevo Empleado');
+        ->assertDontSee('Nuevo empleado')
+        ->assertDontSeeHtml('role="dialog"');
 });
 
 test('ninguna vista arma las pestanas a mano', function () {
