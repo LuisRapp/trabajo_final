@@ -339,11 +339,19 @@ class AsignacionesLoteTest extends TestCase
             ->assertSet('mostrar_historial', false);
     }
 
-    public function test_el_formulario_va_primero_y_el_historial_despues(): void
+    public function test_el_historial_es_la_vista_base_y_el_formulario_se_abre_en_panel(): void
     {
         Livewire::actingAs($this->usuario)
             ->test(AsignacionesLote::class)
-            ->assertSeeInOrder(['Nueva Asignación', 'Historial de Asignaciones']);
+            ->assertSet('mostrar_historial', true)
+            ->assertSee('Historial de Asignaciones')
+            ->assertDontSeeHtml('role="dialog"')
+            ->call('nuevaAsignacion')
+            ->assertSet('mostrar_historial', false)
+            ->assertSeeHtml('role="dialog"')
+            ->call('cancelar')
+            ->assertSet('mostrar_historial', true)
+            ->assertDontSeeHtml('role="dialog"');
     }
 
     public function test_montar_con_lote_preselecciona_el_lote_y_el_formulario(): void

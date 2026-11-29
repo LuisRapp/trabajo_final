@@ -23,7 +23,6 @@ it('responde 200 en la pantalla', function (string $nombreRuta) {
     'modulos.administracion',
     'profile.edit',
     'password.edit',
-    'appearance.edit',
     'lotes.index',
     'clientes.index',
     'proveedores.index',

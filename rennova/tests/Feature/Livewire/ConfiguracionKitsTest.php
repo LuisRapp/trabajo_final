@@ -40,7 +40,7 @@ class ConfiguracionKitsTest extends TestCase
         Livewire::actingAs($this->usuario)
             ->test(ConfiguracionKits::class)
             ->assertSet('tab_activo', 'listado')
-            ->assertSee('Listado de Kits');
+            ->assertSee('Kits configurados');
     }
 
     public function test_el_listado_vacio_no_ofrece_crear_kit_desde_la_tabla(): void

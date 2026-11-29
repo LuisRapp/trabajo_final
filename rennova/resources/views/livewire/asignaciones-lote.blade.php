@@ -9,17 +9,9 @@
         </div>
     @endif
 
-    <!-- Pestañas (Tabs) -->
-    <x-tab-nav :tabs="[
-        ['value' => false, 'label' => $modo === 'editar' ? 'Modificar Asignación' : 'Nueva Asignación', 'icon' => $modo === 'editar' ? 'pencil-square' : 'plus', 'can' => auth()->user()?->canAny(['crear-asignaciones-lote', 'editar-asignaciones-lote']) ?? false, 'set' => ['mostrar_historial', false]],
-        ['value' => true, 'label' => 'Historial de Asignaciones', 'icon' => 'list-bullet', 'set' => ['mostrar_historial', true]],
-    ]" :activeTab="$mostrar_historial" tabProperty="mostrar_historial" />
+    <div>
 
-    <div id="asignacionesTabContent">
-        <!-- Pestaña 1: Historial de Asignaciones -->
-        <div class="{{ $mostrar_historial ? '' : 'hidden' }}"
-             id="historial-asignaciones"
-             role="tabpanel">
+        <div>
             <x-ui.card class="overflow-hidden">
                 <x-ui.card-header title="Historial de Asignaciones por Lote" icon="list-bullet">
                     <x-slot:actions>
@@ -141,22 +133,15 @@
             </x-ui.card>
         </div>
 
-        <!-- Pestaña 2: Formulario de Asignación -->
         @canany(['crear-asignaciones-lote', 'editar-asignaciones-lote'])
-        <div class="{{ !$mostrar_historial ? '' : 'hidden' }}"
-             id="formulario-asignacion"
-             role="tabpanel">
-            <x-ui.card class="overflow-hidden mb-5" id="formulario-asignacion-card">
-                <x-ui.card-header>
-                    @if($modo === 'editar')
-                        <flux:icon.pencil-square class="size-4" />
-                        Modificar Asignación
-                    @else
-                        <flux:icon.plus class="size-4" />
-                        Nueva Asignación
-                    @endif
-                </x-ui.card-header>
-                <div class="p-6">
+        <x-ui.slide-over
+            :show="! $mostrar_historial"
+            :title="$modo === 'editar' ? 'Modificar asignación' : 'Nueva asignación'"
+            :icon="$modo === 'editar' ? 'pencil-square' : 'plus'"
+            size="xl"
+            close="cancelar"
+        >
+            <div>
                     @if (session()->has('message'))
                         <x-ui.alert variant="success" class="mb-5">
                             {{ session('message') }}
@@ -276,23 +261,23 @@
                         </x-ui.card>
                     </div>
 
-                    <div class="flex gap-2 mt-6">
-                        <x-ui.button variant="primary" icon="check"
-                                wire:click="guardar"
-                                wire:loading.attr="disabled"
-                                :disabled="!$id_lote">
-                            Guardar asignaciones
-                        </x-ui.button>
-                        <x-ui.button variant="secondary" icon="x-mark" wire:click="cancelar">
-                            Cancelar
-                        </x-ui.button>
-                        <div wire:loading wire:target="guardar" class="text-tinta-suave self-center">
-                            <flux:icon.arrow-path class="inline size-4 animate-spin" /> Guardando...
-                        </div>
-                    </div>
+            </div>
+
+            <x-slot:footer>
+                <x-ui.button variant="secondary" icon="x-mark" wire:click="cancelar">
+                    Cancelar
+                </x-ui.button>
+                <x-ui.button variant="primary" icon="check"
+                        wire:click="guardar"
+                        wire:loading.attr="disabled"
+                        :disabled="!$id_lote">
+                    Guardar asignaciones
+                </x-ui.button>
+                <div wire:loading wire:target="guardar" class="self-center text-tinta-suave">
+                    <flux:icon.arrow-path class="inline size-4 animate-spin" /> Guardando...
                 </div>
-            </x-ui.card>
-        </div>
+            </x-slot:footer>
+        </x-ui.slide-over>
         @endcanany
     </div>
 </div>

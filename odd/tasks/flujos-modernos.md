@@ -51,7 +51,7 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
 - T4 — Lote simple: insumos, empleados, choferes, usuarios, maquinarias, adelantos y recibos. — [x]
 - T5 — Lote catálogos: roles laborales, histórico de roles, categorías de madera, unidades de medida, lista de precios, tipos de maquinaria, tipos de mantenimiento. — [x]
 - T6 — Lote flujos largos: histórico de costos (panel), lotes/cargas/mantenimientos (drawer `xl`), partes diarios (wizard de página completa sin pestañas). — [x]
-- T7 — Patrones de dominio: repetir último registro, cálculo en vivo en cargas, borrador con autoguardado. — [ ]
+- T7 — Patrones de dominio: repetir último registro (F8). El cálculo en vivo en cargas ya existía y el borrador persistente quedó descartado (F10). — [ ]
 
 ## Log
 
@@ -90,3 +90,9 @@ ERP de operación forestal: carga repetitiva de datos, errores caros (peso, stoc
   - Estilos inline: solo `<th style="width">` (anchos de columna), plantillas de PDF/email (ahí el inline es obligatorio) y `display:none` de Alpine. Sin deuda real.
   - `PestanasTest` quedó con **20 en `pantallas_con_panel`**, **1 en `pantallas_con_wizard`** y el test de "ninguna vista arma las pestañas a mano" sigue vigente.
   - Suite completa: **866 passed / 9 skipped / exit=0**; `view:cache` y `npm run build` OK.
+- **L17 — Últimos dos pendientes (`asignaciones-lote`, `configuracion-kits`):** `asignaciones-lote` usaba `$mostrar_historial` (bool) en vez de `tab_activo`; se reutilizó `cancelar()` como cierre del panel (pone `mostrar_historial = true`) y el historial pasó a ser la vista base. `configuracion-kits` mantiene el panel abierto después de guardar a propósito: el flujo es agregar varios insumos al mismo kit, así que el footer dice "Listo" en vez de "Cancelar". Su `card-header` interno se eliminó (el panel ya tiene título) y el contador de insumos pasó a una línea del body.
+  Con esto quedan solo **2 vistas con `x-tab-nav`**: `roles-permisos` (Roles ↔ Usuarios) y `allocation-proposals` (Propuestas ↔ Detalle), ambas con pestañas legítimas entre vistas distintas, no el antipatrón listado/formulario.
+- **L18 — Configuración, dos pedidos del usuario:**
+  - *Ver la contraseña:* se agregó un botón de ojo en los tres campos de `/settings/password`, resuelto 100% en cliente con Alpine (`x-bind:type`) y `aria-label` dinámico. No hay round-trip ni cambio de validación.
+  - *Temas claro/oscuro/sistema:* **verificado que el modo oscuro no existe**. `app.css` solo redefine `--color-accent` dentro de `.dark`; no hay paleta oscura, el layout nunca aplica la clase y ninguna vista usa `dark:`. Cambiar a "Oscuro" dejaba media interfaz clara y media oscura. Se eliminó la pantalla completa: vista `settings/appearance.blade.php`, ruta `appearance.edit`, link del sub-menú y entrada del smoke test. Cero referencias restantes.
+- **L19 — Tests que codificaban el orden viejo:** `test_el_formulario_va_primero_y_el_historial_despues` (asignaciones) afirmaba el orden del DOM de las pestañas; se reescribió como `el_historial_es_la_vista_base_y_el_formulario_se_abre_en_panel`, verificando `mostrar_historial`, la ausencia de `role="dialog"` al inicio y su aparición al llamar `nuevaAsignacion`, más el cierre con `cancelar`. `ConfiguracionKitsTest` afirmaba la etiqueta "Listado de Kits" (era la pestaña); ahora afirma "Kits configurados". Verificación final: suite **865 passed / 9 skipped / exit=0**, `view:cache`, `npm run build` y `pint` OK.

@@ -10,9 +10,6 @@
             <a href="{{ route('two-factor.show') }}" wire:navigate
                 class="sidebar-link {{ request()->routeIs('two-factor.*') ? 'active' : '' }}">Doble factor</a>
         @endif
-
-        <a href="{{ route('appearance.edit') }}" wire:navigate
-            class="sidebar-link {{ request()->routeIs('appearance.edit') ? 'active' : '' }}">Apariencia</a>
     </nav>
 
     <div class="h-px w-full bg-arena md:hidden"></div>
