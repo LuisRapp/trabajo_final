@@ -41,6 +41,11 @@ class AllocationProposals extends Component
      */
     public $cantidadesInsumos = [];
 
+    /**
+     * Panel lateral de cantidades de insumos.
+     */
+    public $panelCantidades = false;
+
     public $guardando = false;
 
     public function mount($loteId = null)
@@ -175,6 +180,7 @@ class AllocationProposals extends Component
             'maquinariaSelected',
             'insumoSelected',
             'cantidadesInsumos',
+            'panelCantidades',
         ]);
     }
 
@@ -246,6 +252,21 @@ class AllocationProposals extends Component
         }
     }
 
+    public function abrirCantidades(): void
+    {
+        $this->panelCantidades = true;
+    }
+
+    public function cerrarCantidades(): void
+    {
+        $this->panelCantidades = false;
+        $this->resetValidation();
+
+        if ($this->selected_proposal_id) {
+            $this->loadSelectedProposal();
+        }
+    }
+
     public function guardarCantidades(): void
     {
         $this->authorize('editar-propuestas-asignacion');
@@ -268,7 +289,10 @@ class AllocationProposals extends Component
                 return;
             }
 
+            // Una sola accion guarda seleccion y cantidades.
+            $this->persistirSeleccion();
             $this->loadSelectedProposal();
+            $this->panelCantidades = false;
             session()->flash('message', 'Cantidades de insumos guardadas.');
         } catch (\Throwable $e) {
             session()->flash('error', $this->mensajeErrorUsuario($e, 'guardar las cantidades'));

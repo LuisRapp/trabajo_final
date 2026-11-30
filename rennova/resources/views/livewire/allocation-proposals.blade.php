@@ -433,30 +433,15 @@
                                                             @endif
                                                         </div>
                                                     </label>
-
-                                                    @if ($selectedProposal->status === 'draft')
-                                                        <div class="w-24 shrink-0 pt-0.5">
-                                                            <input autocomplete="off" type="number" step="0.01" min="0"
-                                                                class="form-input text-xs"
-                                                                title="Cantidad para la semana 1"
-                                                                placeholder="Cant."
-                                                                wire:model="cantidadesInsumos.{{ $row->id_allocation_proposal_insumo }}"
-                                                                @if($guardando) disabled @endif>
-                                                        </div>
-                                                    @endif
                                                 </div>
                                             @endforeach
                                         </div>
                                         @if ($selectedProposal->status === 'draft')
                                             @canany(['crear-propuestas-asignacion', 'editar-propuestas-asignacion'])
-                                                <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                                    <p class="text-xs text-tinta-suave">
-                                                        Si no hay histórico, cargá la cantidad a mano. Al guardar se
-                                                        recalcula el stock y lo que falta comprar.
-                                                    </p>
-                                                    <x-ui.button variant="secondary" size="sm" icon="check"
-                                                        wire:click="guardarCantidades" :disabled="$guardando">
-                                                        Guardar cantidades
+                                                <div class="mt-3">
+                                                    <x-ui.button variant="secondary" size="sm" icon="pencil-square"
+                                                        wire:click="abrirCantidades" :disabled="$guardando">
+                                                        Cargar cantidades
                                                     </x-ui.button>
                                                 </div>
                                             @endcanany
@@ -476,6 +461,69 @@
                                 No hay recursos disponibles para este lote: los que hay están asignados a otros lotes en proceso. Finalizá otro lote para liberarlos.
                             </x-ui.alert>
                         @endif
+
+                        <x-ui.slide-over
+                            :show="$panelCantidades"
+                            title="Cantidades de insumos (semana 1)"
+                            icon="cube"
+                            size="lg"
+                            close="cerrarCantidades"
+                        >
+                            <p class="mb-4 text-xs text-tinta-suave">
+                                La cantidad se estima con el consumo de la tarea en los últimos 24 meses.
+                                Si no hay histórico, cargala a mano. Al guardar se recalcula el stock,
+                                lo que falta comprar y el costo.
+                            </p>
+
+                            @forelse ($selectedProposal->proposedInsumos as $row)
+                                @php $unidad = $row->insumo->unidadMedida->nombre ?? ''; @endphp
+                                <div class="flex items-start gap-3 border-b border-arena py-3"
+                                    wire:key="panel-insumo-{{ $row->id_allocation_proposal_insumo }}">
+                                    <div class="pt-1">
+                                        <input autocomplete="off" type="checkbox"
+                                            class="rounded border-arena text-pino focus:ring-pino"
+                                            id="panel-api-{{ $row->id_allocation_proposal_insumo }}"
+                                            wire:model.live="insumoSelected.{{ $row->id_allocation_proposal_insumo }}">
+                                    </div>
+
+                                    <label class="min-w-0 flex-1 text-sm" for="panel-api-{{ $row->id_allocation_proposal_insumo }}">
+                                        <span class="block font-semibold text-tinta">{{ $row->insumo->nombre ?? '' }}</span>
+                                        <span class="block text-xs text-tinta-suave">
+                                            @if(!is_null($row->cantidad_semana_1))
+                                                en stock {{ rtrim(rtrim(number_format((float) ($row->stock_disponible ?? 0), 2, ',', '.'), '0'), ',') }} {{ $unidad }}
+                                                @if((float) ($row->cantidad_a_comprar ?? 0) > 0)
+                                                    · comprar {{ rtrim(rtrim(number_format((float) $row->cantidad_a_comprar, 2, ',', '.'), '0'), ',') }} {{ $unidad }}
+                                                @else
+                                                    · cubierto por stock
+                                                @endif
+                                            @else
+                                                sin consumo histórico: cargá la cantidad
+                                            @endif
+                                        </span>
+                                    </label>
+
+                                    <div class="w-28 shrink-0">
+                                        <input autocomplete="off" type="number" step="0.01" min="0"
+                                            class="form-input text-sm"
+                                            placeholder="Cantidad"
+                                            wire:model="cantidadesInsumos.{{ $row->id_allocation_proposal_insumo }}"
+                                            @if($guardando) disabled @endif>
+                                        <div class="mt-1 text-center text-xs text-tinta-suave">{{ $unidad }}</div>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="text-sm text-tinta-suave">Sin insumos sugeridos.</p>
+                            @endforelse
+
+                            <x-slot:footer>
+                                <x-ui.button variant="secondary" icon="x-mark" wire:click="cerrarCantidades">
+                                    Cancelar
+                                </x-ui.button>
+                                <x-ui.button variant="primary" icon="check" wire:click="guardarCantidades" :disabled="$guardando">
+                                    Guardar cantidades
+                                </x-ui.button>
+                            </x-slot:footer>
+                        </x-ui.slide-over>
 
                         <div class="flex flex-wrap gap-2 mt-6">
                             @canany(['crear-propuestas-asignacion', 'editar-propuestas-asignacion'])

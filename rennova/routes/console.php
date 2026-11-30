@@ -66,6 +66,17 @@ Schedule::command('clima:real')
     ->onSuccess(function () {
         \Log::info('Tarea de clima real completada: clima:real');
     });
+// Regeneracion nocturna de propuestas de asignacion - 02:00
+// La propuesta es una foto: se recalcula con los recursos libres del dia.
+Schedule::command('propuestas:regenerar')
+    ->dailyAt('02:00')
+    ->withoutOverlapping(30)
+    ->onFailure(function () {
+        \Log::error('Tarea de propuestas fallida: propuestas:regenerar');
+    })
+    ->onSuccess(function () {
+        \Log::info('Tarea de propuestas completada: propuestas:regenerar');
+    });
 // Verificación de mantenimientos programados - Cada 4 horas
 Schedule::command('mantenimiento:check-programados')
     ->cron($cronProgramados)

@@ -26,9 +26,10 @@
   propuesta es el paso previo obligatorio, no un extra.
 - La propuesta nunca asigna sola: queda en borrador y la confirma una persona.
 - Una propuesta aplicada es terminal: no se cierra ni se reemplaza por otra.
-- Una propuesta es una **foto** del momento: no se actualiza sola. Se regenera
-  a mano desde el detalle ("Volver a generar"); el único disparador automático
-  es guardar la planificación de tareas.
+- Una propuesta es una **foto** del momento. Se regenera **todas las noches a
+  las 02:00** para los lotes activos con tareas planificadas
+  (`propuestas:regenerar`), y a mano desde el detalle ("Volver a generar").
+  También al guardar la planificación de tareas.
 - La propuesta arma **cuadrillas** desde la plantilla del tipo de tarea
   (editable en `configurar-propuestas`; valores de fábrica en
   `config/propuestas.php`): cada cuadrilla lleva una unidad de cada capacidad y
@@ -65,8 +66,8 @@
   tildado entra en la orden de compra.
 - La **cantidad de insumo para la semana 1** se estima sola: mediana del consumo
   diario de esa tarea según los movimientos imputados al parte diario × 7 días.
-  Sin histórico, se carga a mano en la propuesta y se recalcula stock, a
-  comprar y costo.
+  Sin histórico, se carga a mano desde el panel lateral "Cantidades de insumos"
+  de la propuesta, que recalcula stock, a comprar y costo.
 - La orden compara con el **stock**: informa cuánto hay, cuánto comprar y avisa
   cuando alcanza con retirar del depósito. El costo es solo de lo que se compra.
 

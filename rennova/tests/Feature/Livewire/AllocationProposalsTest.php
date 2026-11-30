@@ -826,9 +826,12 @@ test('se puede cargar a mano la cantidad de un insumo sin historico', function (
 
     Livewire::actingAs($this->usuario)
         ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
-        ->assertSee('Guardar cantidades')
+        ->assertSee('Cargar cantidades')
+        ->call('abrirCantidades')
+        ->assertSet('panelCantidades', true)
         ->set('cantidadesInsumos.'.$fila->id_allocation_proposal_insumo, 10)
         ->call('guardarCantidades')
+        ->assertSet('panelCantidades', false)
         ->assertSee('Cantidades de insumos guardadas');
 
     $fila->refresh();
