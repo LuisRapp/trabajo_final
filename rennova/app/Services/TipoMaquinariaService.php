@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CapacidadCuadrilla;
 use App\Models\TipoMaquinaria;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Validator;
@@ -24,6 +25,7 @@ class TipoMaquinariaService
     {
         return [
             'nombre' => 'required|min:3|unique:tipo_maquinarias,nombre,'.($id ?? 'NULL').',id_tipo_maquinaria',
+            'categoria' => 'nullable|in:'.implode(',', CapacidadCuadrilla::valuesMaquina()),
         ];
     }
 
@@ -40,7 +42,10 @@ class TipoMaquinariaService
 
         return TipoMaquinaria::updateOrCreate(
             ['id_tipo_maquinaria' => $id],
-            ['nombre' => $datos['nombre']]
+            [
+                'nombre' => $datos['nombre'],
+                'categoria' => $datos['categoria'] ?? null,
+            ]
         );
     }
 

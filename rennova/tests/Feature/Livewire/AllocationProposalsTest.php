@@ -427,6 +427,259 @@ test('la generacion no propone recursos dados de baja', function () {
         ->and($propuesta->proposedEmployees->pluck('id_empleado')->all())->not->toContain($empleado->id_empleado);
 });
 
+test('sin destinatarios configurados la orden de compra no inventa una direccion', function () {
+    // S4: la config caia a admin@example.com. Sin destinatarios reales no se
+    // manda nada: la propuesta se aplica igual y el aviso queda sin enviar.
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    $propuesta = PropuestaAsignacion::factory()->for($lote, 'lote')->create(['status' => 'draft']);
+    $empleado = Empleado::factory()->create(['email' => null]);
+
+    PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    config(['mail.purchase_order_emails' => [], 'mail.admin_email' => null]);
+    $this->mock(AutomaticAllocationService::class)->shouldIgnoreMissing();
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar');
+
+    Notification::assertNothingSent();
+});
+
+test('confirmar deja intacta una propuesta ya aplicada al aplicar una competidora', function () {
+    // S2: applied es terminal. Antes, cerrarPropuestasCompetidoras incluia
+    // 'applied' y dejaba applied_at huerfano: no se sabia cual propuesta habia
+    // generado las asignaciones del lote.
+    $lote = Lote::factory()->create([
+        'estado' => 'activo',
+        'main_task_type' => TaskType::TALA_RASA->value,
+    ]);
+
+    $aplicada = PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'applied',
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'id_lote_tarea' => null,
+        'applied_at' => now(),
+    ]);
+
+    $competidora = PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'id_lote_tarea' => null,
+    ]);
+
+    $empleado = Empleado::factory()->create();
+    PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $competidora->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    $this->mock(AutomaticAllocationService::class)->shouldIgnoreMissing();
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar');
+
+    expect($aplicada->refresh()->status)->toBe('applied')
+        ->and($aplicada->applied_at)->not->toBeNull()
+        ->and($competidora->refresh()->status)->toBe('applied');
+});
+
+test('liberar los recursos del lote no borra el estado aplicado de la propuesta', function () {
+    // S2: el guardado manual del lote cerraba todas las propuestas, incluidas
+    // las aplicadas.
+    $lote = Lote::factory()->enProceso()->create();
+    $propuesta = PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create();
+    $empleado = Empleado::factory()->create();
+    $lote->empleados()->attach($empleado->id_empleado);
+
+    app(\App\Services\AsignacionLoteService::class)->liberarRecursos($lote->id_lote, [
+        'user_id' => $this->usuario->id,
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'pest',
+        'url' => '/test',
+    ]);
+
+    expect($propuesta->refresh()->status)->toBe('applied')
+        ->and($propuesta->applied_at)->not->toBeNull();
+});
+
+test('reconfirmar una propuesta aplicada informa que ya estaba aplicada', function () {
+    // S2: antes retornaba sin decir nada y la UI reportaba exito falso.
+    $lote = Lote::factory()->enProceso()->create();
+    $propuesta = PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create();
+
+    $resultado = \App\Services\PropuestaAsignacionService::confirmar($propuesta->id_allocation_proposal);
+
+    expect($resultado['error'])->toBeNull()
+        ->and($resultado['message'])->toContain('ya fue aplicada');
+});
+
+test('un fallo al enviar la orden de compra no convierte el confirmar en error', function () {
+    // S3: el envio de la orden de compra corria dentro del try de confirmar.
+    // Si el SMTP fallaba, la propuesta ya estaba aplicada pero el usuario veia
+    // "No se pudo aplicar" y reintentaba.
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    $propuesta = PropuestaAsignacion::factory()->for($lote, 'lote')->create(['status' => 'draft']);
+    $empleado = Empleado::factory()->create();
+
+    PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    $this->app->bind(\App\Services\PropuestaAsignacionService::class, fn () => new class extends \App\Services\PropuestaAsignacionService
+    {
+        public function enviarOrdenCompraSiCorresponde(int $proposalId): void
+        {
+            throw new \RuntimeException('smtp caido');
+        }
+    });
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar')
+        ->assertRedirect(route('lotes.ficha', ['loteId' => $lote->id_lote]))
+        ->assertDontSee('No se pudo aplicar la propuesta');
+
+    expect($propuesta->refresh()->status)->toBe('applied');
+    expect($lote->refresh()->estado)->toBe('en_proceso');
+});
+
+test('una propuesta de baja confianza muestra que la estimacion es por defecto', function () {
+    // S6: la baja confianza se aplicaba en silencio. El operario veia los
+    // mismos numeros que una propuesta con historico real.
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    PropuestaAsignacion::factory()->lowConfidence()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'meta' => [
+            'confidence' => 'low',
+            'review_required' => true,
+            'fallback_used' => 'global',
+            'default_rates' => ['reason' => 'sin_historico'],
+        ],
+    ]);
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->assertSee('Estimación por defecto')
+        ->assertSee('global');
+});
+
+test('el detalle muestra la cuadrilla y lo que falta', function () {
+    // Lo que el capataz necesita discutir: cuantas cuadrillas, con que, y si
+    // no alcanza con lo disponible.
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'meta' => [
+            'confidence' => 'normal',
+            'fallback_used' => 'task+species',
+            'cuadrilla' => [
+                'cuadrillas' => 2,
+                'dias_por_ha' => 5,
+                'dias_por_ha_origen' => 'historico',
+                'requerimientos' => [
+                    ['capacidad' => 'extraccion', 'maquinas' => 2, 'personas' => 2],
+                    ['capacidad' => 'carga', 'maquinas' => 2, 'personas' => 2],
+                ],
+                'faltantes' => ['Corte mecánico'],
+            ],
+        ],
+    ]);
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->assertSee('Cuadrillas')
+        ->assertSee('Composición')
+        ->assertSee('Falta para cumplir el objetivo')
+        ->assertSee('Corte mecánico');
+});
+
+test('confirmar sin cambios marca la propuesta como no modificada', function () {
+    $lote = \App\Models\Lote::factory()->create(['estado' => 'activo']);
+    $empleado = \App\Models\Empleado::factory()->create();
+
+    $propuesta = \App\Models\PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'meta' => ['seleccion_inicial' => ['empleados' => [$empleado->id_empleado], 'maquinarias' => [], 'insumos' => []]],
+    ]);
+
+    \App\Models\PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    $this->mock(\App\Services\AutomaticAllocationService::class)->shouldIgnoreMissing();
+
+    \Livewire\Livewire::actingAs($this->usuario)
+        ->test(\App\Http\Livewire\AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar');
+
+    $propuesta->refresh();
+
+    expect($propuesta->meta['aplicacion']['modificada'])->toBeFalse()
+        ->and($propuesta->meta['aplicacion']['cambios']['empleados'])->toBe(['agregados' => 0, 'quitados' => 0]);
+});
+
+test('confirmar con una seleccion distinta marca la propuesta como modificada', function () {
+    $lote = \App\Models\Lote::factory()->create(['estado' => 'activo']);
+    $propuesto = \App\Models\Empleado::factory()->create();
+    $otro = \App\Models\Empleado::factory()->create();
+
+    $propuesta = \App\Models\PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'meta' => ['seleccion_inicial' => ['empleados' => [$propuesto->id_empleado], 'maquinarias' => [], 'insumos' => []]],
+    ]);
+
+    \App\Models\PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $otro->id_empleado,
+        'selected' => true,
+    ]);
+
+    $this->mock(\App\Services\AutomaticAllocationService::class)->shouldIgnoreMissing();
+
+    \Livewire\Livewire::actingAs($this->usuario)
+        ->test(\App\Http\Livewire\AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar');
+
+    $propuesta->refresh();
+
+    expect($propuesta->meta['aplicacion']['modificada'])->toBeTrue()
+        ->and($propuesta->meta['aplicacion']['cambios']['empleados'])->toBe(['agregados' => 1, 'quitados' => 1]);
+});
+
+test('el resumen de aceptacion cuenta solo las propuestas con medicion', function () {
+    $lote = \App\Models\Lote::factory()->create();
+
+    \App\Models\PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create([
+        'meta' => ['aplicacion' => ['modificada' => false]],
+    ]);
+    \App\Models\PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create([
+        'meta' => ['aplicacion' => ['modificada' => true]],
+    ]);
+    // Aplicada antes de existir la medicion: no entra en el porcentaje.
+    \App\Models\PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create([
+        'meta' => ['confidence' => 'normal'],
+    ]);
+
+    $resumen = \App\Services\PropuestaAsignacionService::resumenAceptacion();
+
+    expect($resumen['total'])->toBe(3)
+        ->and($resumen['con_metrica'])->toBe(2)
+        ->and($resumen['sin_cambios'])->toBe(1)
+        ->and($resumen['con_cambios'])->toBe(1)
+        ->and($resumen['porcentaje'])->toBe(50.0);
+});
+
 test('no confirma una propuesta sin recursos seleccionados', function () {
     // Antes decia "Propuesta confirmada y aplicada" aunque no hubiera nada tildado
     // y el lote quedaba igual: exito falso.

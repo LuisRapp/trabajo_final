@@ -76,6 +76,8 @@ class HistoricalTaskPerformanceRepository
     ) {
         $since ??= Carbon::today()->subMonths(24);
 
+        $tnPorDia = 'SUM(COALESCE(c.peso_neto, 0)) / 1000.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
+
         $query = DB::table('carga_empleado as ce')
             ->join('cargas as c', 'c.id_carga', '=', 'ce.id_carga')
             ->join('parte_diarios as pd', 'pd.id_parte_diario', '=', 'c.id_parte_diario')
@@ -95,13 +97,76 @@ class HistoricalTaskPerformanceRepository
                 'e.apellido',
                 'e.nombre',
                 DB::raw('rl.nombre as rol_nombre'),
+                DB::raw('rl.comportamiento as rol_comportamiento'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
+                DB::raw("{$tnPorDia} as rendimiento_tn_dia"),
             ])
             ->groupBy([
                 'e.id_empleado',
                 'e.apellido',
                 'e.nombre',
                 'rl.nombre',
+                'rl.comportamiento',
+            ])
+            // Ranking: toneladas netas por dia trabajado; los dias desempatan.
+            ->orderByRaw("{$tnPorDia} DESC, COUNT(DISTINCT pd.id_parte_diario) DESC")
+            ->limit($limit);
+
+        if ($taskType !== null) {
+            $query->whereRaw('COALESCE(lt.tipo_tarea, pd.tipo_tarea) = ?', [$taskType]);
+        }
+
+        if ($species !== null) {
+            $query->where('l.especie', $species);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Empleados con historico a nivel parte diario (sin carga asociada).
+     *
+     * El calculo de estimaciones lee ambas fuentes; el ranking solo leia
+     * carga_empleado y quedaba vacio cuando la cuadrilla se registra a nivel
+     * parte. Aca no hay kg que atribuir: el orden es por dias.
+     */
+    public function topEmployeesFromParteDiarios(
+        ?string $taskType = null,
+        ?string $species = null,
+        ?Carbon $since = null,
+        int $limit = 5,
+        array $excluirIds = []
+    ) {
+        $since ??= Carbon::today()->subMonths(24);
+
+        $query = DB::table('parte_diario_empleado as pde')
+            ->join('parte_diarios as pd', 'pd.id_parte_diario', '=', 'pde.id_parte_diario')
+            ->join('lotes as l', 'l.id_lote', '=', 'pd.id_lote')
+            ->leftJoin('lote_tareas as lt', 'lt.id_lote_tarea', '=', 'pd.id_lote_tarea')
+            ->join('empleados as e', 'e.id_empleado', '=', 'pde.id_empleado')
+            ->leftJoin('roles_laborales as rl', 'rl.id_rol_laboral', '=', 'e.id_rol_laboral')
+            ->whereDate('pd.fecha', '>=', $since->toDateString())
+            ->where('pd.es_dia_caido', false)
+            ->where(function ($q) {
+                $q->whereNotNull('pd.tipo_tarea')
+                    ->orWhereNotNull('lt.tipo_tarea');
+            })
+            ->when($excluirIds !== [], fn ($q) => $q->whereNotIn('e.id_empleado', $excluirIds))
+            ->select([
+                'e.id_empleado',
+                'e.apellido',
+                'e.nombre',
+                DB::raw('rl.nombre as rol_nombre'),
+                DB::raw('rl.comportamiento as rol_comportamiento'),
+                DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
+                DB::raw('NULL as rendimiento_tn_dia'),
+            ])
+            ->groupBy([
+                'e.id_empleado',
+                'e.apellido',
+                'e.nombre',
+                'rl.nombre',
+                'rl.comportamiento',
             ])
             ->orderByDesc('days_count')
             ->limit($limit);
@@ -125,6 +190,8 @@ class HistoricalTaskPerformanceRepository
     ) {
         $since ??= Carbon::today()->subMonths(24);
 
+        $tnPorDia = 'SUM(COALESCE(c.peso_neto, 0)) / 1000.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
+
         $query = DB::table('carga_maquinaria as cm')
             ->join('cargas as c', 'c.id_carga', '=', 'cm.id_carga')
             ->join('parte_diarios as pd', 'pd.id_parte_diario', '=', 'c.id_parte_diario')
@@ -143,12 +210,68 @@ class HistoricalTaskPerformanceRepository
                 'm.id_maquinaria',
                 'm.modelo',
                 DB::raw('tm.nombre as tipo_nombre'),
+                DB::raw('tm.categoria as tipo_categoria'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
+                DB::raw("{$tnPorDia} as rendimiento_tn_dia"),
             ])
             ->groupBy([
                 'm.id_maquinaria',
                 'm.modelo',
                 'tm.nombre',
+                'tm.categoria',
+            ])
+            ->orderByRaw("{$tnPorDia} DESC, COUNT(DISTINCT pd.id_parte_diario) DESC")
+            ->limit($limit);
+
+        if ($taskType !== null) {
+            $query->whereRaw('COALESCE(lt.tipo_tarea, pd.tipo_tarea) = ?', [$taskType]);
+        }
+
+        if ($species !== null) {
+            $query->where('l.especie', $species);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Maquinarias con historico a nivel parte diario (sin carga asociada).
+     */
+    public function topMaquinariasFromParteDiarios(
+        ?string $taskType = null,
+        ?string $species = null,
+        ?Carbon $since = null,
+        int $limit = 5,
+        array $excluirIds = []
+    ) {
+        $since ??= Carbon::today()->subMonths(24);
+
+        $query = DB::table('maquinaria_parte_diarios as mpd')
+            ->join('parte_diarios as pd', 'pd.id_parte_diario', '=', 'mpd.id_parte_diario')
+            ->join('lotes as l', 'l.id_lote', '=', 'pd.id_lote')
+            ->leftJoin('lote_tareas as lt', 'lt.id_lote_tarea', '=', 'pd.id_lote_tarea')
+            ->join('maquinarias as m', 'm.id_maquinaria', '=', 'mpd.id_maquinaria')
+            ->leftJoin('tipo_maquinarias as tm', 'tm.id_tipo_maquinaria', '=', 'm.id_tipo_maquinaria')
+            ->whereDate('pd.fecha', '>=', $since->toDateString())
+            ->where('pd.es_dia_caido', false)
+            ->where(function ($q) {
+                $q->whereNotNull('pd.tipo_tarea')
+                    ->orWhereNotNull('lt.tipo_tarea');
+            })
+            ->when($excluirIds !== [], fn ($q) => $q->whereNotIn('m.id_maquinaria', $excluirIds))
+            ->select([
+                'm.id_maquinaria',
+                'm.modelo',
+                DB::raw('tm.nombre as tipo_nombre'),
+                DB::raw('tm.categoria as tipo_categoria'),
+                DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
+                DB::raw('NULL as rendimiento_tn_dia'),
+            ])
+            ->groupBy([
+                'm.id_maquinaria',
+                'm.modelo',
+                'tm.nombre',
+                'tm.categoria',
             ])
             ->orderByDesc('days_count')
             ->limit($limit);
@@ -175,6 +298,7 @@ class HistoricalTaskPerformanceRepository
             ->whereDate('ms.fecha', '>=', $since->toDateString())
             ->where('ms.tipo', 'salida')
             ->whereNull('ms.deleted_at')
+            ->whereNull('i.deleted_at')
             ->select([
                 'i.id_insumo',
                 'i.nombre',

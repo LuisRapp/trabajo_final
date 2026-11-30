@@ -289,6 +289,9 @@
                 @can('configurar-clima')
                 <a href="{{ route('configuracion-clima.index') }}" class="sidebar-link {{ $esActiva('configuracion-clima.*') ? 'active' : '' }}"><span class="inline-flex items-center gap-1.5"><flux:icon.cloud class="size-3.5" /> Parámetros climáticos</span></a>
                 @endcan
+                @can('configurar-propuestas')
+                <a href="{{ route('configuracion-propuestas.index') }}" class="sidebar-link {{ $esActiva('configuracion-propuestas.*') ? 'active' : '' }}"><span class="inline-flex items-center gap-1.5"><flux:icon.sparkles class="size-3.5" /> Parámetros de propuestas</span></a>
+                @endcan
                 @can('ver-categorias-madera')
                 <a href="{{ route('categorias-madera.index') }}" class="sidebar-link {{ $esActiva('categorias-madera.*') ? 'active' : '' }}"><span class="inline-flex items-center gap-1.5"><flux:icon.tag class="size-3.5" /> Categorías de madera</span></a>
                 @endcan

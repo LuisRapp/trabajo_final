@@ -18,6 +18,7 @@ class PropuestaAsignacionEmpleado extends Model
         'id_empleado',
         'rol_sugerido',
         'score',
+        'rendimiento_tn_dia',
         'selected',
     ];
 

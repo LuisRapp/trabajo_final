@@ -277,7 +277,7 @@ Ejemplo de log:
    QUEUE_CONNECTION=database
    ```
    Las propuestas de asignación automática se ejecutan como jobs en cola
-   (`GenerateAllocationProposalsForLote`, `ProcessAllocationProposal`, `SendPurchaseOrderEmail`).
+   (`GenerateAllocationProposalsForLote`, `SendPurchaseOrderEmail`).
    Sin un worker activo, esos jobs quedan pendientes para siempre y **el proceso no se ejecuta**:
 
    ```bash

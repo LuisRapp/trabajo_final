@@ -20,6 +20,19 @@ test('puede crear un rol laboral', function () {
     expect(RolLaboral::where('nombre', 'Operario')->exists())->toBeTrue();
 });
 
+test('guarda la capacidad del rol laboral', function () {
+    // El motosierrista es corte manual (sin maquina); el operario de procesadora
+    // es corte mecanico. El parte diario cruza por esa capacidad.
+    Livewire::actingAs(usuarioConPermisos(['crear-roles-laborales', 'editar-roles-laborales', 'eliminar-roles-laborales']))
+        ->test(RolesLaborales::class)
+        ->set('nombre', 'Motosierrista')
+        ->set('comportamiento', 'corte_manual')
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    expect(RolLaboral::where('nombre', 'Motosierrista')->value('comportamiento'))->toBe('corte_manual');
+});
+
 test('puede editar un rol laboral', function () {
     $rol = RolLaboral::factory()->create(['nombre' => 'Viejo']);
 

@@ -259,13 +259,7 @@ class AllocationProposals extends Component
             $this->loadSelectedProposal();
             $this->refreshProposals();
 
-            if ($resultado['requiresReview']) {
-                session()->flash('message', $resultado['reviewMessage']);
-
-                return;
-            }
-
-            session()->flash('message', 'Propuesta confirmada y aplicada al lote.');
+            session()->flash('message', $resultado['message'] ?? 'Propuesta confirmada y aplicada al lote.');
 
             if ($this->loteId) {
                 return $this->redirect(route('lotes.ficha', ['loteId' => $this->loteId]));
@@ -293,6 +287,9 @@ class AllocationProposals extends Component
 
     public function render()
     {
-        return view('livewire.allocation-proposals');
+        return view('livewire.allocation-proposals', [
+            // Medición del proceso: cuántas propuestas se confirmaron tal cual.
+            'aceptacion' => PropuestaAsignacionService::resumenAceptacion(),
+        ]);
     }
 }

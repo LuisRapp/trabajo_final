@@ -14,6 +14,8 @@ class TiposMaquinaria extends Component
 
     public $nombre;
 
+    public $categoria;
+
     public $busqueda = '';
 
     public $tab_activo = 'listado';
@@ -69,6 +71,7 @@ class TiposMaquinaria extends Component
 
         $this->servicio->crearOActualizar($this->tipo_id, [
             'nombre' => $this->nombre,
+            'categoria' => $this->categoria ?: null,
         ]);
 
         session()->flash('message', $this->tipo_id ? 'Tipo actualizado correctamente.' : 'Tipo creado correctamente.');
@@ -84,6 +87,7 @@ class TiposMaquinaria extends Component
         $tipo = $this->servicio->obtener($id);
         $this->tipo_id = $tipo->id_tipo_maquinaria;
         $this->nombre = $tipo->nombre;
+        $this->categoria = $tipo->categoria;
     }
 
     public function eliminar($id)
@@ -95,6 +99,6 @@ class TiposMaquinaria extends Component
 
     public function resetCampos()
     {
-        $this->reset(['tipo_id', 'nombre']);
+        $this->reset(['tipo_id', 'nombre', 'categoria']);
     }
 }

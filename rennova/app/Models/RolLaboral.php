@@ -15,5 +15,5 @@ class RolLaboral extends Model implements Auditable
 
     protected $primaryKey = 'id_rol_laboral';
 
-    protected $fillable = ['nombre', 'costo_diario'];
+    protected $fillable = ['nombre', 'comportamiento', 'costo_diario'];
 }

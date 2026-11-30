@@ -94,6 +94,14 @@
                     </div>
                     @endif
 
+                    @if (($aceptacion['con_metrica'] ?? 0) > 0)
+                        <p class="mb-3 text-xs text-tinta-suave">
+                            Aceptación (últimos 90 días):
+                            <strong class="text-tinta">{{ $aceptacion['sin_cambios'] }} de {{ $aceptacion['con_metrica'] }}</strong>
+                            propuestas aplicadas se confirmaron sin cambios ({{ $aceptacion['porcentaje'] }}%).
+                        </p>
+                    @endif
+
                     <x-ui.table-container>
                         <table class="data-table">
                             <thead>
@@ -232,8 +240,41 @@
                                 <div class="text-tinta-suave text-xs mt-2">
                                     Fallback: {{ $selectedProposal->meta['fallback_used'] ?? 'N/A' }}
                                 </div>
+
+                                @php $cuadrilla = $selectedProposal->meta['cuadrilla'] ?? null; @endphp
+                                @if (is_array($cuadrilla))
+                                    <div class="mt-2 border-t border-arena pt-2 text-xs text-tinta-suave">
+                                        <div>
+                                            Cuadrillas: <strong class="text-tinta">{{ $cuadrilla['cuadrillas'] }}</strong>
+                                            · días por ha: <strong class="text-tinta">{{ $cuadrilla['dias_por_ha'] }}</strong>
+                                            <span>({{ ($cuadrilla['dias_por_ha_origen'] ?? '') === 'historico' ? 'histórico' : 'plantilla' }})</span>
+                                        </div>
+                                        @if (! empty($cuadrilla['requerimientos']))
+                                            <div>
+                                                Composición:
+                                                @foreach ($cuadrilla['requerimientos'] as $req)
+                                                    {{ $req['maquinas'] > 0 ? $req['maquinas'].'×' : '' }}{{ $req['personas'] }} {{ \App\Enums\CapacidadCuadrilla::etiqueta($req['capacidad']) }}@if (! $loop->last) · @endif
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                        @if (! empty($cuadrilla['faltantes']))
+                                            <div class="mt-1 font-semibold text-tierra">
+                                                Falta para cumplir el objetivo: {{ implode(', ', $cuadrilla['faltantes']) }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
                             </x-ui.card>
                         </div>
+
+                        @if (! empty($selectedProposal->meta['review_required']))
+                            <x-ui.alert variant="warning" class="mb-4" dismissible="false">
+                                <strong>Estimación por defecto.</strong>
+                                No hay histórico suficiente para estimar este lote y tarea
+                                (fallback: {{ $selectedProposal->meta['fallback_used'] ?? 'N/A' }}).
+                                Revisá cantidades y recursos antes de confirmar.
+                            </x-ui.alert>
+                        @endif
 
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <x-ui.card class="overflow-hidden border-arena">
@@ -261,7 +302,7 @@
                                                     <label class="text-sm text-tinta" for="ape-{{ $row->id_allocation_proposal_employee }}">
                                                         {{ $row->empleado->apellido ?? '' }}, {{ $row->empleado->nombre ?? '' }}
                                                         <small class="text-tinta-suave">- {{ $row->rol_sugerido ?? ($row->empleado->rolLaboral->nombre ?? 'Sin rol') }}</small>
-                                                        <x-ui.historial-score :valor="$row->score" />
+                                                        <x-ui.historial-score :valor="$row->score" :rendimiento="$row->rendimiento_tn_dia" />
                                                     </label>
                                                 </div>
                                             @endforeach
@@ -295,7 +336,7 @@
                                                     <label class="text-sm text-tinta" for="apm-{{ $row->id_allocation_proposal_maquinaria }}">
                                                         {{ $row->maquinaria->modelo ?? '' }}
                                                         <small class="text-tinta-suave">- {{ $row->tipo_sugerido ?? ($row->maquinaria->tipoMaquinaria->nombre ?? 'N/A') }}</small>
-                                                        <x-ui.historial-score :valor="$row->score" />
+                                                        <x-ui.historial-score :valor="$row->score" :rendimiento="$row->rendimiento_tn_dia" />
                                                     </label>
                                                 </div>
                                             @endforeach

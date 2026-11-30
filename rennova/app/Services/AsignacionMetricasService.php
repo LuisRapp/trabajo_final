@@ -133,7 +133,8 @@ class AsignacionMetricasService
 
         return [
             'suggested_team_size' => $this->suggestFromRuns($runs, 'persons_per_day'),
-            'suggested_machinery_count' => $this->suggestFromRuns($runs, 'machines_per_day'),
+            // Sin historico de maquinaria la sugerencia es 0: se puede trabajar a mano.
+            'suggested_machinery_count' => $this->suggestFromRuns($runs, 'machines_per_day', 0),
             'kpi' => [
                 'person_days_per_ha' => ['median' => $medPdph, 'p25' => $p25Pdph, 'p75' => $p75Pdph, 'n' => $pdph->count()],
                 'machine_days_per_ha' => ['median' => $medMdph, 'p25' => $p25Mdph, 'p75' => $p75Mdph, 'n' => $mdph->count()],
@@ -143,9 +144,12 @@ class AsignacionMetricasService
     }
 
     /**
-     * Sugiere valor desde runs usando mediana
+     * Sugiere valor desde runs usando mediana.
+     *
+     * $minimo permite que una sugerencia sea 0: maquinarias puede no hacer falta
+     * aunque haya historico, mientras que el equipo siempre necesita una persona.
      */
-    private function suggestFromRuns(Collection $runs, string $field): ?int
+    private function suggestFromRuns(Collection $runs, string $field, int $minimo = 1): ?int
     {
         $values = $runs->pluck($field)
             ->filter(fn ($v) => is_numeric($v))
@@ -155,7 +159,7 @@ class AsignacionMetricasService
         $values = $this->filterOutliersIqr($values);
         $median = $this->quantile($values, 0.5);
 
-        return $median === null ? null : max(1, (int) round($median));
+        return $median === null ? null : max($minimo, (int) round($median));
     }
 
     /**

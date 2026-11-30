@@ -4,8 +4,7 @@ namespace App\Providers;
 
 use App\Events\CargaRegistrada;
 use App\Listeners\ActualizarOdometroMaquina;
-use App\Models\Lote;
-use App\Observers\LoteObserver;
+
 use App\Services\EjecucionAutomatizacionService;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -34,9 +33,6 @@ class AppServiceProvider extends ServiceProvider
         // Configurar Carbon en español (días y meses en la UI)
         Carbon::setLocale('es');
         Carbon::setFallbackLocale('es');
-
-        // Registrar observadores
-        Lote::observe(LoteObserver::class);
 
         // Registrar listener para actualización de odómetro
         Event::listen(

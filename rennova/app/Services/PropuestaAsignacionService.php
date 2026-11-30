@@ -9,6 +9,7 @@ use App\Models\PropuestaAsignacion;
 use App\Models\PropuestaAsignacionEmpleado;
 use App\Models\PropuestaAsignacionInsumo;
 use App\Models\PropuestaAsignacionMaquinaria;
+use App\Models\Usuario;
 use App\Notifications\OrdenCompraPropuestaNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -188,28 +189,32 @@ class PropuestaAsignacionService
     }
 
     /**
-     * Confirm and apply a proposal atomically.
+     * Confirma y aplica una propuesta de forma atómica.
      *
-     * Low-confidence proposals are marked for review instead of applied.
-     * Competing proposals are closed. Employees and machinery are synced to the lot.
-     * Sends purchase order notification if applicable.
+     * Devuelve:
+     *  - error: por qué no se aplicó (la transacción se revirtió).
+     *  - message: aviso informativo cuando sí se aplicó (o ya estaba aplicada).
      *
-     * @return array{requiresReview: bool, reviewMessage: ?string, error: ?string}
+     * La orden de compra se dispara fuera de la transacción y de este try/catch:
+     * un fallo de email no puede convertir una aplicación exitosa en un error.
+     *
+     * @return array{error: ?string, message: ?string}
      */
     public static function confirmar(int $proposalId): array
     {
-        $requiresReview = false;
-        $reviewMessage = null;
+        $message = null;
 
         try {
-            DB::transaction(function () use ($proposalId, &$requiresReview, &$reviewMessage) {
+            DB::transaction(function () use ($proposalId, &$message) {
                 /** @var PropuestaAsignacion $proposal */
                 $proposal = PropuestaAsignacion::query()
-                    ->with(['lote', 'proposedEmployees', 'proposedMaquinarias'])
+                    ->with(['lote', 'proposedEmployees', 'proposedMaquinarias', 'proposedInsumos'])
                     ->lockForUpdate()
                     ->findOrFail((int) $proposalId);
 
                 if ($proposal->status === 'applied') {
+                    $message = 'La propuesta ya fue aplicada. Si la asignación del lote cambió, generá sugerencias nuevas.';
+
                     return;
                 }
 
@@ -236,9 +241,7 @@ class PropuestaAsignacionService
                     $meta['review_required'] = true;
                     $meta['reviewed_at'] = now()->toISOString();
                     $proposal->meta = $meta;
-                    if (! $proposal->confirmed_at) {
-                        $proposal->confirmed_at = now();
-                    }
+                    $message = 'Propuesta aplicada con estimación por defecto: no hay histórico suficiente. Revisá las cantidades con el capataz.';
                 }
 
                 $empleadosIds = $proposal->proposedEmployees
@@ -270,6 +273,23 @@ class PropuestaAsignacionService
                     throw new \RuntimeException('Algunas maquinarias ya estan asignadas a otros lotes en proceso.');
                 }
 
+                $insumosIds = $proposal->proposedInsumos
+                    ->where('selected', true)
+                    ->pluck('id_insumo')
+                    ->map(fn ($v) => (int) $v)
+                    ->values()
+                    ->toArray();
+
+                // Medicion de aceptacion: se compara lo aplicado con lo que el
+                // sistema habia propuesto al generar la propuesta.
+                $meta['aplicacion'] = self::resumirAplicacion(
+                    $meta['seleccion_inicial'] ?? null,
+                    $empleadosIds,
+                    $maquinariasIds,
+                    $insumosIds
+                );
+                $proposal->meta = $meta;
+
                 self::cerrarPropuestasCompetidoras($proposal);
 
                 $lote->empleados()->sync($empleadosIds);
@@ -288,17 +308,6 @@ class PropuestaAsignacionService
                     $lote->update(['estado' => 'en_proceso']);
                 }
             });
-
-            if (! $requiresReview) {
-                $service = app(PropuestaAsignacionService::class);
-                $service->enviarOrdenCompraSiCorresponde((int) $proposalId);
-            }
-
-            return [
-                'requiresReview' => $requiresReview,
-                'reviewMessage' => $reviewMessage,
-                'error' => null,
-            ];
         } catch (\Throwable $e) {
             \Log::error('Error al confirmar la propuesta: '.$e->getMessage(), [
                 'proposalId' => $proposalId,
@@ -307,11 +316,21 @@ class PropuestaAsignacionService
             ]);
 
             return [
-                'requiresReview' => false,
-                'reviewMessage' => null,
                 'error' => 'No se pudo aplicar la propuesta. Intente nuevamente o contacte al administrador.',
+                'message' => null,
             ];
         }
+
+        try {
+            app(PropuestaAsignacionService::class)->enviarOrdenCompraSiCorresponde($proposalId);
+        } catch (\Throwable $e) {
+            \Log::error('No se pudo enviar la orden de compra de la propuesta '.$proposalId.': '.$e->getMessage());
+        }
+
+        return [
+            'error' => null,
+            'message' => $message,
+        ];
     }
 
     /**
@@ -464,7 +483,82 @@ class PropuestaAsignacionService
     }
 
     /**
+     * Compara lo aplicado contra lo propuesto y resume los cambios.
+     *
+     * @param  array<string, mixed>|null  $inicial
+     * @param  array<int>  $empleados
+     * @param  array<int>  $maquinarias
+     * @param  array<int>  $insumos
+     * @return array<string, mixed>
+     */
+    public static function resumirAplicacion(?array $inicial, array $empleados, array $maquinarias, array $insumos): array
+    {
+        $final = [
+            'empleados' => array_values(array_map('intval', $empleados)),
+            'maquinarias' => array_values(array_map('intval', $maquinarias)),
+            'insumos' => array_values(array_map('intval', $insumos)),
+        ];
+
+        if ($inicial === null) {
+            // Propuesta generada antes de existir la medicion.
+            return ['empleados' => $final['empleados'], 'maquinarias' => $final['maquinarias'], 'insumos' => $final['insumos'], 'modificada' => null];
+        }
+
+        $cambios = [];
+        $modificada = false;
+
+        foreach ($final as $recurso => $ids) {
+            $previos = array_map('intval', (array) ($inicial[$recurso] ?? []));
+            $agregados = array_values(array_diff($ids, $previos));
+            $quitados = array_values(array_diff($previos, $ids));
+
+            $cambios[$recurso] = ['agregados' => count($agregados), 'quitados' => count($quitados)];
+            $modificada = $modificada || $agregados !== [] || $quitados !== [];
+        }
+
+        return [
+            'empleados' => $final['empleados'],
+            'maquinarias' => $final['maquinarias'],
+            'insumos' => $final['insumos'],
+            'modificada' => $modificada,
+            'cambios' => $cambios,
+        ];
+    }
+
+    /**
+     * Resumen de aceptación de las propuestas aplicadas.
+     *
+     * Mide el proceso, no a la persona: cuántas propuestas se confirmaron tal
+     * cual las propuso el sistema.
+     *
+     * @return array{total: int, con_metrica: int, sin_cambios: int, con_cambios: int, porcentaje: ?float}
+     */
+    public static function resumenAceptacion(int $dias = 90): array
+    {
+        $aplicadas = PropuestaAsignacion::query()
+            ->whereNotNull('applied_at')
+            ->where('applied_at', '>=', now()->subDays($dias))
+            ->get(['id_allocation_proposal', 'meta']);
+
+        $conMetrica = $aplicadas->filter(fn ($p) => data_get($p->meta, 'aplicacion.modificada') !== null);
+        $sinCambios = $conMetrica->filter(fn ($p) => data_get($p->meta, 'aplicacion.modificada') === false)->count();
+        $total = $conMetrica->count();
+
+        return [
+            'total' => $aplicadas->count(),
+            'con_metrica' => $total,
+            'sin_cambios' => $sinCambios,
+            'con_cambios' => $total - $sinCambios,
+            'porcentaje' => $total > 0 ? round($sinCambios * 100 / $total, 1) : null,
+        ];
+    }
+
+    /**
      * Cierra las propuestas competidoras del mismo lote/tarea al aplicar una.
+     *
+     * Las propuestas ya aplicadas son terminales: no se cierran aca. Si se
+     * cerraran, applied_at quedaria huerfano y no habria forma de saber que
+     * propuesta genero las asignaciones vigentes del lote.
      */
     public static function cerrarPropuestasCompetidoras(PropuestaAsignacion $proposal): void
     {
@@ -481,7 +575,7 @@ class PropuestaAsignacionService
 
         $query->where(function ($q) {
             $q->whereNull('status')
-                ->orWhereIn('status', ['draft', 'confirmed', 'applied']);
+                ->orWhereIn('status', ['draft', 'confirmed']);
         })->update(['status' => 'closed']);
     }
 
@@ -563,16 +657,31 @@ class PropuestaAsignacionService
      * Resuelve los destinatarios de email para la notificación de orden de compra.
      *
      * Orden de prioridad:
-     * 1. purchase_order_emails configurados
-     * 2. Empleados capataces seleccionados con email
-     * 3. Primer empleado seleccionado con email (fallback)
-     * 4. admin_email (último recurso)
+     * 1. Usuarios configurados en Parámetros de propuestas
+     * 2. purchase_order_emails configurados en el servidor
+     * 3. Empleados capataces seleccionados con email
+     * 4. Primer empleado seleccionado con email (fallback)
+     * 5. admin_email (último recurso)
      *
      * @return array<string>
      */
-    private static function resolverDestinatariosOrdenCompra(PropuestaAsignacion $proposal): array
+    public static function resolverDestinatariosOrdenCompra(PropuestaAsignacion $proposal): array
     {
         $emails = [];
+
+        $idsConfigurados = app(PropuestasConfiguracionService::class)->destinatariosOrdenCompra();
+        if ($idsConfigurados !== []) {
+            $emailsUsuarios = Usuario::query()
+                ->whereIn('id', $idsConfigurados)
+                ->pluck('email')
+                ->map(fn ($email) => trim((string) $email))
+                ->filter()
+                ->all();
+
+            if ($emailsUsuarios !== []) {
+                return array_values(array_unique($emailsUsuarios));
+            }
+        }
 
         foreach ((array) config('mail.purchase_order_emails', []) as $e) {
             $e = trim((string) $e);

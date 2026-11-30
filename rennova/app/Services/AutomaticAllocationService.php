@@ -20,7 +20,8 @@ class AutomaticAllocationService
         private readonly HistoricalTaskPerformanceRepository $repo,
         private readonly AsignacionMetricasService $metricasService,
         private readonly AsignacionCandidatosService $candidatosService,
-        private readonly AsignacionInsumosService $insumosService
+        private readonly AsignacionInsumosService $insumosService,
+        private readonly AsignacionCuadrillaService $cuadrillaService
     ) {}
 
     /**
@@ -56,10 +57,10 @@ class AutomaticAllocationService
         [$selected, $runs] = $this->findBestFallback($fallbacks, $since, $minSamples, $gapDaysForRunSplit);
 
         $metrics = $this->metricasService->computeMetrics($runs);
+        $useDefault = $this->sinHistorico($metrics);
 
         $superficie = (float) ($lote->superficie ?? 0);
-        [$estimatedPersonDays, $estimatedMachineDays, $estimatedDurationDays, $useDefault] =
-            $this->calculateEstimates($superficie, $metrics);
+        $plan = $this->planificar($taskType, $superficie, $metrics);
 
         $proposal = PropuestaAsignacion::create([
             'id_lote' => $lote->id_lote,
@@ -67,20 +68,23 @@ class AutomaticAllocationService
             'tipo_tarea' => $taskType->value,
             'especie' => $lote->especie,
             'superficie_ha' => $lote->superficie,
-            'estimated_person_days' => $estimatedPersonDays,
-            'estimated_machine_days' => $estimatedMachineDays,
-            'estimated_duration_days' => $estimatedDurationDays,
-            'suggested_team_size' => $metrics['suggested_team_size'],
-            'suggested_machinery_count' => $metrics['suggested_machinery_count'],
-            'meta' => $this->buildMeta($since, $minSamples, $gapDaysForRunSplit, $selected, $runs, $superficie, $metrics, $useDefault),
+            'estimated_person_days' => round($plan['personas_dia'] * $plan['duracion_dias'], 2),
+            'estimated_machine_days' => round($plan['maquinas_dia'] * $plan['duracion_dias'], 2),
+            'estimated_duration_days' => $plan['duracion_dias'],
+            'suggested_team_size' => $plan['personas_dia'],
+            'suggested_machinery_count' => $plan['maquinas_dia'],
+            'meta' => $this->buildMeta($since, $minSamples, $gapDaysForRunSplit, $selected, $runs, $superficie, $metrics, $useDefault, 'lote', $plan),
         ]);
 
         $this->candidatosService->populateProposalCandidates(
             proposal: $proposal,
             taskType: $taskType,
             species: $lote->especie,
-            since: $since
+            since: $since,
+            plan: $plan
         );
+
+        $this->registrarSeleccionInicial($proposal);
 
         return $proposal;
     }
@@ -127,10 +131,13 @@ class AutomaticAllocationService
         [$selected, $runs] = $this->findBestFallback($fallbacks, $since, $minSamples, $gapDaysForRunSplit);
 
         $metrics = $this->metricasService->computeMetrics($runs);
+        $useDefault = $this->sinHistorico($metrics);
 
         $superficie = (float) ($tarea->superficie_afectada_ha ?? $lote->superficie ?? 0);
-        [$estimatedPersonDays, $estimatedMachineDays, $estimatedDurationDays, $useDefault] =
-            $this->calculateEstimates($superficie, $metrics);
+        // Sin superficie propia se usa la del lote, que es la regla: se cargo
+        // cuando se creo el lote. Queda registrado el origen en meta.
+        $areaSource = $tarea->superficie_afectada_ha === null ? 'lote_total' : 'tarea';
+        $plan = $this->planificar($taskType, $superficie, $metrics);
 
         $proposal = PropuestaAsignacion::create([
             'id_lote' => $lote->id_lote,
@@ -138,20 +145,23 @@ class AutomaticAllocationService
             'tipo_tarea' => $taskType->value,
             'especie' => $lote->especie,
             'superficie_ha' => $superficie,
-            'estimated_person_days' => $estimatedPersonDays,
-            'estimated_machine_days' => $estimatedMachineDays,
-            'estimated_duration_days' => $estimatedDurationDays,
-            'suggested_team_size' => $metrics['suggested_team_size'],
-            'suggested_machinery_count' => $metrics['suggested_machinery_count'],
-            'meta' => $this->buildMeta($since, $minSamples, $gapDaysForRunSplit, $selected, $runs, $superficie, $metrics, $useDefault),
+            'estimated_person_days' => round($plan['personas_dia'] * $plan['duracion_dias'], 2),
+            'estimated_machine_days' => round($plan['maquinas_dia'] * $plan['duracion_dias'], 2),
+            'estimated_duration_days' => $plan['duracion_dias'],
+            'suggested_team_size' => $plan['personas_dia'],
+            'suggested_machinery_count' => $plan['maquinas_dia'],
+            'meta' => $this->buildMeta($since, $minSamples, $gapDaysForRunSplit, $selected, $runs, $superficie, $metrics, $useDefault, $areaSource, $plan),
         ]);
 
         $this->candidatosService->populateProposalCandidates(
             proposal: $proposal,
             taskType: $taskType,
             species: $lote->especie,
-            since: $since
+            since: $since,
+            plan: $plan
         );
+
+        $this->registrarSeleccionInicial($proposal);
 
         return $proposal;
     }
@@ -202,35 +212,53 @@ class AutomaticAllocationService
     }
 
     /**
-     * Calcula estimaciones de días y duración
+     * Guarda qué propuso el sistema, para poder medir después si el usuario lo
+     * aceptó tal cual o lo corrigió.
      */
-    private function calculateEstimates(float $superficie, array $metrics): array
+    private function registrarSeleccionInicial(PropuestaAsignacion $proposal): void
     {
-        $pdphMedian = $metrics['kpi']['person_days_per_ha']['median'] ?? null;
-        $mdphMedian = $metrics['kpi']['machine_days_per_ha']['median'] ?? null;
-        $dphMedian = $metrics['kpi']['days_per_ha']['median'] ?? null;
+        $proposal->load(['proposedEmployees', 'proposedMaquinarias', 'proposedInsumos']);
 
-        $useDefault = ($metrics['kpi']['person_days_per_ha']['n'] ?? 0) === 0
+        $meta = $proposal->meta ?? [];
+        $meta['seleccion_inicial'] = [
+            'empleados' => $proposal->proposedEmployees->where('selected', true)->pluck('id_empleado')->map(fn ($v) => (int) $v)->values()->all(),
+            'maquinarias' => $proposal->proposedMaquinarias->where('selected', true)->pluck('id_maquinaria')->map(fn ($v) => (int) $v)->values()->all(),
+            'insumos' => $proposal->proposedInsumos->where('selected', true)->pluck('id_insumo')->map(fn ($v) => (int) $v)->values()->all(),
+        ];
+        $proposal->meta = $meta;
+        $proposal->save();
+    }
+
+    /**
+     * Sin historico: no hay corridas para calcular el rendimiento.
+     */
+    private function sinHistorico(array $metrics): bool
+    {
+        return ($metrics['kpi']['person_days_per_ha']['n'] ?? 0) === 0
             || ($metrics['kpi']['machine_days_per_ha']['n'] ?? 0) === 0
             || ($metrics['kpi']['days_per_ha']['n'] ?? 0) === 0;
+    }
 
-        if ($useDefault) {
-            $pdphMedian = 5;
-            $mdphMedian = 5;
-            $dphMedian = 5;
-        }
+    /**
+     * Arma la cuadrilla: cuantas y con que se cubre cada capacidad.
+     *
+     * El rendimiento sale del historico cuando existe; si no, de la plantilla.
+     */
+    private function planificar(TaskType $taskType, float $superficie, array $metrics): array
+    {
+        $diasPorHa = $metrics['kpi']['days_per_ha']['median'] ?? null;
 
-        $estimatedPersonDays = ($superficie > 0 && is_numeric($pdphMedian)) ? round(((float) $pdphMedian) * $superficie, 2) : null;
-        $estimatedMachineDays = ($superficie > 0 && is_numeric($mdphMedian)) ? round(((float) $mdphMedian) * $superficie, 2) : null;
-        $estimatedDurationDays = ($superficie > 0 && is_numeric($dphMedian)) ? round(((float) $dphMedian) * $superficie, 2) : null;
-
-        return [$estimatedPersonDays, $estimatedMachineDays, $estimatedDurationDays, $useDefault];
+        return $this->cuadrillaService->planificar(
+            $taskType,
+            $superficie,
+            is_numeric($diasPorHa) ? (float) $diasPorHa : null
+        );
     }
 
     /**
      * Construye el array de metadatos para la propuesta
      */
-    private function buildMeta(Carbon $since, int $minSamples, int $gapDaysForRunSplit, array $selected, $runs, float $superficie, array $metrics, bool $useDefault): array
+    private function buildMeta(Carbon $since, int $minSamples, int $gapDaysForRunSplit, array $selected, $runs, float $superficie, array $metrics, bool $useDefault, string $areaSource = 'lote', ?array $plan = null): array
     {
         return [
             'since' => $since->toDateString(),
@@ -241,13 +269,14 @@ class AutomaticAllocationService
                 'runs' => $runs->count(),
             ],
             'scaled_by_superficie_ha' => $superficie,
+            'area_source' => $areaSource,
             'kpi' => $metrics['kpi'],
+            'cuadrilla' => $plan,
             'confidence' => $useDefault ? 'low' : 'normal',
             'review_required' => $useDefault,
-            'default_rates' => $useDefault ? [
-                'person_days_per_ha' => 5,
-                'machine_days_per_ha' => 5,
-                'days_per_ha' => 5,
+            'default_rates' => $useDefault && $plan !== null ? [
+                'dias_por_ha' => $plan['dias_por_ha'],
+                'origen' => $plan['dias_por_ha_origen'],
                 'reason' => 'sin_historico',
             ] : null,
         ];

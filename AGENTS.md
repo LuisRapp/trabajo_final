@@ -18,8 +18,50 @@
 - Un recurso (empleado o maquinaria) no puede estar asignado a dos lotes
   activos/en_proceso a la vez.
 
-## Inventario
+## Propuestas de asignación (RF-19 / PA-03)
 
+- Se generan al guardar la planificación de tareas del lote. Es el único
+  disparador automático; el botón de la pantalla es una acción manual.
+- El parte diario consume el personal y la maquinaria **asignados**: la
+  propuesta es el paso previo obligatorio, no un extra.
+- La propuesta nunca asigna sola: queda en borrador y la confirma una persona.
+- Una propuesta aplicada es terminal: no se cierra ni se reemplaza por otra.
+- La propuesta arma **cuadrillas** desde la plantilla del tipo de tarea
+  (editable en `configurar-propuestas`; valores de fábrica en
+  `config/propuestas.php`): cada cuadrilla lleva una unidad de cada capacidad y
+  su propio rendimiento (días por hectárea). Con más cuadrillas se repite la
+  composición.
+- La cantidad de cuadrillas sale de los **días objetivo** configurados en
+  `configurar-propuestas`: las necesarias para cumplirlo, con tope en lo
+  disponible. Si no alcanza, usa todo y lo informa (`meta.cuadrilla.faltantes`).
+- El corte usa **corte mecánico** (procesadora + operario de corte) y cae a
+  **corte manual** (motosierrista) cuando no hay procesadora disponible.
+- **Superficie**: se carga al crear el lote. En la tarea es opcional; si no se
+  rectifica, la tarea usa la superficie del lote y eso no es un error.
+- **Destinatarios de la orden de compra**: usuarios elegidos en Parámetros de
+  propuestas. Sin ninguno, cae al capataz seleccionado y después al admin del
+  servidor.
+- El ranking de candidatos se ordena por **toneladas por día** del histórico
+  (`peso_neto`), con los días de historial como desempate.
+- **Una máquina por capacidad y por cuadrilla**: la grúa carga al camión y el
+  skidder saca los árboles del monte. Nunca se propone una segunda unidad de una
+  capacidad mientras falte cubrir otra; con una sola máquina manda la grúa.
+- **Capacidad compartida**: tipo de maquinaria y rol laboral declaran la misma
+  capacidad (`extraccion`, `carga`, `corte_mecanico`, `corte_manual`,
+  `transporte`, `apoyo`). Se identifica por capacidad, nunca por nombre.
+- **Corte mecánico no es corte manual**: la procesadora es `corte_mecanico` y la
+  maneja un operario de corte; el motosierrista es `corte_manual` y no lleva
+  máquina. Una máquina no puede declararse `corte_manual` ni `apoyo`.
+- **Un operario por máquina**, con el rol de la misma capacidad. El parte diario
+  cruza personal y maquinaria por esa correspondencia.
+- Los insumos sugeridos son candidatos sin tildar: el usuario elige y solo lo
+  tildado entra en la orden de compra.
+- **Se mide la aceptación**: al generar se guarda `meta.seleccion_inicial` (qué
+  propuso el sistema) y al confirmar `meta.aplicacion` (qué se aplicó y si hubo
+  cambios). El listado de propuestas muestra el porcentaje confirmado sin
+  cambios de los últimos 90 días.
+
+## Inventario
 - Nunca stock negativo: toda salida valida disponibilidad antes de confirmar.
 - Costo FIFO: `calcular_costo_fifo()` en PostgreSQL, cálculo manual en SQLite.
 - Todo movimiento registra fecha/hora, origen, destino y usuario responsable.
