@@ -26,6 +26,11 @@ class PropuestasConfiguracionService
     private static array $cache = [];
 
     /**
+     * @var array<string, mixed>|null
+     */
+    private static ?array $plantillasCache = null;
+
+    /**
      * Clave de configuracion con los usuarios que reciben la orden de compra.
      * Se guarda aparte de VALORES porque no es un numero de la pantalla.
      */
@@ -61,6 +66,49 @@ class PropuestasConfiguracionService
             'Propuestas de asignación: usuarios que reciben la orden de compra',
             'json'
         );
+    }
+
+    /**
+     * Clave de configuracion con las plantillas de cuadrilla editadas.
+     */
+    public const CLAVE_PLANTILLAS = 'propuestas_plantillas';
+
+    /**
+     * Plantillas de cuadrilla por tipo de tarea.
+     *
+     * Si nadie las edito, devuelve las de fábrica de config/propuestas.php.
+     *
+     * @return array<string, array{dias_por_ha: float, lineas: array<int, array<string, mixed>>}>
+     */
+    public function plantillas(): array
+    {
+        if (self::$plantillasCache !== null) {
+            return self::$plantillasCache;
+        }
+
+        $valor = ConfiguracionService::obtener(self::CLAVE_PLANTILLAS);
+        $guardadas = is_string($valor) ? json_decode($valor, true) : $valor;
+
+        if (! is_array($guardadas) || $guardadas === []) {
+            return self::$plantillasCache = (array) config('propuestas.plantillas', []);
+        }
+
+        return self::$plantillasCache = $guardadas;
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $plantillas
+     */
+    public function guardarPlantillas(array $plantillas): void
+    {
+        ConfiguracionService::establecer(
+            self::CLAVE_PLANTILLAS,
+            json_encode($plantillas),
+            'Propuestas de asignación: plantillas de cuadrilla por tipo de tarea',
+            'json'
+        );
+
+        self::limpiarCache();
     }
 
     public function valor(string $clave, $default = null)
@@ -113,10 +161,12 @@ class PropuestasConfiguracionService
     public function restaurar(): void
     {
         $this->guardar(config('propuestas'));
+        $this->guardarPlantillas((array) config('propuestas.plantillas', []));
     }
 
     public static function limpiarCache(): void
     {
         self::$cache = [];
+        self::$plantillasCache = null;
     }
 }

@@ -52,7 +52,8 @@ class AsignacionCuadrillaService
      */
     public function planificar(TaskType $tipoTarea, float $superficie, ?float $diasPorHa = null): array
     {
-        $plantilla = (array) config('propuestas.plantillas.'.$tipoTarea->value, self::PLANTILLA_MINIMA);
+        $plantillas = app(PropuestasConfiguracionService::class)->plantillas();
+        $plantilla = (array) ($plantillas[$tipoTarea->value] ?? self::PLANTILLA_MINIMA);
         $objetivo = max(1, (int) config('propuestas.objetivo_dias', 30));
 
         $diasPorHaOrigen = ($diasPorHa !== null && $diasPorHa > 0) ? 'historico' : 'plantilla';

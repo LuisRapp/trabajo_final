@@ -27,7 +27,8 @@
 - La propuesta nunca asigna sola: queda en borrador y la confirma una persona.
 - Una propuesta aplicada es terminal: no se cierra ni se reemplaza por otra.
 - La propuesta arma **cuadrillas** desde la plantilla del tipo de tarea
-  (`config/propuestas.php`): cada cuadrilla lleva una unidad de cada capacidad y
+  (editable en `configurar-propuestas`; valores de fábrica en
+  `config/propuestas.php`): cada cuadrilla lleva una unidad de cada capacidad y
   su propio rendimiento (días por hectárea). Con más cuadrillas se repite la
   composición.
 - La cantidad de cuadrillas sale de los **días objetivo** configurados en

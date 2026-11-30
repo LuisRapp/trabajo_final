@@ -1,7 +1,7 @@
 <div class="page-shell">
     <x-ui.page-header
         title="Parámetros de propuestas"
-        description="Cómo se arma la cuadrilla y quién recibe la orden de compra cuando se genera una propuesta."
+        description="Cómo se arma la cuadrilla, en cuántos días se quiere terminar y quién recibe la orden de compra."
         icon="sparkles"
     />
 
@@ -15,13 +15,6 @@
 
     <form autocomplete="off" wire:submit.prevent="guardar" class="space-y-4">
         <x-ui.card class="p-5">
-            <div class="mb-4">
-                <h2 class="type-card-title">Planificación</h2>
-                <p class="mt-0.5 text-xs text-tinta-suave">
-                    El sistema arma cuadrillas completas (una de cada tipo) y suma más si el lote no
-                    entra en el objetivo. Si no alcanza con lo disponible, usa todo y lo informa.
-                </p>
-            </div>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="objetivo_dias" class="mb-1.5 block text-sm font-semibold text-tinta">Días objetivo</label>
@@ -30,12 +23,100 @@
                     <p class="mt-1 text-xs text-tinta-suave">En cuántos días querés terminar una tarea. Define cuántas cuadrillas se proponen.</p>
                     @error('objetivo_dias') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                 </div>
-                <div class="text-xs text-tinta-suave sm:pt-7">
-                    El rendimiento de cada plantilla (días por hectárea) y su composición se ajustan en
-                    la configuración del sistema; la pantalla para editarlas llega en la próxima etapa.
+                <div class="self-end text-xs text-tinta-suave">
+                    El sistema arma cuadrillas completas (una de cada capacidad) y suma más si el lote no entra
+                    en el objetivo. Si no alcanza con lo disponible, usa todo y lo informa.
                 </div>
             </div>
         </x-ui.card>
+
+        @foreach ($this->tiposTarea as $tipo => $label)
+            @php $plantilla = $plantillas[$tipo] ?? ['dias_por_ha' => 5, 'lineas' => []]; @endphp
+            <x-ui.card class="p-5" wire:key="plantilla-{{ $tipo }}">
+                <div class="mb-4 flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h2 class="type-card-title">{{ $label }}</h2>
+                        <p class="mt-0.5 text-xs text-tinta-suave">
+                            Una cuadrilla lleva una unidad de cada capacidad. Con más cuadrillas se repite la composición.
+                        </p>
+                    </div>
+                    <div class="w-44">
+                        <label for="dias-{{ $tipo }}" class="mb-1.5 block text-sm font-semibold text-tinta">Días por ha</label>
+                        <input autocomplete="off" type="number" id="dias-{{ $tipo }}" step="0.1" min="0.01"
+                            wire:model="plantillas.{{ $tipo }}.dias_por_ha"
+                            class="form-input @error('plantillas.'.$tipo.'.dias_por_ha') border-tierra bg-tierra-suave @enderror">
+                        @error('plantillas.'.$tipo.'.dias_por_ha') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                <div class="overflow-hidden rounded-sm border border-arena">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Capacidad</th>
+                                <th class="w-24">Cantidad</th>
+                                <th class="w-44">Se cubre con</th>
+                                <th class="w-48">Si no hay máquina</th>
+                                <th class="w-16 text-right"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse (($plantilla['lineas'] ?? []) as $i => $linea)
+                                <tr wire:key="linea-{{ $tipo }}-{{ $i }}">
+                                    <td>
+                                        <select class="form-input"
+                                            wire:model="plantillas.{{ $tipo }}.lineas.{{ $i }}.capacidad">
+                                            @foreach (\App\Enums\CapacidadCuadrilla::cases() as $opcion)
+                                                <option value="{{ $opcion->value }}">{{ $opcion->label() }}</option>
+                                            @endforeach
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input autocomplete="off" type="number" min="1" step="1" class="form-input"
+                                            wire:model="plantillas.{{ $tipo }}.lineas.{{ $i }}.cantidad">
+                                    </td>
+                                    <td>
+                                        <select class="form-input"
+                                            wire:model="plantillas.{{ $tipo }}.lineas.{{ $i }}.provision">
+                                            <option value="maquina">Máquina + operario</option>
+                                            <option value="persona">Persona</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="form-input"
+                                            wire:model="plantillas.{{ $tipo }}.lineas.{{ $i }}.respaldo.capacidad">
+                                            <option value="">Sin respaldo</option>
+                                            @foreach (\App\Enums\CapacidadCuadrilla::cases() as $opcion)
+                                                @continue($opcion->admiteMaquina())
+                                                <option value="{{ $opcion->value }}">{{ $opcion->label() }}</option>
+                                            @endforeach
+                                        </select>
+                                    </td>
+                                    <td class="text-right">
+                                        <x-ui.button size="sm" variant="ghost" icon="trash"
+                                            wire:click="quitarLinea('{{ $tipo }}', {{ $i }})" title="Quitar línea" />
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="py-6 text-center text-sm text-tinta-suave">
+                                        Sin líneas: esta tarea no propone recursos.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-3">
+                    <x-ui.button size="sm" variant="secondary" icon="plus" wire:click="agregarLinea('{{ $tipo }}')">
+                        Agregar línea
+                    </x-ui.button>
+                </div>
+
+                @error('plantillas.'.$tipo.'.lineas') <p class="mt-2 text-xs text-tierra">{{ $message }}</p> @enderror
+            </x-ui.card>
+        @endforeach
 
         <x-ui.card class="p-5">
             <div class="mb-4">
@@ -73,7 +154,7 @@
             <x-ui.confirmador
                 accion="restaurar"
                 mensaje="¿Restaurar los parámetros de propuestas por defecto?"
-                detalle="Se descartan los valores editados."
+                detalle="Se descartan las plantillas editadas."
                 titulo="Restaurar parámetros"
                 etiqueta="Restaurar"
                 texto="Restaurar valores por defecto"

@@ -61,6 +61,69 @@ test('restaurar vuelve a los valores por defecto', function () {
         ->toBe((int) config('propuestas.objetivo_dias'));
 });
 
+test('guarda las plantillas de cuadrilla y el planificador las usa', function () {
+    Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
+        ->test(ConfiguracionPropuestas::class)
+        ->set('plantillas.tala_rasa.dias_por_ha', 8)
+        ->set('plantillas.tala_rasa.lineas', [
+            ['capacidad' => 'extraccion', 'cantidad' => 2, 'provision' => 'maquina', 'respaldo' => ['capacidad' => '']],
+            ['capacidad' => 'apoyo', 'cantidad' => 1, 'provision' => 'persona'],
+        ])
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    PropuestasConfiguracionService::limpiarCache();
+
+    $plan = app(\App\Services\AsignacionCuadrillaService::class)
+        ->planificar(\App\Enums\TaskType::TALA_RASA, 10);
+
+    expect($plan['dias_por_ha'])->toBe(8.0)
+        ->and($plan['cuadrillas'])->toBe(1)
+        ->and((float) $plan['duracion_dias'])->toBe(80.0)
+        ->and($plan['maquinas_dia'])->toBe(2)
+        ->and($plan['personas_dia'])->toBe(3);
+});
+
+test('agrega y quita lineas de la plantilla', function () {
+    $componente = Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
+        ->test(ConfiguracionPropuestas::class);
+
+    $antes = count($componente->get('plantillas')['limpieza']['lineas']);
+
+    $componente->call('agregarLinea', 'limpieza');
+    expect(count($componente->get('plantillas')['limpieza']['lineas']))->toBe($antes + 1);
+
+    $componente->call('quitarLinea', 'limpieza', 0);
+    expect(count($componente->get('plantillas')['limpieza']['lineas']))->toBe($antes);
+});
+
+test('rechaza una plantilla invalida', function () {
+    Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
+        ->test(ConfiguracionPropuestas::class)
+        ->set('plantillas.tala_rasa.lineas', [
+            ['capacidad' => 'inventada', 'cantidad' => 0, 'provision' => 'maquina'],
+        ])
+        ->call('guardar')
+        ->assertHasErrors([
+            'plantillas.tala_rasa.lineas.0.capacidad',
+            'plantillas.tala_rasa.lineas.0.cantidad',
+        ]);
+});
+
+test('restaurar devuelve las plantillas de fabrica', function () {
+    Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
+        ->test(ConfiguracionPropuestas::class)
+        ->set('plantillas.tala_rasa.dias_por_ha', 99)
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->call('restaurar');
+
+    PropuestasConfiguracionService::limpiarCache();
+
+    expect((float) app(PropuestasConfiguracionService::class)->plantillas()['tala_rasa']['dias_por_ha'])
+        ->toBe((float) config('propuestas.plantillas.tala_rasa.dias_por_ha'));
+});
+
 test('guarda los usuarios destinatarios de la orden de compra', function () {
     $primero = \App\Models\Usuario::factory()->create(['email' => 'capataz@rennova.com']);
     $segundo = \App\Models\Usuario::factory()->create(['email' => 'admin@rennova.com']);
