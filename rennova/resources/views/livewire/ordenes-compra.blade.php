@@ -49,8 +49,7 @@
                             <th>Proveedor</th>
                             <th>Enviada</th>
                             <th>Estado</th>
-                            <th class="text-right">Estimado</th>
-                            <th class="text-right">Real</th>
+                            <th class="text-right">Total recibido</th>
                             <th class="text-center">Ver</th>
                         </tr>
                     </thead>
@@ -64,7 +63,6 @@
                                 <td class="text-xs">{{ $orden->proveedor->nombre ?? '-' }}</td>
                                 <td class="text-xs text-tinta-suave">{{ $orden->fecha_envio?->format('d/m/Y') }}</td>
                                 <td><x-ui.badge variant="{{ $variante($orden->estado) }}">{{ $orden->estado_label }}</x-ui.badge></td>
-                                <td class="text-right text-xs">${{ $fmt($orden->total_estimado) }}</td>
                                 <td class="text-right text-xs">{{ $orden->total_real > 0 ? '$'.$fmt($orden->total_real) : '-' }}</td>
                                 <td class="text-center">
                                     <x-ui.button size="sm" variant="ghost" icon="eye" wire:click="seleccionar({{ $orden->id }})" title="Ver" />
@@ -72,7 +70,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="py-12 text-center text-tinta-suave">
+                                <td colspan="7" class="py-12 text-center text-tinta-suave">
                                     No hay órdenes para el filtro seleccionado.
                                 </td>
                             </tr>
@@ -93,7 +91,7 @@
             </x-ui.card-header>
 
             <div class="space-y-4 p-6">
-                <div class="grid gap-4 sm:grid-cols-4">
+                <div class="grid gap-4 sm:grid-cols-3">
                     <div>
                         <div class="text-xs text-tinta-suave">Estado</div>
                         <div class="mt-1"><x-ui.badge variant="{{ $variante($ordenSeleccionada->estado) }}">{{ $ordenSeleccionada->estado_label }}</x-ui.badge></div>
@@ -103,12 +101,8 @@
                         <div class="text-sm font-medium text-tinta">{{ $ordenSeleccionada->proveedor->nombre ?? 'Sin definir' }}</div>
                     </div>
                     <div>
-                        <div class="text-xs text-tinta-suave">Total estimado</div>
-                        <div class="text-sm font-medium text-tinta">${{ $fmt($ordenSeleccionada->total_estimado) }}</div>
-                    </div>
-                    <div>
-                        <div class="text-xs text-tinta-suave">Total real (ingresado)</div>
-                        <div class="text-sm font-medium {{ $ordenSeleccionada->total_real > 0 && $ordenSeleccionada->total_real > $ordenSeleccionada->total_estimado ? 'text-tierra' : 'text-tinta' }}">
+                        <div class="text-xs text-tinta-suave">Total recibido</div>
+                        <div class="text-sm font-medium text-tinta">
                             {{ $ordenSeleccionada->total_real > 0 ? '$'.$fmt($ordenSeleccionada->total_real) : 'Sin ingresos' }}
                         </div>
                     </div>
@@ -122,7 +116,6 @@
                                 <th class="text-right">Pedido</th>
                                 <th class="text-right">Recibido</th>
                                 <th class="text-right">Pendiente</th>
-                                <th class="text-right">Precio est.</th>
                                 <th class="text-right">Precio real</th>
                             </tr>
                         </thead>
@@ -141,7 +134,6 @@
                                     <td class="text-right text-xs {{ $pendiente > 0 ? 'text-tierra' : 'text-pino' }}">
                                         {{ $pendiente > 0 ? $fmt($pendiente) : 'completo' }}
                                     </td>
-                                    <td class="text-right text-xs">{{ $item->precio_estimado !== null ? '$'.$fmt($item->precio_estimado) : '-' }}</td>
                                     <td class="text-right text-xs">{{ $precioReal !== null ? '$'.$fmt($precioReal) : '-' }}</td>
                                 </tr>
                             @endforeach

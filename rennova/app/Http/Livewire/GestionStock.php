@@ -40,6 +40,11 @@ class GestionStock extends Component
     public $id_orden_compra = '';
 
     /**
+     * Texto del buscador para agregar insumos a la entrada.
+     */
+    public $busquedaInsumo = '';
+
+    /**
      * Lineas de la entrada: una compra puede traer varios insumos.
      *
      * @var array<int, array{id_insumo: mixed, cantidad: mixed, precio_unitario: mixed}>
@@ -118,9 +123,24 @@ class GestionStock extends Component
         ];
     }
 
-    public function agregarLinea(): void
+    /**
+     * Agrega un insumo a la entrada desde el buscador.
+     */
+    public function agregarInsumo(int $idInsumo): void
     {
-        $this->lineas[] = ['id_insumo' => '', 'cantidad' => '', 'precio_unitario' => ''];
+        $yaEsta = collect($this->lineas)->contains(fn ($linea) => (int) ($linea['id_insumo'] ?? 0) === $idInsumo);
+        if ($yaEsta) {
+            $this->busquedaInsumo = '';
+
+            return;
+        }
+
+        $this->lineas[] = [
+            'id_insumo' => (string) $idInsumo,
+            'cantidad' => '',
+            'precio_unitario' => '',
+        ];
+        $this->busquedaInsumo = '';
     }
 
     public function quitarLinea(int $indice): void
@@ -144,7 +164,8 @@ class GestionStock extends Component
             : null;
 
         if (! $orden) {
-            $this->lineas = [['id_insumo' => '', 'cantidad' => '', 'precio_unitario' => '']];
+            $this->lineas = [];
+            $this->busquedaInsumo = '';
 
             return;
         }
@@ -161,11 +182,12 @@ class GestionStock extends Component
             $lineas[] = [
                 'id_insumo' => (string) $item->id_insumo,
                 'cantidad' => $pendiente,
-                'precio_unitario' => $item->precio_estimado,
+                'precio_unitario' => '',
             ];
         }
 
-        $this->lineas = $lineas !== [] ? $lineas : [['id_insumo' => '', 'cantidad' => '', 'precio_unitario' => '']];
+        $this->lineas = $lineas;
+        $this->busquedaInsumo = '';
     }
 
     protected $messages = [
@@ -237,9 +259,24 @@ class GestionStock extends Component
                 ->values();
         }
 
+        // Buscador de insumos para agregar a la entrada.
+        $candidatos = $insumosOrden ?? $this->insumos;
+        $resultadosInsumos = collect();
+
+        if (mb_strlen(trim($this->busquedaInsumo)) >= 2) {
+            $texto = mb_strtolower(trim($this->busquedaInsumo));
+
+            $resultadosInsumos = $candidatos
+                ->filter(fn ($insumo) => str_contains(mb_strtolower($insumo->nombre), $texto))
+                ->take(8)
+                ->values();
+        }
+
         return view('livewire.gestion-stock', [
             'lotes' => $lotes,
             'insumos' => $this->insumos,
+            'insumosPorId' => $this->insumos->keyBy('id_insumo'),
+            'resultadosInsumos' => $resultadosInsumos,
             'proveedores' => $this->proveedores,
             'ordenesCompra' => $this->ordenes,
             'ordenesAbiertas' => $ordenesAbiertas,
@@ -312,7 +349,8 @@ class GestionStock extends Component
         $this->id_orden_compra = '';
         $this->cantidad = '';
         $this->precio_unitario = '';
-        $this->lineas = [['id_insumo' => '', 'cantidad' => '', 'precio_unitario' => '']];
+        $this->lineas = [];
+        $this->busquedaInsumo = '';
         $this->numero_factura = '';
         $this->tipo_movimiento = 'compra';
         $this->observaciones = '';

@@ -14,7 +14,6 @@ test('el lote muestra su orden y se filtra por ella', function () {
         'id_orden_compra' => $orden->id,
         'id_insumo' => $insumo->id_insumo,
         'cantidad_pedida' => 5,
-        'precio_estimado' => 10,
     ]);
 
     // Ingreso con orden y compra sin orden.

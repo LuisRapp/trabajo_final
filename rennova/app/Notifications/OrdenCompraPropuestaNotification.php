@@ -91,8 +91,6 @@ class OrdenCompraPropuestaNotification extends Notification
                 $necesita = $row->cantidad_semana_1;
                 $stock = $row->stock_disponible !== null ? (float) $row->stock_disponible : 0.0;
                 $aComprar = $row->cantidad_a_comprar;
-                $costo = $row->costo_estimado_semana_1;
-
                 $line = '• '.$nombre;
                 if ($necesita === null) {
                     $line .= ': (sin consumo histórico, no se puede estimar)';
@@ -110,12 +108,6 @@ class OrdenCompraPropuestaNotification extends Notification
                 } else {
                     $line .= ' | en stock: '.$stock.$medida;
                     $line .= ' | a comprar: '.($aComprar !== null ? (string) $aComprar.$medida : 'N/A');
-                }
-
-                if ($costo !== null) {
-                    $line .= ' | costo: $'.(string) $costo;
-                    $total += (float) $costo;
-                    $hasTotal = true;
                 }
 
                 $message->line($line);

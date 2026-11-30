@@ -79,15 +79,19 @@
   movimientos de stock imputados: no se guardan y no pueden desincronizarse.
 - **Precio real = promedio ponderado** por cantidad de todas las recepciones.
   El último precio miente cuando la entrega final es un saldo chico.
+- La orden lleva **solo cantidades**: el precio se conoce al recibir, no al
+  pedir. No hay precio estimado ni total estimado.
 - Se puede recibir en **varias entregas**; cada una crea el ingreso de stock con
-  `id_orden_compra` y su precio.
+  `id_orden_compra` y su precio real.
 - **Cierre**: cuando llega todo lo pedido la orden se cierra **sola** (no hay
   nada que decidir). El cierre manual queda solo para las **parciales**: es la
   decisión de no esperar más mercadería. Cerrada o completa, no acepta más
   recepciones; la mercadería extra se registra sin orden.
 - La recepción se carga en **Stock → Registrar movimiento**, eligiendo la orden.
-  Una compra puede traer **varias líneas** (un movimiento por insumo, en una
-  transacción) o una sola. La pestaña Órdenes es consulta y cierre.
+  Los insumos se agregan con un **buscador** (no un select); cada línea pide
+  cantidad y precio, sin valores precargados. Una compra puede traer varias
+  líneas (un movimiento por insumo, en una transacción) o una sola. La pestaña
+  Órdenes es consulta y cierre.
 - El listado de órdenes se puede **filtrar por estado** (el estado es derivado,
   así que el filtro se aplica en PHP).
 - El stock muestra la **orden de compra** de cada lote y se puede filtrar por

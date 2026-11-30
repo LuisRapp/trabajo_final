@@ -65,8 +65,7 @@ test('recibir en dos entregas acumula y promedia el precio real', function () {
     $orden = app(OrdenCompraService::class)->crearDesdePropuesta($propuesta);
     $item = $orden->items->first();
 
-    expect((float) $item->cantidad_pedida)->toBe(10.0)
-        ->and((float) $item->precio_estimado)->toBe(10.0);
+    expect((float) $item->cantidad_pedida)->toBe(10.0);
 
     app(OrdenCompraService::class)->registrarRecepcion($orden, $insumo->id_insumo, 6, 10);
     $orden->refresh()->load(['items', 'movimientos']);
@@ -81,8 +80,7 @@ test('recibir en dos entregas acumula y promedia el precio real', function () {
     expect($orden->estado)->toBe('recibida')
         ->and($orden->items->first()->cantidadRecibida($orden->movimientos))->toBe(10.0)
         ->and($orden->items->first()->precioReal($orden->movimientos))->toBe(14.0)
-        ->and($orden->total_real)->toBe(140.0)
-        ->and($orden->total_estimado)->toBe(100.0);
+        ->and($orden->total_real)->toBe(140.0);
 });
 
 test('una orden cerrada no acepta mas recepciones', function () {

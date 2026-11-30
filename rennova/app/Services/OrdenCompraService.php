@@ -55,13 +55,10 @@ class OrdenCompraService
             $orden->update(['numero' => 'OC-'.str_pad((string) $orden->id, 6, '0', STR_PAD_LEFT)]);
 
             foreach ($aComprar as $row) {
-                $precio = app(HistoricalTaskPerformanceRepository::class)->unitPriceForInsumo((int) $row->id_insumo);
-
                 OrdenCompraItem::create([
                     'id_orden_compra' => $orden->id,
                     'id_insumo' => (int) $row->id_insumo,
                     'cantidad_pedida' => (float) $row->cantidad_a_comprar,
-                    'precio_estimado' => $precio,
                 ]);
             }
 

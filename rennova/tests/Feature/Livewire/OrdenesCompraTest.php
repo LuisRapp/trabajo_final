@@ -20,7 +20,6 @@ function ordenConItem(): array
         'id_orden_compra' => $orden->id,
         'id_insumo' => $insumo->id_insumo,
         'cantidad_pedida' => 10,
-        'precio_estimado' => 10,
     ]);
 
     return [$orden, $insumo];

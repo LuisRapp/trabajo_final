@@ -284,24 +284,44 @@
                             </div>
 
                             <div>
-                                <div class="mb-1.5 flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-tinta">Insumos <span class="text-tierra">*</span></span>
-                                    <button type="button" class="text-xs font-semibold text-pino underline" wire:click="agregarLinea">
-                                        Agregar línea
-                                    </button>
+                                <label class="mb-1.5 block text-xs font-semibold text-tinta">Agregar insumo <span class="text-tierra">*</span></label>
+                                <input autocomplete="off" type="text" class="form-input"
+                                    placeholder="Escribí para buscar..."
+                                    wire:model.live.debounce.300ms="busquedaInsumo">
+
+                                @if ($resultadosInsumos->isNotEmpty())
+                                    <div class="mt-1 max-h-40 overflow-y-auto rounded-sm border border-arena bg-white shadow-sm">
+                                        @foreach ($resultadosInsumos as $insumo)
+                                            <button type="button" wire:key="buscar-{{ $insumo->id_insumo }}"
+                                                class="block w-full border-b border-arena px-3 py-2 text-left text-sm last:border-0 hover:bg-corteza-suave"
+                                                wire:click="agregarInsumo({{ $insumo->id_insumo }})">
+                                                {{ $insumo->nombre }}
+                                                <span class="text-xs text-tinta-suave">(stock: {{ number_format((float) ($insumo->stock ?? 0), 2, ',', '.') }})</span>
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                @elseif (mb_strlen(trim($busquedaInsumo)) >= 2)
+                                    <p class="mt-1 text-xs text-tinta-suave">Sin coincidencias.</p>
+                                @endif
+                            </div>
+
+                            <div>
+                                <div class="grid grid-cols-12 gap-2 border-b border-arena pb-1.5 text-xs font-semibold text-tinta">
+                                    <span class="col-span-6">Insumo</span>
+                                    <span class="col-span-2">Cantidad</span>
+                                    <span class="col-span-3">Precio unitario</span>
+                                    <span class="col-span-1"></span>
                                 </div>
+
+                                @if (empty($lineas))
+                                    <p class="mt-2 text-xs text-tinta-suave">Todavía no agregaste insumos.</p>
+                                @endif
 
                                 <div class="space-y-2">
                                     @foreach ($lineas as $indice => $linea)
-                                        <div class="grid grid-cols-12 items-end gap-2" wire:key="linea-entrada-{{ $indice }}">
-                                            <div class="col-span-6">
-                                                <select class="form-input text-xs @error('lineas.'.$indice.'.id_insumo') border-tierra bg-tierra-suave @enderror"
-                                                    wire:model="lineas.{{ $indice }}.id_insumo">
-                                                    <option value="">Insumo</option>
-                                                    @foreach (($insumosOrden ?? $insumos) as $insumo)
-                                                        <option value="{{ $insumo->id_insumo }}">{{ $insumo->nombre }}</option>
-                                                    @endforeach
-                                                </select>
+                                        <div class="grid grid-cols-12 items-center gap-2" wire:key="linea-entrada-{{ $indice }}">
+                                            <div class="col-span-6 truncate text-sm text-tinta">
+                                                {{ $insumosPorId[(int) ($linea['id_insumo'] ?? 0)]->nombre ?? 'Insumo' }}
                                             </div>
                                             <div class="col-span-2">
                                                 <input autocomplete="off" type="number" step="0.01" min="0"
@@ -316,14 +336,11 @@
                                                     wire:model.live="lineas.{{ $indice }}.precio_unitario">
                                             </div>
                                             <div class="col-span-1 text-right">
-                                                @if (count($lineas) > 1)
-                                                    <button type="button" class="text-xs text-tierra" wire:click="quitarLinea({{ $indice }})" title="Quitar línea">
-                                                        ✕
-                                                    </button>
-                                                @endif
+                                                <button type="button" class="text-xs text-tierra" wire:click="quitarLinea({{ $indice }})" title="Quitar">
+                                                    ✕
+                                                </button>
                                             </div>
                                         </div>
-                                        @error('lineas.'.$indice.'.id_insumo') <p class="text-xs text-tierra">{{ $message }}</p> @enderror
                                         @error('lineas.'.$indice.'.cantidad') <p class="text-xs text-tierra">{{ $message }}</p> @enderror
                                         @error('lineas.'.$indice.'.precio_unitario') <p class="text-xs text-tierra">{{ $message }}</p> @enderror
                                     @endforeach

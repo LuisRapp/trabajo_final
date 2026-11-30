@@ -22,12 +22,10 @@ class OrdenCompraItem extends Model
         'id_orden_compra',
         'id_insumo',
         'cantidad_pedida',
-        'precio_estimado',
     ];
 
     protected $casts = [
         'cantidad_pedida' => 'decimal:2',
-        'precio_estimado' => 'decimal:2',
     ];
 
     public function orden()

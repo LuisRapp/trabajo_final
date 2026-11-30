@@ -139,13 +139,6 @@ class OrdenCompra extends Model
         return self::estados()[$this->estado] ?? (string) $this->estado;
     }
 
-    public function getTotalEstimadoAttribute(): float
-    {
-        $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
-
-        return round($items->sum(fn (OrdenCompraItem $item) => (float) $item->cantidad_pedida * (float) ($item->precio_estimado ?? 0)), 2);
-    }
-
     public function getTotalRealAttribute(): float
     {
         $movimientos = $this->relationLoaded('movimientos') ? $this->movimientos : $this->movimientos()->get();

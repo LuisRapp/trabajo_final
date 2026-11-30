@@ -579,7 +579,6 @@ class GestionStockTest extends TestCase
                 'id_orden_compra' => $orden->id,
                 'id_insumo' => $insumo->id_insumo,
                 'cantidad_pedida' => 10,
-                'precio_estimado' => 10,
             ]);
         }
 
@@ -639,7 +638,6 @@ class GestionStockTest extends TestCase
             'id_orden_compra' => $orden->id,
             'id_insumo' => $deLaOrden->id_insumo,
             'cantidad_pedida' => 5,
-            'precio_estimado' => 10,
         ]);
 
         Livewire::actingAs($this->usuario)
@@ -669,5 +667,46 @@ class GestionStockTest extends TestCase
             ])
             ->call('guardar')
             ->assertHasErrors(['lineas.0.id_insumo', 'lineas.1.id_insumo']);
+    }
+
+    public function test_agrega_insumos_desde_el_buscador(): void
+    {
+        $aceite = Insumo::factory()->create(['nombre' => 'Aceite de cadena']);
+        $lima = Insumo::factory()->create(['nombre' => 'Lima']);
+
+        $component = Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->call('abrirModal')
+            ->set('tipo_movimiento', 'compra')
+            ->set('busquedaInsumo', 'aceite')
+            ->assertSee('Aceite de cadena')
+            ->call('agregarInsumo', $aceite->id_insumo)
+            ->call('agregarInsumo', $lima->id_insumo);
+
+        $this->assertCount(2, $component->get('lineas'));
+        $this->assertSame('', $component->get('lineas.0.precio_unitario'));
+    }
+
+    public function test_al_elegir_una_orden_precarga_los_pendientes_sin_precio(): void
+    {
+        $insumo = Insumo::factory()->create();
+
+        $orden = OrdenCompra::create(['origen_tipo' => 'manual', 'fecha_envio' => now()]);
+        $orden->update(['numero' => 'OC-000555']);
+        \App\Models\OrdenCompraItem::create([
+            'id_orden_compra' => $orden->id,
+            'id_insumo' => $insumo->id_insumo,
+            'cantidad_pedida' => 7,
+        ]);
+
+        $component = Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->call('abrirModal')
+            ->set('tipo_movimiento', 'compra')
+            ->set('id_orden_compra', (string) $orden->id);
+
+        $this->assertCount(1, $component->get('lineas'));
+        $this->assertSame('7.00', number_format((float) $component->get('lineas.0.cantidad'), 2));
+        $this->assertSame('', $component->get('lineas.0.precio_unitario'));
     }
 }
