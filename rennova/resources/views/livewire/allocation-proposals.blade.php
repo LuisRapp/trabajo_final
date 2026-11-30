@@ -228,44 +228,63 @@
                             </x-ui.card>
 
                             <x-ui.card class="p-4">
-                                <div class="font-semibold text-tinta mb-2">Estimación</div>
-                                <div class="grid grid-cols-2 gap-2 text-sm text-tinta-suave">
-                                    <div>Persona-día</div>
-                                    <div class="text-right"><strong class="text-tinta">{{ $selectedProposal->estimated_person_days ?? 'N/A' }}</strong></div>
-                                    <div>Máquina-día</div>
-                                    <div class="text-right"><strong class="text-tinta">{{ $selectedProposal->estimated_machine_days ?? 'N/A' }}</strong></div>
-                                    <div>Duración (días)</div>
-                                    <div class="text-right"><strong class="text-tinta">{{ $selectedProposal->estimated_duration_days ?? 'N/A' }}</strong></div>
-                                </div>
-                                <div class="text-tinta-suave text-xs mt-2">
-                                    Fallback: {{ $selectedProposal->meta['fallback_used'] ?? 'N/A' }}
-                                </div>
+                                <div class="font-semibold text-tinta mb-2">Qué se propone</div>
 
-                                @php $cuadrilla = $selectedProposal->meta['cuadrilla'] ?? null; @endphp
+                                @php
+                                    $cuadrilla = $selectedProposal->meta['cuadrilla'] ?? null;
+                                    $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
+                                @endphp
+
                                 @if (is_array($cuadrilla))
-                                    <div class="mt-2 border-t border-arena pt-2 text-xs text-tinta-suave">
-                                        <div>
-                                            Cuadrillas: <strong class="text-tinta">{{ $cuadrilla['cuadrillas'] }}</strong>
-                                            · días por ha: <strong class="text-tinta">{{ $cuadrilla['dias_por_ha'] }}</strong>
-                                            <span>({{ ($cuadrilla['dias_por_ha_origen'] ?? '') === 'historico' ? 'histórico' : 'plantilla' }})</span>
-                                        </div>
-                                        @if (! empty($cuadrilla['requerimientos']))
-                                            <div>
-                                                Composición:
-                                                @foreach ($cuadrilla['requerimientos'] as $req)
-                                                    {{ $req['maquinas'] > 0 ? $req['maquinas'].'×' : '' }}{{ $req['personas'] }} {{ \App\Enums\CapacidadCuadrilla::etiqueta($req['capacidad']) }}@if (! $loop->last) · @endif
-                                                @endforeach
-                                            </div>
-                                        @endif
-                                        @if (! empty($cuadrilla['faltantes']))
-                                            <div class="mt-1 font-semibold text-tierra">
-                                                Falta para cumplir el objetivo: {{ implode(', ', $cuadrilla['faltantes']) }}
-                                            </div>
-                                        @endif
+                                    <div class="flex items-baseline gap-2">
+                                        <span class="text-2xl font-semibold text-tinta">{{ $fmt($cuadrilla['duracion_dias'] ?? 0) }}</span>
+                                        <span class="text-sm text-tinta-suave">días estimados de trabajo</span>
                                     </div>
+                                    <p class="mt-1 text-xs text-tinta-suave">
+                                        {{ $cuadrilla['cuadrillas'] ?? 1 }} {{ ($cuadrilla['cuadrillas'] ?? 1) === 1 ? 'cuadrilla' : 'cuadrillas' }}
+                                        de {{ $fmt($cuadrilla['personas_dia'] ?? 0) }} personas y {{ $fmt($cuadrilla['maquinas_dia'] ?? 0) }} máquinas.
+                                        Cada hectárea toma {{ $fmt($cuadrilla['dias_por_ha'] ?? 0) }} días
+                                        ({{ ($cuadrilla['dias_por_ha_origen'] ?? '') === 'historico' ? 'según el histórico de tareas parecidas' : 'según la plantilla de la tarea' }}).
+                                    </p>
+
+                                    <ul class="mt-3 space-y-1 text-sm text-tinta">
+                                        @foreach (($cuadrilla['requerimientos'] ?? []) as $requerimiento)
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-tinta-suave">•</span>
+                                                <span>
+                                                    <strong>{{ $requerimiento['personas'] }}</strong>
+                                                    {{ \App\Enums\CapacidadCuadrilla::etiqueta($requerimiento['capacidad']) }}
+                                                    @if ($requerimiento['maquinas'] > 0)
+                                                        <span class="text-tinta-suave">({{ $requerimiento['maquinas'] }} máquina{{ $requerimiento['maquinas'] === 1 ? '' : 's' }} + operario)</span>
+                                                    @else
+                                                        <span class="text-tinta-suave">(sin máquina)</span>
+                                                    @endif
+                                                    @if (($requerimiento['origen'] ?? '') === 'respaldo')
+                                                        <span class="text-tinta-suave">· no hay procesadora</span>
+                                                    @endif
+                                                </span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+
+                                    @if (! empty($cuadrilla['faltantes']))
+                                        <p class="mt-3 rounded-sm bg-tierra-suave px-3 py-2 text-xs text-tierra">
+                                            No alcanza con lo disponible: {{ implode(' · ', $cuadrilla['faltantes']) }}.
+                                            Se usa todo lo que hay y el trabajo va a tardar más que lo previsto.
+                                        </p>
+                                    @endif
+                                @else
+                                    <div class="flex items-baseline gap-2">
+                                        <span class="text-2xl font-semibold text-tinta">{{ $fmt($selectedProposal->estimated_duration_days ?? 0) }}</span>
+                                        <span class="text-sm text-tinta-suave">días estimados de trabajo</span>
+                                    </div>
+                                    <p class="mt-1 text-xs text-tinta-suave">
+                                        Estimación vieja, sin cuadrilla detallada.
+                                        {{ $fmt($selectedProposal->estimated_person_days ?? 0) }} persona-día y
+                                        {{ $fmt($selectedProposal->estimated_machine_days ?? 0) }} máquina-día en total.
+                                    </p>
                                 @endif
                             </x-ui.card>
-                        </div>
 
                         @if (! empty($selectedProposal->meta['review_required']))
                             <x-ui.alert variant="warning" class="mb-4" dismissible="false">
@@ -354,6 +373,10 @@
                                     <x-ui.badge variant="neutral" class="bg-blanco/20 text-blanco">{{ $selectedProposal->proposedInsumos->count() }}</x-ui.badge>
                                 </div>
                                 <div class="p-6">
+                                    <p class="mb-3 text-xs text-tinta-suave">
+                                        Los insumos con más salidas en los últimos 24 meses. Marcá los que
+                                        necesita este lote: solo los tildados entran en la orden de compra.
+                                    </p>
                                     @if($selectedProposal->proposedInsumos->isEmpty())
                                         <div class="text-tinta-suave text-sm">Sin sugerencias.</div>
                                     @else

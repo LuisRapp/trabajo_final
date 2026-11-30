@@ -169,6 +169,21 @@ test('la generacion guarda la seleccion propuesta para medir aceptacion', functi
         ->and($propuesta->meta['seleccion_inicial'])->toHaveKeys(['empleados', 'maquinarias', 'insumos']);
 });
 
+test('no preselecciona una maquina si no hay operario disponible', function () {
+    // Una grua sin operario libre no se aplica sola: queda como candidata y se
+    // informa el motivo.
+    [$lote] = loteConTareaParaPropuestas();
+
+    $tipo = \App\Models\TipoMaquinaria::factory()->create(['nombre' => 'Grúa', 'categoria' => 'carga']);
+    \App\Models\Maquinaria::factory()->create(['id_tipo_maquinaria' => $tipo->id_tipo_maquinaria]);
+
+    $resultado = PropuestaAsignacionService::generar($lote->id_lote);
+    $propuesta = collect($resultado['proposals'])->first();
+
+    expect($propuesta->proposedMaquinarias->where('selected', true))->toHaveCount(0)
+        ->and($propuesta->meta['cuadrilla']['faltantes'])->toContain('Carga (sin operario libre)');
+});
+
 test('los insumos sugeridos se persisten sin seleccionar', function () {
     // S8: se guardaban con selected = true y una orden de compra de 10 insumos
     // salia sin que el usuario eligiera nada.

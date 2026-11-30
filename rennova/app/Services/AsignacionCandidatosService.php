@@ -71,25 +71,31 @@ class AsignacionCandidatosService
         $elegidosEmpleados = [];
 
         foreach ($plan['requerimientos'] as $requerimiento) {
-            if ((int) $requerimiento['maquinas'] > 0) {
-                $tomadas = $maquinarias
-                    ->where('capacidad', $requerimiento['capacidad'])
-                    ->reject(fn ($row) => in_array((int) $row->id_maquinaria, $elegidasMaquinas, true))
-                    ->take((int) $requerimiento['maquinas']);
+            $capacidad = $requerimiento['capacidad'];
 
-                foreach ($tomadas as $row) {
-                    $elegidasMaquinas[] = (int) $row->id_maquinaria;
-                }
+            $tomados = $empleados
+                ->where('capacidad', $capacidad)
+                ->reject(fn ($row) => in_array((int) $row->id_empleado, $elegidosEmpleados, true))
+                ->take((int) $requerimiento['personas']);
+
+            foreach ($tomados as $row) {
+                $elegidosEmpleados[] = (int) $row->id_empleado;
             }
 
-            if ((int) $requerimiento['personas'] > 0) {
-                $tomados = $empleados
-                    ->where('capacidad', $requerimiento['capacidad'])
-                    ->reject(fn ($row) => in_array((int) $row->id_empleado, $elegidosEmpleados, true))
-                    ->take((int) $requerimiento['personas']);
+            if ((int) $requerimiento['maquinas'] > 0) {
+                // Una maquina sin operario disponible no se preselecciona: queda
+                // como candidata para que se vea, pero no se aplica sola.
+                $aTomar = min((int) $requerimiento['maquinas'], $tomados->count());
 
-                foreach ($tomados as $row) {
-                    $elegidosEmpleados[] = (int) $row->id_empleado;
+                if ($aTomar > 0) {
+                    $elegidas = $maquinarias
+                        ->where('capacidad', $capacidad)
+                        ->reject(fn ($row) => in_array((int) $row->id_maquinaria, $elegidasMaquinas, true))
+                        ->take($aTomar);
+
+                    foreach ($elegidas as $row) {
+                        $elegidasMaquinas[] = (int) $row->id_maquinaria;
+                    }
                 }
             }
         }

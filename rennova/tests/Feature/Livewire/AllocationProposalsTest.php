@@ -585,21 +585,24 @@ test('el detalle muestra la cuadrilla y lo que falta', function () {
                 'cuadrillas' => 2,
                 'dias_por_ha' => 5,
                 'dias_por_ha_origen' => 'historico',
+                'duracion_dias' => 15,
+                'personas_dia' => 8,
+                'maquinas_dia' => 4,
                 'requerimientos' => [
                     ['capacidad' => 'extraccion', 'maquinas' => 2, 'personas' => 2],
                     ['capacidad' => 'carga', 'maquinas' => 2, 'personas' => 2],
                 ],
-                'faltantes' => ['Corte mecánico'],
+                'faltantes' => ['Corte mecánico (sin máquina libre)'],
             ],
         ],
     ]);
 
     Livewire::actingAs($this->usuario)
         ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
-        ->assertSee('Cuadrillas')
-        ->assertSee('Composición')
-        ->assertSee('Falta para cumplir el objetivo')
-        ->assertSee('Corte mecánico');
+        ->assertSee('Qué se propone')
+        ->assertSee('días estimados de trabajo')
+        ->assertSee('No alcanza con lo disponible')
+        ->assertSee('Corte mecánico (sin máquina libre)');
 });
 
 test('confirmar sin cambios marca la propuesta como no modificada', function () {

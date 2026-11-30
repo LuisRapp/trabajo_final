@@ -59,7 +59,7 @@ class ConfiguracionPropuestas extends Component
 
     public function mount(): void
     {
-        $this->usuarios = Usuario::orderBy('name')->get();
+        $this->usuarios = Usuario::orderBy('nombre')->get();
         $this->cargar();
     }
 

@@ -17,13 +17,17 @@ test('categoriza los tipos de maquinaria existentes por su nombre', function () 
     $grua = TipoMaquinaria::factory()->create(['nombre' => 'Grúa forestal']);
     $procesadora = TipoMaquinaria::factory()->create(['nombre' => 'Procesadora']);
     $camion = TipoMaquinaria::factory()->create(['nombre' => 'Camión tolva']);
+    $skkider = TipoMaquinaria::factory()->create(['nombre' => 'Skkider']);
+    $pala = TipoMaquinaria::factory()->create(['nombre' => 'Pala frontal']);
 
     $this->seed(CatalogoCuadrillaSeeder::class);
 
     expect($skidder->fresh()->categoria)->toBe('extraccion')
         ->and($grua->fresh()->categoria)->toBe('carga')
         ->and($procesadora->fresh()->categoria)->toBe('corte_mecanico')
-        ->and($camion->fresh()->categoria)->toBe('transporte');
+        ->and($camion->fresh()->categoria)->toBe('transporte')
+        ->and($skkider->fresh()->categoria)->toBe('extraccion')
+        ->and($pala->fresh()->categoria)->toBe('carga');
 });
 
 test('no pisa una capacidad ya declarada a mano', function () {

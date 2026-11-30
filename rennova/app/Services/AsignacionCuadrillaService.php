@@ -132,16 +132,20 @@ class AsignacionCuadrillaService
                 $linea = array_merge($linea['respaldo'], ['origen' => 'respaldo']);
             }
 
+            $cantidad = (int) $linea['cantidad'];
             $disponibleMaquina = $linea['provision'] === 'maquina' ? ($maquinas[$linea['capacidad']] ?? 0) : null;
             $disponiblePersona = $personas[$linea['capacidad']] ?? 0;
 
             // Una maquina sin operario de su capacidad no se puede usar.
-            $alcanza = $disponibleMaquina === null
-                ? $disponiblePersona >= (int) $linea['cantidad']
-                : ($disponibleMaquina >= (int) $linea['cantidad'] && $disponiblePersona >= (int) $linea['cantidad']);
+            $motivo = null;
+            if ($disponibleMaquina !== null && $disponibleMaquina < $cantidad) {
+                $motivo = 'sin máquina libre';
+            } elseif ($disponiblePersona < $cantidad) {
+                $motivo = $disponibleMaquina === null ? 'sin personal libre' : 'sin operario libre';
+            }
 
-            if (! $alcanza) {
-                $faltantes[] = CapacidadCuadrilla::etiqueta((string) $linea['capacidad']);
+            if ($motivo !== null) {
+                $faltantes[] = CapacidadCuadrilla::etiqueta((string) $linea['capacidad']).' ('.$motivo.')';
             }
 
             $resueltas[] = $linea;

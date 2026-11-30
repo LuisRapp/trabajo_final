@@ -100,9 +100,9 @@ enum CapacidadCuadrilla: string
 
         // El orden importa: gana la primera coincidencia.
         $pistas = [
-            self::CARGA->value => ['grua', 'grúa', 'cargadora', 'cargador'],
+            self::CARGA->value => ['grua', 'grúa', 'cargadora', 'cargador', 'pala'],
             self::CORTE_MECANICO->value => ['procesador', 'procesadora', 'harvester', 'cosechadora', 'corte'],
-            self::EXTRACCION->value => ['skid', 'arrastr', 'forwarder', 'tractor'],
+            self::EXTRACCION->value => ['skid', 'skk', 'arrastr', 'forwarder', 'forwad', 'tractor'],
             self::TRANSPORTE->value => ['camion', 'camión', 'transporte', 'tractora'],
         ];
 

@@ -93,8 +93,8 @@
                     <select id="categoria" wire:model="categoria"
                         class="form-input @error('categoria') border-tierra bg-tierra-suave @enderror">
                         <option value="">Sin definir</option>
-                        @foreach (\App\Enums\CapacidadCuadrilla::cases() as $opcion)
-                            <option value="{{ $opcion->value }}">{{ $opcion->label() }}</option>
+                        @foreach (\App\Enums\CapacidadCuadrilla::valuesMaquina() as $valor)
+                            <option value="{{ $valor }}">{{ \App\Enums\CapacidadCuadrilla::etiqueta($valor) }}</option>
                         @endforeach
                     </select>
                     <p class="mt-1 text-xs text-tinta-suave">Define qué aporta esta máquina a la cuadrilla (no depende del nombre). El corte manual y el apoyo son solo de personas.</p>
