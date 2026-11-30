@@ -46,64 +46,73 @@
 
     <!-- Filtros -->
     <x-ui.card class="mb-4">
-        <div class="flex flex-wrap items-end gap-3 p-4">
-            <div class="min-w-[170px] flex-1">
-                <label class="mb-1.5 block text-xs font-semibold text-tinta">Insumo</label>
-                <select class="form-input" wire:model.live="filtro_insumo">
-                    <option value="">Todos</option>
-                    @foreach ($insumos as $insumo)
-                        <option value="{{ $insumo->id_insumo }}" wire:key="option-{{ $insumo->id_insumo }}">{{ $insumo->nombre }}</option>
-                    @endforeach
-                </select>
+        <div class="space-y-3 p-4">
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div>
+                    <label for="filtro_insumo" class="mb-1.5 block text-xs font-semibold text-tinta">Insumo</label>
+                    <select id="filtro_insumo" class="form-input" wire:model.live="filtro_insumo">
+                        <option value="">Todos</option>
+                        @foreach ($insumos as $insumo)
+                            <option value="{{ $insumo->id_insumo }}" wire:key="option-{{ $insumo->id_insumo }}">{{ $insumo->nombre }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="filtro_proveedor" class="mb-1.5 block text-xs font-semibold text-tinta">Proveedor</label>
+                    <select id="filtro_proveedor" class="form-input" wire:model.live="filtro_proveedor">
+                        <option value="">Todos</option>
+                        @foreach ($proveedores as $proveedor)
+                            <option value="{{ $proveedor->id_proveedor }}" wire:key="option-{{ $proveedor->id_proveedor }}">{{ $proveedor->razon_social }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="filtro_orden" class="mb-1.5 block text-xs font-semibold text-tinta">Orden de compra</label>
+                    <select id="filtro_orden" class="form-input" wire:model.live="filtro_orden">
+                        <option value="">Todas</option>
+                        <option value="sin">Sin orden de compra</option>
+                        @foreach ($ordenesCompra as $orden)
+                            <option value="{{ $orden->id }}" wire:key="orden-{{ $orden->id }}">{{ $orden->numero }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="filtro_tipo" class="mb-1.5 block text-xs font-semibold text-tinta">Tipo</label>
+                    <select id="filtro_tipo" class="form-input" wire:model.live="filtro_tipo">
+                        <option value="">Todos</option>
+                        <option value="compra">Compra</option>
+                        <option value="ajuste_entrada">Ajuste de entrada</option>
+                        <option value="ajuste_salida">Ajuste de salida</option>
+                        <option value="devolucion">Devolución</option>
+                    </select>
+                </div>
             </div>
-            <div class="min-w-[170px] flex-1">
-                <label class="mb-1.5 block text-xs font-semibold text-tinta">Proveedor</label>
-                <select class="form-input" wire:model.live="filtro_proveedor">
-                    <option value="">Todos</option>
-                    @foreach ($proveedores as $proveedor)
-                        <option value="{{ $proveedor->id_proveedor }}" wire:key="option-{{ $proveedor->id_proveedor }}">{{ $proveedor->razon_social }}</option>
-                    @endforeach
-                </select>
+
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div>
+                    <label for="filtro_estado" class="mb-1.5 block text-xs font-semibold text-tinta">Estado</label>
+                    <select id="filtro_estado" class="form-input" wire:model.live="filtro_estado">
+                        <option value="disponibles">Disponibles</option>
+                        <option value="agotados">Agotados</option>
+                        <option value="todos">Todos</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <span class="mb-1.5 block text-xs font-semibold text-tinta">Período</span>
+                    <div class="flex items-center gap-2">
+                        <input autocomplete="off" type="date" class="form-input" aria-label="Desde"
+                            wire:model.live="filtro_fecha_inicio">
+                        <span class="text-xs text-tinta-suave">a</span>
+                        <input autocomplete="off" type="date" class="form-input" aria-label="Hasta"
+                            wire:model.live="filtro_fecha_fin">
+                    </div>
+                </div>
+                <div class="flex items-end justify-end">
+                    <x-ui.button variant="ghost" size="sm" icon="x-mark" wire:click="limpiarFiltros">
+                        Limpiar filtros
+                    </x-ui.button>
+                </div>
             </div>
-            <div class="min-w-[150px]">
-                <label class="mb-1.5 block text-xs font-semibold text-tinta">Tipo</label>
-                <select class="form-input" wire:model.live="filtro_tipo">
-                    <option value="">Todos</option>
-                    <option value="compra">Compra</option>
-                    <option value="ajuste_entrada">Ajuste de entrada</option>
-                    <option value="ajuste_salida">Ajuste de salida</option>
-                    <option value="devolucion">Devolución</option>
-                </select>
-            </div>
-            <div class="min-w-[170px]">
-                <label class="mb-1.5 block text-xs font-semibold text-tinta">Orden de compra</label>
-                <select class="form-input" wire:model.live="filtro_orden">
-                    <option value="">Todas</option>
-                    <option value="sin">Sin orden de compra</option>
-                    @foreach ($ordenesCompra as $orden)
-                        <option value="{{ $orden->id }}" wire:key="orden-{{ $orden->id }}">{{ $orden->numero }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="min-w-[140px]">
-                <label class="mb-1.5 block text-xs font-semibold text-tinta">Estado</label>
-                <select class="form-input" wire:model.live="filtro_estado">
-                    <option value="disponibles">Disponibles</option>
-                    <option value="agotados">Agotados</option>
-                    <option value="todos">Todos</option>
-                </select>
-            </div>
-            <div>
-                <label class="mb-1.5 block text-xs font-semibold text-tinta">Desde</label>
-                <input autocomplete="off" type="date" class="form-input" wire:model.live="filtro_fecha_inicio">
-            </div>
-            <div>
-                <label class="mb-1.5 block text-xs font-semibold text-tinta">Hasta</label>
-                <input autocomplete="off" type="date" class="form-input" wire:model.live="filtro_fecha_fin">
-            </div>
-            <x-ui.button variant="secondary" icon="x-mark" wire:click="limpiarFiltros">
-                Limpiar
-            </x-ui.button>
         </div>
     </x-ui.card>
 
