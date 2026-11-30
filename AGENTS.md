@@ -79,6 +79,8 @@
 - **Cierre manual**: la orden no se cierra sola. Cerrada, no acepta recepciones.
 - El listado de órdenes se puede **filtrar por estado** (el estado es derivado,
   así que el filtro se aplica en PHP).
+- El stock muestra la **orden de compra** de cada lote y se puede filtrar por
+  orden, incluyendo "sin orden" para auditar compras urgentes.
 - Un ingreso **sin orden** está permitido (compra urgente) y queda con
   `id_orden_compra` nulo para poder auditarlo.
 - **Recibir de más se permite**: la orden queda en "Recibida" y lo recibido se

@@ -75,6 +75,16 @@
                     <option value="devolucion">Devolución</option>
                 </select>
             </div>
+            <div class="min-w-[170px]">
+                <label class="mb-1.5 block text-xs font-semibold text-tinta">Orden de compra</label>
+                <select class="form-input" wire:model.live="filtro_orden">
+                    <option value="">Todas</option>
+                    <option value="sin">Sin orden de compra</option>
+                    @foreach ($ordenesCompra as $orden)
+                        <option value="{{ $orden->id }}" wire:key="orden-{{ $orden->id }}">{{ $orden->numero }}</option>
+                    @endforeach
+                </select>
+            </div>
             <div class="min-w-[140px]">
                 <label class="mb-1.5 block text-xs font-semibold text-tinta">Estado</label>
                 <select class="form-input" wire:model.live="filtro_estado">
@@ -109,6 +119,7 @@
                             <th style="width: 12%;">Proveedor</th>
                             <th style="width: 9%;">Fecha</th>
                             <th style="width: 13%;">Tipo</th>
+                            <th style="width: 9%;">Orden</th>
                             <th style="width: 14%;" class="text-right">Disponible</th>
                             <th style="width: 9%;" class="text-right">Precio unit.</th>
                             <th style="width: 10%;" class="text-right">Valor</th>
@@ -137,6 +148,13 @@
                                     <x-ui.badge variant="{{ $lote->tipo_movimiento === 'compra' ? 'info' : 'neutral' }}">
                                         {{ $tipoLabel }}
                                     </x-ui.badge>
+                                </td>
+                                <td class="text-xs">
+                                    @if ($lote->orden_numero)
+                                        <span class="font-medium text-tinta">{{ $lote->orden_numero }}</span>
+                                    @else
+                                        <span class="text-tinta-suave">sin orden</span>
+                                    @endif
                                 </td>
                                 <td class="text-right {{ $proximo ? 'font-semibold text-tierra' : 'text-tinta' }}">
                                     {{ number_format($lote->cantidad_disponible, 2) }}

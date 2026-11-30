@@ -6,6 +6,7 @@ use App\Http\Livewire\GestionStock;
 use App\Models\Insumo;
 use App\Models\LoteInventario;
 use App\Models\MovimientoStock;
+use App\Models\OrdenCompra;
 use App\Models\Proveedor;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -534,5 +535,29 @@ class GestionStockTest extends TestCase
         $this->assertStringContainsString('text/csv', $respuesta->headers->get('Content-Type'));
         $this->assertStringContainsString('stock-', $respuesta->headers->get('Content-Disposition'));
         $this->assertStringContainsString('Insumo Exportable', $respuesta->streamedContent());
+    }
+
+    public function test_filtra_los_lotes_por_orden_de_compra(): void
+    {
+        $insumo = Insumo::factory()->create(['nombre' => 'Aceite de cadena']);
+
+        $orden = OrdenCompra::create(['origen_tipo' => 'manual', 'fecha_envio' => now()]);
+        $orden->update(['numero' => 'OC-000123']);
+
+        \App\Services\InventarioService::registrarEntrada($insumo->id_insumo, 5, 10, ['id_orden_compra' => $orden->id]);
+        \App\Services\InventarioService::registrarEntrada($insumo->id_insumo, 3, 10, ['motivo' => 'Compra urgente']);
+
+        $component = Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->set('filtro_orden', (string) $orden->id);
+
+        $lotes = $component->viewData('lotes');
+        $this->assertCount(1, $lotes);
+        $this->assertSame('OC-000123', $lotes->first()->orden_numero);
+
+        $component->set('filtro_orden', 'sin');
+        $lotes = $component->viewData('lotes');
+        $this->assertCount(1, $lotes);
+        $this->assertNull($lotes->first()->orden_numero);
     }
 }

@@ -197,6 +197,17 @@ class InventarioService
     {
         $query = \App\Models\LoteInventario::with(['insumo', 'proveedor']);
 
+        // Número de orden de compra del ingreso que creó el lote (si tiene).
+        $query->addSelect([
+            'orden_numero' => DB::table('movimiento_stocks as ms')
+                ->join('ordenes_compra as oc', 'oc.id', '=', 'ms.id_orden_compra')
+                ->whereColumn('ms.id_lote_inventario', 'lotes_inventario.id_lote_inventario')
+                ->where('ms.tipo', 'entrada')
+                ->whereNull('ms.deleted_at')
+                ->select('oc.numero')
+                ->limit(1),
+        ]);
+
         $estado = $filtros['estado'] ?? 'disponibles';
 
         if ($estado === 'disponibles') {
@@ -219,6 +230,21 @@ class InventarioService
 
         if (! empty($filtros['desde']) && ! empty($filtros['hasta'])) {
             $query->entreFechas($filtros['desde'], $filtros['hasta']);
+        }
+
+        // Filtro por orden de compra: 'sin' = ingresos sin orden (compra urgente).
+        if (! empty($filtros['orden'])) {
+            $orden = $filtros['orden'];
+
+            $query->whereExists(function ($sub) use ($orden) {
+                $sub->select(DB::raw(1))
+                    ->from('movimiento_stocks as ms')
+                    ->whereColumn('ms.id_lote_inventario', 'lotes_inventario.id_lote_inventario')
+                    ->where('ms.tipo', 'entrada')
+                    ->whereNull('ms.deleted_at')
+                    ->when($orden === 'sin', fn ($q) => $q->whereNull('ms.id_orden_compra'))
+                    ->when($orden !== 'sin', fn ($q) => $q->where('ms.id_orden_compra', (int) $orden));
+            });
         }
 
         return $query->ordenFifo();

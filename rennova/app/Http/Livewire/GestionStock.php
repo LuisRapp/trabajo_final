@@ -56,6 +56,8 @@ class GestionStock extends Component
 
     public $filtro_estado = 'disponibles'; // disponibles, agotados, todos
 
+    public $filtro_orden = ''; // '' todas | 'sin' sin orden | id de orden
+
     protected $rules = [
         'id_insumo' => 'required|exists:insumos,id_insumo',
         'id_proveedor' => 'nullable|exists:proveedores,id_proveedor',
@@ -94,6 +96,17 @@ class GestionStock extends Component
         return Proveedor::orderBy('razon_social')->get();
     }
 
+    /**
+     * Últimas órdenes de compra, para el filtro.
+     */
+    public function getOrdenesProperty()
+    {
+        return \App\Models\OrdenCompra::query()
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get(['id', 'numero']);
+    }
+
     public function render()
     {
         $lotes = $this->obtenerLotes();
@@ -103,6 +116,7 @@ class GestionStock extends Component
             'lotes' => $lotes,
             'insumos' => $this->insumos,
             'proveedores' => $this->proveedores,
+            'ordenesCompra' => $this->ordenes,
             'estadisticas' => $estadisticas,
         ]);
     }
@@ -122,6 +136,7 @@ class GestionStock extends Component
             'proveedor' => $this->filtro_proveedor ?: null,
             'tipo' => $this->filtro_tipo ?: null,
             'estado' => $this->filtro_estado,
+            'orden' => $this->filtro_orden ?: null,
             'desde' => $this->filtro_fecha_inicio ?: null,
             'hasta' => $this->filtro_fecha_fin ?: null,
         ];
@@ -276,6 +291,7 @@ class GestionStock extends Component
         $this->filtro_proveedor = '';
         $this->filtro_tipo = '';
         $this->filtro_estado = 'disponibles';
+        $this->filtro_orden = '';
         $this->filtro_fecha_inicio = now()->subMonths(1)->format('Y-m-d');
         $this->filtro_fecha_fin = now()->format('Y-m-d');
         $this->resetPage();

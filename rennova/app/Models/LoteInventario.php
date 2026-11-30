@@ -102,7 +102,10 @@ class LoteInventario extends Model implements Auditable
      */
     public function scopeEntreFechas($query, $fechaInicio, $fechaFin)
     {
-        return $query->whereBetween('fecha_compra', [$fechaInicio, $fechaFin]);
+        // whereDate y no whereBetween: el valor guardado puede traer hora y el
+        // lote del último día del rango quedaba afuera de la comparación.
+        return $query->whereDate('fecha_compra', '>=', $fechaInicio)
+            ->whereDate('fecha_compra', '<=', $fechaFin);
     }
 
     // Métodos de instancia
