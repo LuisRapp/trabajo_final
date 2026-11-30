@@ -129,6 +129,14 @@ class GestionStock extends Component
     }
 
     /**
+     * Normaliza el texto de busqueda: sin mayusculas ni acentos.
+     */
+    private function normalizarBusqueda(?string $texto): string
+    {
+        return mb_strtolower(\Illuminate\Support\Str::ascii((string) $texto));
+    }
+
+    /**
      * Agrega un insumo a la entrada desde el buscador.
      */
     public function agregarInsumo(int $idInsumo): void
@@ -287,12 +295,12 @@ class GestionStock extends Component
         // Buscador de órdenes: solo las que siguen abiertas.
         $resultadosOrdenes = collect();
         if (mb_strlen(trim($this->busquedaOrden)) >= 2) {
-            $texto = mb_strtolower(trim($this->busquedaOrden));
+            $texto = $this->normalizarBusqueda($this->busquedaOrden);
 
             $resultadosOrdenes = $ordenesAbiertas
                 ->filter(function (\App\Models\OrdenCompra $orden) use ($texto) {
-                    return str_contains(mb_strtolower((string) $orden->numero), $texto)
-                        || str_contains(mb_strtolower((string) ($orden->proveedor->nombre ?? '')), $texto);
+                    return str_contains($this->normalizarBusqueda((string) $orden->numero), $texto)
+                        || str_contains($this->normalizarBusqueda($orden->proveedor->nombre ?? ''), $texto);
                 })
                 ->take(8)
                 ->values();
@@ -308,10 +316,10 @@ class GestionStock extends Component
         $resultadosInsumos = collect();
 
         if (mb_strlen(trim($this->busquedaInsumo)) >= 2) {
-            $texto = mb_strtolower(trim($this->busquedaInsumo));
+            $texto = $this->normalizarBusqueda($this->busquedaInsumo);
 
             $resultadosInsumos = $candidatos
-                ->filter(fn ($insumo) => str_contains(mb_strtolower($insumo->nombre), $texto))
+                ->filter(fn ($insumo) => str_contains($this->normalizarBusqueda($insumo->nombre), $texto))
                 ->take(8)
                 ->values();
         }

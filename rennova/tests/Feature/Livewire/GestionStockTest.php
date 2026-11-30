@@ -738,4 +738,30 @@ class GestionStockTest extends TestCase
         $this->assertSame('', $component->get('id_orden_compra'));
         $this->assertCount(0, $component->get('lineas'));
     }
+
+    public function test_el_buscador_de_insumos_ignora_mayusculas_y_acentos(): void
+    {
+        Insumo::factory()->create(['nombre' => 'Hidrógeno']);
+
+        $componente = Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->call('abrirModal')
+            ->set('tipo_movimiento', 'compra')
+            ->set('busquedaInsumo', 'HIDRO');
+
+        $this->assertCount(1, $componente->viewData('resultadosInsumos'));
+
+        $componente->set('busquedaInsumo', 'hidro');
+
+        $this->assertCount(1, $componente->viewData('resultadosInsumos'));
+    }
+
+    public function test_el_ingreso_no_muestra_el_mensaje_de_orden(): void
+    {
+        Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->call('abrirModal')
+            ->set('tipo_movimiento', 'compra')
+            ->assertDontSee('Sin orden = compra directa');
+    }
 }

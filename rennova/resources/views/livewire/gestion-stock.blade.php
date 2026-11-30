@@ -280,52 +280,52 @@
                                         </button>
                                     </div>
                                 @else
-                                    <input autocomplete="off" type="text" class="form-input"
-                                        placeholder="Buscar por número o proveedor..."
-                                        wire:model.live.debounce.300ms="busquedaOrden">
+                                    <div class="relative">
+                                        <input autocomplete="off" type="text" class="form-input"
+                                            placeholder="Buscar por número o proveedor..."
+                                            wire:model.live.debounce.300ms="busquedaOrden">
 
-                                    @if ($resultadosOrdenes->isNotEmpty())
-                                        <div class="mt-1 max-h-40 overflow-y-auto rounded-sm border border-arena bg-white shadow-sm">
-                                            @foreach ($resultadosOrdenes as $orden)
-                                                <button type="button" wire:key="buscar-orden-{{ $orden->id }}"
-                                                    class="block w-full border-b border-arena px-3 py-2 text-left text-sm last:border-0 hover:bg-corteza-suave"
-                                                    wire:click="seleccionarOrden({{ $orden->id }})">
-                                                    {{ $orden->numero }}
-                                                    <span class="text-xs text-tinta-suave">· {{ $orden->proveedor->nombre ?? 'sin proveedor' }}</span>
-                                                </button>
-                                            @endforeach
-                                        </div>
-                                    @elseif (mb_strlen(trim($busquedaOrden)) >= 2)
-                                        <p class="mt-1 text-xs text-tinta-suave">Sin coincidencias.</p>
-                                    @endif
-
-                                    <p class="mt-1 text-xs text-tinta-suave">
-                                        Sin orden = compra directa. Si elegís una, se cargan sus pendientes y el ingreso se imputa a ella.
-                                    </p>
+                                        @if ($resultadosOrdenes->isNotEmpty() || mb_strlen(trim($busquedaOrden)) >= 2)
+                                            <div class="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-sm border border-arena bg-white shadow-lg">
+                                                @forelse ($resultadosOrdenes as $orden)
+                                                    <button type="button" wire:key="buscar-orden-{{ $orden->id }}"
+                                                        class="block w-full border-b border-arena px-3 py-2 text-left text-sm last:border-0 hover:bg-corteza-suave"
+                                                        wire:click="seleccionarOrden({{ $orden->id }})">
+                                                        {{ $orden->numero }}
+                                                        <span class="text-xs text-tinta-suave">· {{ $orden->proveedor->nombre ?? 'sin proveedor' }}</span>
+                                                    </button>
+                                                @empty
+                                                    <p class="px-3 py-2 text-xs text-tinta-suave">Sin coincidencias.</p>
+                                                @endforelse
+                                            </div>
+                                        @endif
+                                    </div>
                                 @endif
                                 @error('id_orden_compra') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                             </div>
 
                             <div>
                                 <label class="mb-1.5 block text-xs font-semibold text-tinta">Agregar insumo <span class="text-tierra">*</span></label>
-                                <input autocomplete="off" type="text" class="form-input"
-                                    placeholder="Escribí para buscar..."
-                                    wire:model.live.debounce.300ms="busquedaInsumo">
+                                <div class="relative">
+                                    <input autocomplete="off" type="text" class="form-input"
+                                        placeholder="Escribí para buscar..."
+                                        wire:model.live.debounce.300ms="busquedaInsumo">
 
-                                @if ($resultadosInsumos->isNotEmpty())
-                                    <div class="mt-1 max-h-40 overflow-y-auto rounded-sm border border-arena bg-white shadow-sm">
-                                        @foreach ($resultadosInsumos as $insumo)
-                                            <button type="button" wire:key="buscar-{{ $insumo->id_insumo }}"
-                                                class="block w-full border-b border-arena px-3 py-2 text-left text-sm last:border-0 hover:bg-corteza-suave"
-                                                wire:click="agregarInsumo({{ $insumo->id_insumo }})">
-                                                {{ $insumo->nombre }}
-                                                <span class="text-xs text-tinta-suave">(stock: {{ number_format((float) ($insumo->stock ?? 0), 2, ',', '.') }})</span>
-                                            </button>
-                                        @endforeach
-                                    </div>
-                                @elseif (mb_strlen(trim($busquedaInsumo)) >= 2)
-                                    <p class="mt-1 text-xs text-tinta-suave">Sin coincidencias.</p>
-                                @endif
+                                    @if ($resultadosInsumos->isNotEmpty() || mb_strlen(trim($busquedaInsumo)) >= 2)
+                                        <div class="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-sm border border-arena bg-white shadow-lg">
+                                            @forelse ($resultadosInsumos as $insumo)
+                                                <button type="button" wire:key="buscar-{{ $insumo->id_insumo }}"
+                                                    class="block w-full border-b border-arena px-3 py-2 text-left text-sm last:border-0 hover:bg-corteza-suave"
+                                                    wire:click="agregarInsumo({{ $insumo->id_insumo }})">
+                                                    {{ $insumo->nombre }}
+                                                    <span class="text-xs text-tinta-suave">(stock: {{ number_format((float) ($insumo->stock ?? 0), 2, ',', '.') }})</span>
+                                                </button>
+                                            @empty
+                                                <p class="px-3 py-2 text-xs text-tinta-suave">Sin coincidencias.</p>
+                                            @endforelse
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
 
                             <div>
