@@ -64,6 +64,11 @@ como_usuario_app php artisan db:seed --class=RolesAndPermissionsSeeder --force
 
 como_usuario_app php artisan db:seed --class=CatalogoMantenimientoSeeder --force
 
+# Capacidades de cuadrilla: crea los roles base y completa la capacidad de los
+# tipos de maquinaria y roles existentes. Es idempotente y no pisa lo declarado
+# a mano. Sin esto el motor de propuestas tiene que adivinar por el nombre.
+como_usuario_app php artisan db:seed --class=CatalogoCuadrillaSeeder --force
+
 # Administrador inicial: solo si se definio ADMIN_PASSWORD. El seeder no
 # hardcodea la password y no la imprime; si el usuario ya existe, no la cambia.
 if [ -n "${ADMIN_PASSWORD:-}" ]; then
