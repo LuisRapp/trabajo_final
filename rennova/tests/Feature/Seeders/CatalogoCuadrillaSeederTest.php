@@ -51,6 +51,14 @@ test('completa la capacidad de un rol existente sin pisar la declarada', functio
         ->and($declarado->fresh()->comportamiento)->toBe('apoyo');
 });
 
+test('un rol desconocido queda como otra y no se asume peon', function () {
+    $raro = RolLaboral::factory()->create(['nombre' => 'Administrativo', 'comportamiento' => null]);
+
+    $this->seed(CatalogoCuadrillaSeeder::class);
+
+    expect($raro->fresh()->comportamiento)->toBe('otra');
+});
+
 test('es idempotente', function () {
     $this->seed(CatalogoCuadrillaSeeder::class);
     $roles = RolLaboral::count();

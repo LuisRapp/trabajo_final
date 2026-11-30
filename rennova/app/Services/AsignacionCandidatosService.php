@@ -67,6 +67,12 @@ class AsignacionCandidatosService
         $maquinarias = $this->poolMaquinarias($taskType, $species, $since, $disponibilidad->maquinariasOcupadasIds());
         $empleados = $this->poolEmpleados($taskType, $species, $since, $disponibilidad->empleadosOcupadosIds());
 
+        // Solo se muestran recursos de las capacidades que pide la cuadrilla:
+        // listar toda la flota confunde y no se puede aplicar.
+        $capacidadesPedidas = array_values(array_unique(array_column($plan['requerimientos'], 'capacidad')));
+        $maquinarias = $maquinarias->whereIn('capacidad', $capacidadesPedidas)->values();
+        $empleados = $empleados->whereIn('capacidad', $capacidadesPedidas)->values();
+
         $elegidasMaquinas = [];
         $elegidosEmpleados = [];
 

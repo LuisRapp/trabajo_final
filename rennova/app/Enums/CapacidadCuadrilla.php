@@ -21,6 +21,7 @@ enum CapacidadCuadrilla: string
     case CORTE_MANUAL = 'corte_manual';
     case TRANSPORTE = 'transporte';
     case APOYO = 'apoyo';
+    case OTRA = 'otra';
 
     public function label(): string
     {
@@ -31,6 +32,7 @@ enum CapacidadCuadrilla: string
             self::CORTE_MANUAL => 'Corte manual',
             self::TRANSPORTE => 'Transporte',
             self::APOYO => 'Apoyo',
+            self::OTRA => 'Otra',
         };
     }
 
@@ -43,6 +45,7 @@ enum CapacidadCuadrilla: string
             self::CORTE_MANUAL => 'Corta a motosierra; no lleva máquina, la hace el motosierrista.',
             self::TRANSPORTE => 'Traslada la madera fuera del lote (camión, chofer).',
             self::APOYO => 'Trabajo de apoyo sin máquina propia (peón general, capataz).',
+            self::OTRA => 'No participa de la cuadrilla (topadora, motoniveladora, administrativo).',
         };
     }
 
@@ -52,7 +55,7 @@ enum CapacidadCuadrilla: string
     public function admiteMaquina(): bool
     {
         return match ($this) {
-            self::EXTRACCION, self::CARGA, self::CORTE_MECANICO, self::TRANSPORTE => true,
+            self::EXTRACCION, self::CARGA, self::CORTE_MECANICO, self::TRANSPORTE, self::OTRA => true,
             self::CORTE_MANUAL, self::APOYO => false,
         };
     }
@@ -75,6 +78,22 @@ enum CapacidadCuadrilla: string
         return array_values(array_map(
             fn (self $caso) => $caso->value,
             array_filter(self::cases(), fn (self $caso) => $caso->admiteMaquina())
+        ));
+    }
+
+    /**
+     * Capacidades que puede pedir una línea de cuadrilla.
+     *
+     * Transporte queda afuera porque el camión es de la venta; "otra" porque
+     * justamente no participa de la cuadrilla.
+     *
+     * @return array<int, string>
+     */
+    public static function valuesCuadrilla(): array
+    {
+        return array_values(array_map(
+            fn (self $caso) => $caso->value,
+            array_filter(self::cases(), fn (self $caso) => ! in_array($caso, [self::TRANSPORTE, self::OTRA], true))
         ));
     }
 

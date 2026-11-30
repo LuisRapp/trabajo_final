@@ -48,7 +48,11 @@
   capacidad mientras falte cubrir otra; con una sola máquina manda la grúa.
 - **Capacidad compartida**: tipo de maquinaria y rol laboral declaran la misma
   capacidad (`extraccion`, `carga`, `corte_mecanico`, `corte_manual`,
-  `transporte`, `apoyo`). Se identifica por capacidad, nunca por nombre.
+  `transporte`, `apoyo`, `otra`). Se identifica por capacidad, nunca por nombre.
+  `otra` significa "no participa de la cuadrilla"; dejar la capacidad vacía
+  significa "sin definir" y el sistema infiere por el nombre.
+- **Transporte y "otra" no entran en una plantilla de cuadrilla**: el camión es
+  de la venta y `otra` no participa.
 - **Corte mecánico no es corte manual**: la procesadora es `corte_mecanico` y la
   maneja un operario de corte; el motosierrista es `corte_manual` y no lleva
   máquina. Una máquina no puede declararse `corte_manual` ni `apoyo`.

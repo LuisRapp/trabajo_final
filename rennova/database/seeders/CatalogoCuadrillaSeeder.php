@@ -72,10 +72,10 @@ class CatalogoCuadrillaSeeder extends Seeder
             ->whereNull('comportamiento')
             ->get()
             ->each(function (RolLaboral $rol) {
-                // Una persona sin pistas claras es apoyo: alguien que trabaja
-                // sin maquina propia.
+                // Un rol sin pistas claras no se asume peon: queda como "otra"
+                // hasta que alguien lo declare.
                 $capacidad = CapacidadCuadrilla::inferirPersona((string) $rol->nombre)
-                    ?? CapacidadCuadrilla::APOYO;
+                    ?? CapacidadCuadrilla::OTRA;
 
                 $rol->update(['comportamiento' => $capacidad->value]);
             });

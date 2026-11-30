@@ -97,7 +97,7 @@
                             <option value="{{ $valor }}">{{ \App\Enums\CapacidadCuadrilla::etiqueta($valor) }}</option>
                         @endforeach
                     </select>
-                    <p class="mt-1 text-xs text-tinta-suave">Define qué aporta esta máquina a la cuadrilla (no depende del nombre). El corte manual y el apoyo son solo de personas.</p>
+                    <p class="mt-1 text-xs text-tinta-suave">Define qué aporta esta máquina a la cuadrilla (no depende del nombre). Otra: la máquina no entra en ninguna cuadrilla (topadora, motoniveladora).</p>
                     @error('categoria') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                 </div>
             </form>

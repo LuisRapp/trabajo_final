@@ -183,6 +183,35 @@ test('la capacidad del catalogo manda sobre el nombre del tipo', function () {
         ->toBe([$cargadora->id_maquinaria]);
 });
 
+test('una maquina de capacidad otra no entra en la cuadrilla', function () {
+    $lote = lotePino();
+    $tipoOtra = TipoMaquinaria::factory()->create(['nombre' => 'Topadora', 'categoria' => 'otra']);
+    Maquinaria::factory()->create(['id_tipo_maquinaria' => $tipoOtra->id_tipo_maquinaria]);
+
+    $propuesta = PropuestaAsignacion::factory()->create([
+        'id_lote' => $lote->id_lote,
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'especie' => 'Pino sp',
+        'suggested_machinery_count' => 2,
+    ]);
+
+    $plan = [
+        'requerimientos' => [
+            ['capacidad' => 'carga', 'maquinas' => 1, 'personas' => 1, 'origen' => 'principal'],
+        ],
+    ];
+
+    app(AsignacionCandidatosService::class)->populateProposalCandidates(
+        $propuesta,
+        TaskType::TALA_RASA,
+        'Pino sp',
+        now()->subMonths(24),
+        $plan,
+    );
+
+    expect($propuesta->proposedMaquinarias()->pluck('id_maquinaria')->all())->toBeEmpty();
+});
+
 test('con una sola maquina disponible elige la grua antes que nada', function () {
     $lote = lotePino();
     $tipoGrua = TipoMaquinaria::factory()->create(['nombre' => 'Grúa']);

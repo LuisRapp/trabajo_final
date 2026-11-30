@@ -66,8 +66,8 @@
                                     <td>
                                         <select class="form-input"
                                             wire:model="plantillas.{{ $tipo }}.lineas.{{ $i }}.capacidad">
-                                            @foreach (\App\Enums\CapacidadCuadrilla::cases() as $opcion)
-                                                <option value="{{ $opcion->value }}">{{ $opcion->label() }}</option>
+                                            @foreach (\App\Enums\CapacidadCuadrilla::valuesCuadrilla() as $valor)
+                                                <option value="{{ $valor }}">{{ \App\Enums\CapacidadCuadrilla::etiqueta($valor) }}</option>
                                             @endforeach
                                         </select>
                                     </td>
