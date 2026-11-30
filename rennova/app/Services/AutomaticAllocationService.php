@@ -131,8 +131,8 @@ class AutomaticAllocationService
         $metrics = $this->completarSugerenciasSinHistorico($metrics);
 
         $superficie = (float) ($tarea->superficie_afectada_ha ?? $lote->superficie ?? 0);
-        // Sin superficie de la tarea se usa la del lote: la estimacion por
-        // hectarea deja de ser confiable, asi que la propuesta queda marcada.
+        // Sin superficie propia se usa la del lote, que es la regla: se cargo
+        // cuando se creo el lote. Queda registrado el origen en meta.
         $areaSource = $tarea->superficie_afectada_ha === null ? 'lote_total' : 'tarea';
         [$estimatedPersonDays, $estimatedMachineDays, $estimatedDurationDays, $useDefault] =
             $this->calculateEstimates($superficie, $metrics);
@@ -275,7 +275,7 @@ class AutomaticAllocationService
             'area_source' => $areaSource,
             'kpi' => $metrics['kpi'],
             'confidence' => $useDefault ? 'low' : 'normal',
-            'review_required' => $useDefault || $areaSource === 'lote_total',
+            'review_required' => $useDefault,
             'default_rates' => $useDefault ? [
                 'person_days_per_ha' => (float) $config->valor('personas_por_ha'),
                 'machine_days_per_ha' => (float) $config->valor('maquinarias_por_ha'),

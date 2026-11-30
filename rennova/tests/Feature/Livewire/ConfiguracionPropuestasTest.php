@@ -70,3 +70,32 @@ test('restaurar vuelve a los valores por defecto', function () {
     expect((int) app(PropuestasConfiguracionService::class)->valor('equipo_sugerido'))
         ->toBe((int) config('propuestas.equipo_sugerido'));
 });
+
+test('guarda los usuarios destinatarios de la orden de compra', function () {
+    $primero = \App\Models\Usuario::factory()->create(['email' => 'capataz@rennova.com']);
+    $segundo = \App\Models\Usuario::factory()->create(['email' => 'admin@rennova.com']);
+
+    Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
+        ->test(ConfiguracionPropuestas::class)
+        ->set('destinatarios', [(string) $primero->id, (string) $segundo->id])
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    PropuestasConfiguracionService::limpiarCache();
+
+    expect(app(PropuestasConfiguracionService::class)->destinatariosOrdenCompra())
+        ->toBe([$primero->id, $segundo->id]);
+});
+
+test('la orden de compra usa los usuarios configurados', function () {
+    $destinatario = \App\Models\Usuario::factory()->create(['email' => 'compras@rennova.com']);
+
+    app(PropuestasConfiguracionService::class)->guardarDestinatariosOrdenCompra([$destinatario->id]);
+    PropuestasConfiguracionService::limpiarCache();
+
+    $lote = \App\Models\Lote::factory()->create();
+    $propuesta = \App\Models\PropuestaAsignacion::factory()->for($lote, 'lote')->create();
+
+    expect(\App\Services\PropuestaAsignacionService::resolverDestinatariosOrdenCompra($propuesta))
+        ->toBe(['compras@rennova.com']);
+});

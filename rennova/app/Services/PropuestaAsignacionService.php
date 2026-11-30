@@ -9,6 +9,7 @@ use App\Models\PropuestaAsignacion;
 use App\Models\PropuestaAsignacionEmpleado;
 use App\Models\PropuestaAsignacionInsumo;
 use App\Models\PropuestaAsignacionMaquinaria;
+use App\Models\Usuario;
 use App\Notifications\OrdenCompraPropuestaNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -568,16 +569,31 @@ class PropuestaAsignacionService
      * Resuelve los destinatarios de email para la notificación de orden de compra.
      *
      * Orden de prioridad:
-     * 1. purchase_order_emails configurados
-     * 2. Empleados capataces seleccionados con email
-     * 3. Primer empleado seleccionado con email (fallback)
-     * 4. admin_email (último recurso)
+     * 1. Usuarios configurados en Parámetros de propuestas
+     * 2. purchase_order_emails configurados en el servidor
+     * 3. Empleados capataces seleccionados con email
+     * 4. Primer empleado seleccionado con email (fallback)
+     * 5. admin_email (último recurso)
      *
      * @return array<string>
      */
-    private static function resolverDestinatariosOrdenCompra(PropuestaAsignacion $proposal): array
+    public static function resolverDestinatariosOrdenCompra(PropuestaAsignacion $proposal): array
     {
         $emails = [];
+
+        $idsConfigurados = app(PropuestasConfiguracionService::class)->destinatariosOrdenCompra();
+        if ($idsConfigurados !== []) {
+            $emailsUsuarios = Usuario::query()
+                ->whereIn('id', $idsConfigurados)
+                ->pluck('email')
+                ->map(fn ($email) => trim((string) $email))
+                ->filter()
+                ->all();
+
+            if ($emailsUsuarios !== []) {
+                return array_values(array_unique($emailsUsuarios));
+            }
+        }
 
         foreach ((array) config('mail.purchase_order_emails', []) as $e) {
             $e = trim((string) $e);

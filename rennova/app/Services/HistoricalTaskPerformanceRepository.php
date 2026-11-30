@@ -76,7 +76,7 @@ class HistoricalTaskPerformanceRepository
     ) {
         $since ??= Carbon::today()->subMonths(24);
 
-        $tnPorDia = 'SUM(COALESCE(c.peso_neto, c.peso_bruto - c.tara, 0)) / 1000.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
+        $tnPorDia = 'SUM(COALESCE(c.peso_neto, 0)) / 1000.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
 
         $query = DB::table('carga_empleado as ce')
             ->join('cargas as c', 'c.id_carga', '=', 'ce.id_carga')
@@ -106,7 +106,7 @@ class HistoricalTaskPerformanceRepository
                 'e.nombre',
                 'rl.nombre',
             ])
-            // Ranking: toneladas por dia trabajado; los dias desempatan.
+            // Ranking: toneladas netas por dia trabajado; los dias desempatan.
             ->orderByRaw("{$tnPorDia} DESC, COUNT(DISTINCT pd.id_parte_diario) DESC")
             ->limit($limit);
 
@@ -186,7 +186,7 @@ class HistoricalTaskPerformanceRepository
     ) {
         $since ??= Carbon::today()->subMonths(24);
 
-        $tnPorDia = 'SUM(COALESCE(c.peso_neto, c.peso_bruto - c.tara, 0)) / 1000.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
+        $tnPorDia = 'SUM(COALESCE(c.peso_neto, 0)) / 1000.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
 
         $query = DB::table('carga_maquinaria as cm')
             ->join('cargas as c', 'c.id_carga', '=', 'cm.id_carga')

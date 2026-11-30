@@ -70,6 +70,38 @@
             </div>
         </x-ui.card>
 
+        <x-ui.card class="p-5">
+            <div class="mb-4">
+                <h2 class="type-card-title">Destinatarios de la orden de compra</h2>
+                <p class="mt-0.5 text-xs text-tinta-suave">
+                    Usuarios que reciben el email con los insumos tildados de una propuesta.
+                    Si no marcás ninguno, el aviso va al capataz seleccionado y, si no hay,
+                    al administrador configurado en el servidor.
+                </p>
+            </div>
+
+            @if ($usuarios->isEmpty())
+                <p class="text-sm text-tinta-suave">No hay usuarios cargados.</p>
+            @else
+                <div class="divide-y divide-arena rounded-sm border border-arena">
+                    @foreach ($usuarios as $usuario)
+                        <label class="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-corteza-suave/60"
+                            wire:key="destinatario-{{ $usuario->id }}">
+                            <input autocomplete="off" type="checkbox"
+                                class="rounded border-arena text-pino focus:ring-pino/20"
+                                wire:model="destinatarios" value="{{ (string) $usuario->id }}">
+                            <span class="min-w-0">
+                                <span class="block truncate text-sm font-medium text-tinta">{{ $usuario->name }}</span>
+                                <span class="block truncate text-xs text-tinta-suave">{{ $usuario->email }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+            @endif
+
+            @error('destinatarios.*') <p class="mt-2 text-xs text-tierra">{{ $message }}</p> @enderror
+        </x-ui.card>
+
         <div class="flex flex-wrap items-center justify-end gap-2">
             <x-ui.confirmador
                 accion="restaurar"

@@ -29,6 +29,44 @@ class PropuestasConfiguracionService
      */
     private static array $cache = [];
 
+    /**
+     * Clave de configuracion con los usuarios que reciben la orden de compra.
+     * Se guarda aparte de VALORES porque no es un numero de la pantalla.
+     */
+    public const CLAVE_DESTINATARIOS = 'propuestas_destinatarios_oc';
+
+    /**
+     * IDs de usuario que reciben la orden de compra de una propuesta.
+     *
+     * @return array<int>
+     */
+    public function destinatariosOrdenCompra(): array
+    {
+        $valor = ConfiguracionService::obtener(self::CLAVE_DESTINATARIOS);
+        $ids = is_string($valor) ? json_decode($valor, true) : $valor;
+
+        if (! is_array($ids)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(array_map('intval', $ids))));
+    }
+
+    /**
+     * @param  array<int|string>  $ids
+     */
+    public function guardarDestinatariosOrdenCompra(array $ids): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+
+        ConfiguracionService::establecer(
+            self::CLAVE_DESTINATARIOS,
+            json_encode($ids),
+            'Propuestas de asignación: usuarios que reciben la orden de compra',
+            'json'
+        );
+    }
+
     public function valor(string $clave, $default = null)
     {
         if (array_key_exists($clave, self::$cache)) {

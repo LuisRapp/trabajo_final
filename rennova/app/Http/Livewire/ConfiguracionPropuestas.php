@@ -3,6 +3,7 @@
 namespace App\Http\Livewire;
 
 use App\Http\Livewire\Traits\MensajesErrorUsuario;
+use App\Models\Usuario;
 use App\Services\PropuestasConfiguracionService;
 use Livewire\Component;
 
@@ -20,16 +21,30 @@ class ConfiguracionPropuestas extends Component
 
     public $dias_por_ha = 5;
 
+    /**
+     * Usuarios que reciben la orden de compra de una propuesta.
+     *
+     * @var array<int|string>
+     */
+    public $destinatarios = [];
+
+    public $usuarios;
+
     public function mount(): void
     {
+        $this->usuarios = Usuario::orderBy('name')->get();
         $this->cargar();
     }
 
     public function cargar(): void
     {
-        foreach (app(PropuestasConfiguracionService::class)->valores() as $clave => $valor) {
+        $servicio = app(PropuestasConfiguracionService::class);
+
+        foreach ($servicio->valores() as $clave => $valor) {
             $this->{$clave} = $valor;
         }
+
+        $this->destinatarios = array_map('strval', $servicio->destinatariosOrdenCompra());
     }
 
     protected function rules(): array
@@ -40,6 +55,8 @@ class ConfiguracionPropuestas extends Component
             'personas_por_ha' => 'required|numeric|min:0',
             'maquinarias_por_ha' => 'required|numeric|min:0',
             'dias_por_ha' => 'required|numeric|min:0.01',
+            'destinatarios' => 'array',
+            'destinatarios.*' => 'exists:usuarios,id',
         ];
     }
 
@@ -61,6 +78,7 @@ class ConfiguracionPropuestas extends Component
 
         try {
             app(PropuestasConfiguracionService::class)->guardar($this->valoresFormulario());
+            app(PropuestasConfiguracionService::class)->guardarDestinatariosOrdenCompra($this->destinatarios ?? []);
             $this->cargar();
             session()->flash('message', 'Parámetros de propuestas guardados correctamente.');
         } catch (\Throwable $e) {

@@ -106,7 +106,7 @@ class LotePlanificacionTareas extends Component
             $this->validate([
                 'tareas' => 'required|array|min:1',
                 'tareas.*.tipo_tarea' => 'required|in:'.implode(',', array_map(fn ($c) => $c->value, TaskType::cases())),
-                'tareas.*.superficie_afectada_ha' => 'required|numeric|min:0.01',
+                'tareas.*.superficie_afectada_ha' => 'nullable|numeric|min:0.01',
                 'tareas.*.observaciones' => 'nullable|string|max:500',
             ]);
 

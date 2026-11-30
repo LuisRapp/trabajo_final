@@ -72,9 +72,9 @@ test('sin historico respeta los parametros ajustados por el usuario', function (
         ->and((float) $propuesta->meta['default_rates']['person_days_per_ha'])->toBe(4.0);
 });
 
-test('una tarea sin superficie propia queda marcada como estimada sobre el lote', function () {
-    // S7: sin superficie de tarea se usaba la superficie total del lote y las
-    // metricas por hectarea quedaban infladas en silencio.
+test('sin superficie propia la tarea usa la del lote sin marcarse como dudosa', function () {
+    // Regla: la superficie se carga al crear el lote. Si no se rectifica en la
+    // tarea, se usa la del lote y no es una estimacion de baja confianza.
     [$lote] = loteConTareaParaPropuestas(
         ['superficie' => 80],
         ['superficie_afectada_ha' => null],
@@ -84,8 +84,39 @@ test('una tarea sin superficie propia queda marcada como estimada sobre el lote'
     $propuesta = collect($resultado['proposals'])->first();
 
     expect($propuesta->meta['area_source'])->toBe('lote_total')
-        ->and($propuesta->meta['review_required'])->toBeTrue()
+        ->and($propuesta->meta['review_required'])->toBeTrue() // sigue siendo baja confianza por falta de historico
         ->and((float) $propuesta->superficie_ha)->toBe(80.0);
+});
+
+test('con historico, la superficie del lote no marca la propuesta como dudosa', function () {
+    // review_required tiene que salir solo por falta de historico, no por usar
+    // la superficie del lote.
+    [$lote, $tarea] = loteConTareaParaPropuestas(
+        ['superficie' => 80],
+        ['superficie_afectada_ha' => null],
+    );
+
+    $empleado = \App\Models\Empleado::factory()->create();
+
+    // 5 corridas separadas por mas de 7 dias: la cascada llega a task+species.
+    foreach ([100, 80, 60, 40, 20] as $dias) {
+        $pd = \App\Models\ParteDiario::factory()->create([
+            'id_lote' => $lote->id_lote,
+            'id_lote_tarea' => $tarea->id_lote_tarea,
+            'fecha' => now()->subDays($dias)->toDateString(),
+            'es_dia_caido' => false,
+            'tipo_tarea' => TaskType::TALA_RASA->value,
+        ]);
+        $pd->empleados()->attach($empleado->id_empleado);
+    }
+
+    $resultado = PropuestaAsignacionService::generar($lote->id_lote);
+    $propuesta = collect($resultado['proposals'])->first();
+
+    expect($propuesta->meta['fallback_used'])->toBe('task+species')
+        ->and($propuesta->meta['samples']['runs'])->toBe(5)
+        ->and($propuesta->meta['area_source'])->toBe('lote_total')
+        ->and($propuesta->meta['review_required'])->toBeFalse();
 });
 
 test('los insumos sugeridos se persisten sin seleccionar', function () {

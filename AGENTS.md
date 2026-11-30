@@ -30,8 +30,13 @@
   (`configurar-propuestas`, `config/propuestas.php`). El proceso no estima en
   cero por falta de configuración; el 0 solo aparece como dato real (tarea hecha
   a mano).
+- **Superficie**: se carga al crear el lote. En la tarea es opcional; si no se
+  rectifica, la tarea usa la superficie del lote y eso no es un error.
+- **Destinatarios de la orden de compra**: usuarios elegidos en Parámetros de
+  propuestas. Sin ninguno, cae al capataz seleccionado y después al admin del
+  servidor.
 - El ranking de candidatos se ordena por **toneladas por día** del histórico
-  (`peso_neto`, o `peso_bruto - tara`), con los días de historial como desempate.
+  (`peso_neto`), con los días de historial como desempate.
 - **Una máquina por tipo**: la grúa carga al camión y el skidder saca los árboles
   del monte. La selección no repite un tipo conocido (dos grúas o dos skidders no
   aportan); con una sola máquina manda la grúa.
