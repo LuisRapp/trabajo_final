@@ -94,6 +94,14 @@
                     </div>
                     @endif
 
+                    @if (($aceptacion['con_metrica'] ?? 0) > 0)
+                        <p class="mb-3 text-xs text-tinta-suave">
+                            Aceptación (últimos 90 días):
+                            <strong class="text-tinta">{{ $aceptacion['sin_cambios'] }} de {{ $aceptacion['con_metrica'] }}</strong>
+                            propuestas aplicadas se confirmaron sin cambios ({{ $aceptacion['porcentaje'] }}%).
+                        </p>
+                    @endif
+
                     <x-ui.table-container>
                         <table class="data-table">
                             <thead>

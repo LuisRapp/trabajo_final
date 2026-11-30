@@ -287,6 +287,9 @@ class AllocationProposals extends Component
 
     public function render()
     {
-        return view('livewire.allocation-proposals');
+        return view('livewire.allocation-proposals', [
+            // Medición del proceso: cuántas propuestas se confirmaron tal cual.
+            'aceptacion' => PropuestaAsignacionService::resumenAceptacion(),
+        ]);
     }
 }

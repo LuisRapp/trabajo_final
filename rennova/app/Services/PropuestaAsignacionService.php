@@ -208,7 +208,7 @@ class PropuestaAsignacionService
             DB::transaction(function () use ($proposalId, &$message) {
                 /** @var PropuestaAsignacion $proposal */
                 $proposal = PropuestaAsignacion::query()
-                    ->with(['lote', 'proposedEmployees', 'proposedMaquinarias'])
+                    ->with(['lote', 'proposedEmployees', 'proposedMaquinarias', 'proposedInsumos'])
                     ->lockForUpdate()
                     ->findOrFail((int) $proposalId);
 
@@ -272,6 +272,23 @@ class PropuestaAsignacionService
                 if (! empty($busyMaquinarias)) {
                     throw new \RuntimeException('Algunas maquinarias ya estan asignadas a otros lotes en proceso.');
                 }
+
+                $insumosIds = $proposal->proposedInsumos
+                    ->where('selected', true)
+                    ->pluck('id_insumo')
+                    ->map(fn ($v) => (int) $v)
+                    ->values()
+                    ->toArray();
+
+                // Medicion de aceptacion: se compara lo aplicado con lo que el
+                // sistema habia propuesto al generar la propuesta.
+                $meta['aplicacion'] = self::resumirAplicacion(
+                    $meta['seleccion_inicial'] ?? null,
+                    $empleadosIds,
+                    $maquinariasIds,
+                    $insumosIds
+                );
+                $proposal->meta = $meta;
 
                 self::cerrarPropuestasCompetidoras($proposal);
 
@@ -463,6 +480,77 @@ class PropuestaAsignacionService
         $reason = $meta['default_rates']['reason'] ?? null;
 
         return $reason === 'sin_historico';
+    }
+
+    /**
+     * Compara lo aplicado contra lo propuesto y resume los cambios.
+     *
+     * @param  array<string, mixed>|null  $inicial
+     * @param  array<int>  $empleados
+     * @param  array<int>  $maquinarias
+     * @param  array<int>  $insumos
+     * @return array<string, mixed>
+     */
+    public static function resumirAplicacion(?array $inicial, array $empleados, array $maquinarias, array $insumos): array
+    {
+        $final = [
+            'empleados' => array_values(array_map('intval', $empleados)),
+            'maquinarias' => array_values(array_map('intval', $maquinarias)),
+            'insumos' => array_values(array_map('intval', $insumos)),
+        ];
+
+        if ($inicial === null) {
+            // Propuesta generada antes de existir la medicion.
+            return ['empleados' => $final['empleados'], 'maquinarias' => $final['maquinarias'], 'insumos' => $final['insumos'], 'modificada' => null];
+        }
+
+        $cambios = [];
+        $modificada = false;
+
+        foreach ($final as $recurso => $ids) {
+            $previos = array_map('intval', (array) ($inicial[$recurso] ?? []));
+            $agregados = array_values(array_diff($ids, $previos));
+            $quitados = array_values(array_diff($previos, $ids));
+
+            $cambios[$recurso] = ['agregados' => count($agregados), 'quitados' => count($quitados)];
+            $modificada = $modificada || $agregados !== [] || $quitados !== [];
+        }
+
+        return [
+            'empleados' => $final['empleados'],
+            'maquinarias' => $final['maquinarias'],
+            'insumos' => $final['insumos'],
+            'modificada' => $modificada,
+            'cambios' => $cambios,
+        ];
+    }
+
+    /**
+     * Resumen de aceptación de las propuestas aplicadas.
+     *
+     * Mide el proceso, no a la persona: cuántas propuestas se confirmaron tal
+     * cual las propuso el sistema.
+     *
+     * @return array{total: int, con_metrica: int, sin_cambios: int, con_cambios: int, porcentaje: ?float}
+     */
+    public static function resumenAceptacion(int $dias = 90): array
+    {
+        $aplicadas = PropuestaAsignacion::query()
+            ->whereNotNull('applied_at')
+            ->where('applied_at', '>=', now()->subDays($dias))
+            ->get(['id_allocation_proposal', 'meta']);
+
+        $conMetrica = $aplicadas->filter(fn ($p) => data_get($p->meta, 'aplicacion.modificada') !== null);
+        $sinCambios = $conMetrica->filter(fn ($p) => data_get($p->meta, 'aplicacion.modificada') === false)->count();
+        $total = $conMetrica->count();
+
+        return [
+            'total' => $aplicadas->count(),
+            'con_metrica' => $total,
+            'sin_cambios' => $sinCambios,
+            'con_cambios' => $total - $sinCambios,
+            'porcentaje' => $total > 0 ? round($sinCambios * 100 / $total, 1) : null,
+        ];
     }
 
     /**

@@ -602,6 +602,84 @@ test('el detalle muestra la cuadrilla y lo que falta', function () {
         ->assertSee('Corte mecánico');
 });
 
+test('confirmar sin cambios marca la propuesta como no modificada', function () {
+    $lote = \App\Models\Lote::factory()->create(['estado' => 'activo']);
+    $empleado = \App\Models\Empleado::factory()->create();
+
+    $propuesta = \App\Models\PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'meta' => ['seleccion_inicial' => ['empleados' => [$empleado->id_empleado], 'maquinarias' => [], 'insumos' => []]],
+    ]);
+
+    \App\Models\PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    $this->mock(\App\Services\AutomaticAllocationService::class)->shouldIgnoreMissing();
+
+    \Livewire\Livewire::actingAs($this->usuario)
+        ->test(\App\Http\Livewire\AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar');
+
+    $propuesta->refresh();
+
+    expect($propuesta->meta['aplicacion']['modificada'])->toBeFalse()
+        ->and($propuesta->meta['aplicacion']['cambios']['empleados'])->toBe(['agregados' => 0, 'quitados' => 0]);
+});
+
+test('confirmar con una seleccion distinta marca la propuesta como modificada', function () {
+    $lote = \App\Models\Lote::factory()->create(['estado' => 'activo']);
+    $propuesto = \App\Models\Empleado::factory()->create();
+    $otro = \App\Models\Empleado::factory()->create();
+
+    $propuesta = \App\Models\PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'meta' => ['seleccion_inicial' => ['empleados' => [$propuesto->id_empleado], 'maquinarias' => [], 'insumos' => []]],
+    ]);
+
+    \App\Models\PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $otro->id_empleado,
+        'selected' => true,
+    ]);
+
+    $this->mock(\App\Services\AutomaticAllocationService::class)->shouldIgnoreMissing();
+
+    \Livewire\Livewire::actingAs($this->usuario)
+        ->test(\App\Http\Livewire\AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar');
+
+    $propuesta->refresh();
+
+    expect($propuesta->meta['aplicacion']['modificada'])->toBeTrue()
+        ->and($propuesta->meta['aplicacion']['cambios']['empleados'])->toBe(['agregados' => 1, 'quitados' => 1]);
+});
+
+test('el resumen de aceptacion cuenta solo las propuestas con medicion', function () {
+    $lote = \App\Models\Lote::factory()->create();
+
+    \App\Models\PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create([
+        'meta' => ['aplicacion' => ['modificada' => false]],
+    ]);
+    \App\Models\PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create([
+        'meta' => ['aplicacion' => ['modificada' => true]],
+    ]);
+    // Aplicada antes de existir la medicion: no entra en el porcentaje.
+    \App\Models\PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create([
+        'meta' => ['confidence' => 'normal'],
+    ]);
+
+    $resumen = \App\Services\PropuestaAsignacionService::resumenAceptacion();
+
+    expect($resumen['total'])->toBe(3)
+        ->and($resumen['con_metrica'])->toBe(2)
+        ->and($resumen['sin_cambios'])->toBe(1)
+        ->and($resumen['con_cambios'])->toBe(1)
+        ->and($resumen['porcentaje'])->toBe(50.0);
+});
+
 test('no confirma una propuesta sin recursos seleccionados', function () {
     // Antes decia "Propuesta confirmada y aplicada" aunque no hubiera nada tildado
     // y el lote quedaba igual: exito falso.

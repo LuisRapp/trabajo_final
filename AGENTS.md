@@ -56,6 +56,10 @@
   cruza personal y maquinaria por esa correspondencia.
 - Los insumos sugeridos son candidatos sin tildar: el usuario elige y solo lo
   tildado entra en la orden de compra.
+- **Se mide la aceptación**: al generar se guarda `meta.seleccion_inicial` (qué
+  propuso el sistema) y al confirmar `meta.aplicacion` (qué se aplicó y si hubo
+  cambios). El listado de propuestas muestra el porcentaje confirmado sin
+  cambios de los últimos 90 días.
 
 ## Inventario
 - Nunca stock negativo: toda salida valida disponibilidad antes de confirmar.

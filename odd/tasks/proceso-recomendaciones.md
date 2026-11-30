@@ -47,6 +47,7 @@ Rama: `fix/proceso-recomendaciones` · Entrega: `ask-on-risk` · Runner: `./vend
 | U20 | S16 | inline | hecho | disponibilidad por capacidad (`AsignacionDisponibilidadService`) como única fuente de la regla de ocupación |
 | U21 | S16 | inline | hecho | candidatos desde el plan (pool por capacidad, operarios 1:1) y detalle explicando cuadrillas y faltantes |
 | U22 | S16 | inline | hecho | pantalla de plantillas en Parámetros de propuestas (etapa 3) |
+| U23 | S17 | inline | hecho | medición de aceptación (`seleccion_inicial` / `aplicacion`) y resumen en el listado |
 
 ## Log
 
@@ -89,3 +90,5 @@ Rama: `fix/proceso-recomendaciones` · Entrega: `ask-on-risk` · Runner: `./vend
 - **L30** (2026-11-30). Suite: 910 passed. SQL de las consultas nuevas validado contra Postgres 15 en una transacción con rollback (la base de desarrollo no tiene la migración nueva porque el contenedor corre la imagen de producción).
 
 - **L31** (2026-11-30). Etapa 3: las plantillas se editan en Parámetros de propuestas (rendimiento, líneas con capacidad/cantidad/provisión y respaldo, agregar y quitar líneas). Se persisten en `configuracions` bajo la clave `propuestas_plantillas`; el planificador las lee de ahí y, si no hay override, usa las de `config/propuestas.php`. `restaurar` devuelve las de fábrica.
+
+- **L32** (2026-11-30). Medición de aceptación: `meta.seleccion_inicial` al generar, `meta.aplicacion` al confirmar (ids aplicados, `modificada`, cambios por recurso). `PropuestaAsignacionService::resumenAceptacion()` cuenta solo las propuestas con medición y el listado muestra el porcentaje confirmado sin cambios de los últimos 90 días. Cierra el plan original del audit.

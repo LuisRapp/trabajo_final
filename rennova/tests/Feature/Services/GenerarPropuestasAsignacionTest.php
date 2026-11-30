@@ -159,6 +159,16 @@ test('con historico, la superficie del lote no marca la propuesta como dudosa', 
         ->and($propuesta->meta['review_required'])->toBeFalse();
 });
 
+test('la generacion guarda la seleccion propuesta para medir aceptacion', function () {
+    [$lote] = loteConTareaParaPropuestas();
+
+    $resultado = \App\Services\PropuestaAsignacionService::generar($lote->id_lote);
+    $propuesta = collect($resultado['proposals'])->first();
+
+    expect($propuesta->meta['seleccion_inicial'])->toBeArray()
+        ->and($propuesta->meta['seleccion_inicial'])->toHaveKeys(['empleados', 'maquinarias', 'insumos']);
+});
+
 test('los insumos sugeridos se persisten sin seleccionar', function () {
     // S8: se guardaban con selected = true y una orden de compra de 10 insumos
     // salia sin que el usuario eligiera nada.

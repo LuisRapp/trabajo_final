@@ -84,6 +84,8 @@ class AutomaticAllocationService
             plan: $plan
         );
 
+        $this->registrarSeleccionInicial($proposal);
+
         return $proposal;
     }
 
@@ -159,6 +161,8 @@ class AutomaticAllocationService
             plan: $plan
         );
 
+        $this->registrarSeleccionInicial($proposal);
+
         return $proposal;
     }
 
@@ -205,6 +209,24 @@ class AutomaticAllocationService
         }
 
         return [$selected, $runs];
+    }
+
+    /**
+     * Guarda qué propuso el sistema, para poder medir después si el usuario lo
+     * aceptó tal cual o lo corrigió.
+     */
+    private function registrarSeleccionInicial(PropuestaAsignacion $proposal): void
+    {
+        $proposal->load(['proposedEmployees', 'proposedMaquinarias', 'proposedInsumos']);
+
+        $meta = $proposal->meta ?? [];
+        $meta['seleccion_inicial'] = [
+            'empleados' => $proposal->proposedEmployees->where('selected', true)->pluck('id_empleado')->map(fn ($v) => (int) $v)->values()->all(),
+            'maquinarias' => $proposal->proposedMaquinarias->where('selected', true)->pluck('id_maquinaria')->map(fn ($v) => (int) $v)->values()->all(),
+            'insumos' => $proposal->proposedInsumos->where('selected', true)->pluck('id_insumo')->map(fn ($v) => (int) $v)->values()->all(),
+        ];
+        $proposal->meta = $meta;
+        $proposal->save();
     }
 
     /**
