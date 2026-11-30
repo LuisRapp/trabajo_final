@@ -3,7 +3,15 @@
         title="Kits de Mantenimiento Preventivo"
         description="Definí qué insumos necesita cada maquinaria para su mantenimiento preventivo."
         icon="wrench-screwdriver"
-    />
+    >
+        <x-slot:actions>
+            @canany(['crear-kits-mantenimiento', 'editar-kits-mantenimiento'])
+                <x-ui.button variant="primary" icon="plus" wire:click="nuevo">
+                    Nuevo kit
+                </x-ui.button>
+            @endcanany
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if (session()->has('message'))
         <x-ui.alert variant="success" class="mb-6">
@@ -17,31 +25,22 @@
         </x-ui.alert>
     @endif
 
-    <x-tab-nav :tabs="[
-        ['value' => 'nuevo', 'label' => $editando_kit ? 'Editar Kit' : 'Nuevo Kit', 'icon' => $editando_kit ? 'pencil-square' : 'plus', 'can' => auth()->user()?->canAny(['crear-kits-mantenimiento', 'editar-kits-mantenimiento']) ?? false],
-        ['value' => 'listado', 'label' => 'Listado de Kits', 'icon' => 'list-bullet'],
-    ]" activeTab="{{ $tab_activo }}" tabProperty="tab_activo" />
+    @canany(['crear-kits-mantenimiento', 'editar-kits-mantenimiento'])
+        <x-ui.slide-over
+            :show="$tab_activo === 'nuevo'"
+            :title="$editando_kit && $maquinaria_kit ? 'Kit de ' . $maquinaria_kit->modelo : 'Configurar un kit nuevo'"
+            icon="wrench-screwdriver"
+            size="xl"
+            close="cerrarPanel"
+        >
+            <div>
+                @if ($maquinaria_seleccionada)
+                    <p class="mb-3 text-xs text-tinta-suave">
+                        {{ $items_count }} {{ $items_count === 1 ? 'insumo' : 'insumos' }} en el kit
+                    </p>
+                @endif
 
-    @if ($tab_activo === 'nuevo')
-        @canany(['crear-kits-mantenimiento', 'editar-kits-mantenimiento'])
-            <x-ui.card>
-                <x-ui.card-header>
-                    @if ($editando_kit && $maquinaria_kit)
-                        Kit de {{ $maquinaria_kit->modelo }} ({{ optional($maquinaria_kit->tipoMaquinaria)->nombre ?? 'Sin tipo' }})
-                    @else
-                        Configurar un kit nuevo
-                    @endif
-
-                    <x-slot:actions>
-                        @if ($maquinaria_seleccionada)
-                            <span class="text-xs text-tinta-suave">
-                                {{ $items_count }} {{ $items_count === 1 ? 'insumo' : 'insumos' }} en el kit
-                            </span>
-                        @endif
-                    </x-slot:actions>
-                </x-ui.card-header>
-
-                <div class="p-4">
+                <div>
                     <form autocomplete="off" wire:submit.prevent="guardar">
                         <div class="mb-4">
                             <label for="maquinaria_seleccionada" class="mb-1.5 block text-xs font-semibold text-tinta">
@@ -224,10 +223,17 @@
                         @endif
                     </form>
                 </div>
-            </x-ui.card>
-        @endcanany
-    @elseif ($tab_activo === 'listado')
-        <x-ui.card>
+            </div>
+
+            <x-slot:footer>
+                <x-ui.button variant="secondary" icon="x-mark" wire:click="cerrarPanel">
+                    Listo
+                </x-ui.button>
+            </x-slot:footer>
+        </x-ui.slide-over>
+    @endcanany
+
+    <x-ui.card>
             <x-ui.card-header title="Kits configurados">
                 <x-slot:actions>
                     @if (count($kits_registrados) > 0)
@@ -295,5 +301,4 @@
                 @endif
             </div>
         </x-ui.card>
-    @endif
 </div>

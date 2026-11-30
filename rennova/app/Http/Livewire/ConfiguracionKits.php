@@ -133,6 +133,20 @@ class ConfiguracionKits extends Component
         $this->resetValidation();
     }
 
+    public function nuevo(): void
+    {
+        $this->resetearFormulario();
+        $this->resetValidation();
+        $this->tab_activo = 'nuevo';
+    }
+
+    public function cerrarPanel(): void
+    {
+        $this->tab_activo = 'listado';
+        $this->resetearFormulario();
+        $this->resetValidation();
+    }
+
     public function guardar(): void
     {
         $this->authorize($this->item_id ? 'editar-kits-mantenimiento' : 'crear-kits-mantenimiento');

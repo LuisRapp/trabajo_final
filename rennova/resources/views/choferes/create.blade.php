@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="page-shell">
-    <x-ui.page-header title="Nuevo Chofer" icon="plus">
+    <x-ui.page-header title="Nuevo Chofer" icon="plus" description="Alta de un chofer asociado a un cliente.">
         <x-slot:actions>
             <a href="{{ route('choferes.index') }}" class="btn-secondary">
                 <flux:icon.arrow-left class="size-4" />

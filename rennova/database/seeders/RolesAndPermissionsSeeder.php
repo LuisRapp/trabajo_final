@@ -16,13 +16,11 @@ class RolesAndPermissionsSeeder extends Seeder
         // Reset cached roles and permissions
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // Solo siembra en una base nueva. En un redeploy no resetea los roles
-        // ni los permisos que el usuario haya ajustado desde la UI.
-        if (! app()->environment('testing') && Permission::count() > 0) {
-            $this->command->info('Roles y permisos ya existen; no se resetean.');
-
-            return;
-        }
+        // Los permisos se crean SIEMPRE (firstOrCreate es idempotente): si se
+        // agrega un modulo nuevo, tiene que llegar a las bases existentes.
+        // Los roles, en cambio, no se resetean en un redeploy para no pisar
+        // ajustes hechos desde la UI.
+        $baseNueva = Permission::count() === 0;
 
         // Definir los módulos del sistema
         $modules = [
@@ -89,6 +87,16 @@ class RolesAndPermissionsSeeder extends Seeder
         $operadorRole = Role::firstOrCreate(['name' => 'Operador', 'guard_name' => 'web']);
         $contadorRole = Role::firstOrCreate(['name' => 'Contador', 'guard_name' => 'web']);
         $vendedorRole = Role::firstOrCreate(['name' => 'Vendedor', 'guard_name' => 'web']);
+
+        // Base ya sembrada: se agregan los permisos faltantes (arriba) y el
+        // Administrador recibe todos. El resto de los roles queda intacto.
+        if (! $baseNueva) {
+            $adminRole->givePermissionTo(Permission::all());
+            app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+            $this->command->info('Permisos nuevos sincronizados. Los roles no se resetean.');
+
+            return;
+        }
 
         // Limpiar permisos anteriores de los roles
         $adminRole->syncPermissions([]);

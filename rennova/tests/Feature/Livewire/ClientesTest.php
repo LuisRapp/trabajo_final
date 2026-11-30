@@ -60,3 +60,44 @@ test('puede eliminar un cliente', function () {
 
     expect($cliente->fresh()->trashed())->toBeTrue();
 });
+
+test('el panel de alta arranca vacio aunque antes se haya editado un registro', function () {
+    $user = usuarioConPermisos(['crear-clientes', 'editar-clientes']);
+    $cliente = Cliente::factory()->create(['razon_social' => 'Cliente Viejo', 'cuit' => '30111222333']);
+
+    Livewire::actingAs($user)
+        ->test(Clientes::class)
+        ->call('editar', $cliente->id_cliente)
+        ->assertSet('tab_activo', 'nuevo')
+        ->assertSet('razon_social', 'Cliente Viejo')
+        ->call('nuevo')
+        ->assertSet('tab_activo', 'nuevo')
+        ->assertSet('cliente_id', null)
+        ->assertSet('razon_social', null)
+        ->assertSet('cuit', null);
+});
+
+test('cerrar el panel vuelve al listado y limpia el formulario', function () {
+    $user = usuarioConPermisos(['crear-clientes', 'editar-clientes']);
+
+    Livewire::actingAs($user)
+        ->test(Clientes::class)
+        ->call('nuevo')
+        ->set('razon_social', 'Borrador descartado')
+        ->call('cerrarPanel')
+        ->assertSet('tab_activo', 'listado')
+        ->assertSet('razon_social', null)
+        ->assertHasNoErrors();
+});
+
+test('el panel sigue abierto si la validacion falla', function () {
+    $user = usuarioConPermisos(['crear-clientes', 'editar-clientes']);
+
+    Livewire::actingAs($user)
+        ->test(Clientes::class)
+        ->call('nuevo')
+        ->set('razon_social', '')
+        ->call('guardar')
+        ->assertHasErrors(['razon_social'])
+        ->assertSet('tab_activo', 'nuevo');
+});

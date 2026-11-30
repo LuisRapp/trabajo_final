@@ -57,6 +57,20 @@ class Clientes extends Component
         $this->resetPage();
     }
 
+    public function nuevo(): void
+    {
+        $this->resetCampos();
+        $this->resetValidation();
+        $this->tab_activo = 'nuevo';
+    }
+
+    public function cerrarPanel(): void
+    {
+        $this->tab_activo = 'listado';
+        $this->resetCampos();
+        $this->resetValidation();
+    }
+
     public function guardar()
     {
         $this->authorize($this->cliente_id ? 'editar-clientes' : 'crear-clientes');

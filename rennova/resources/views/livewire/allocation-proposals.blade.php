@@ -1,5 +1,5 @@
 @php use App\Enums\EstadoPropuesta; @endphp
-<div class="w-full">
+<div class="page-shell">
     @if(!empty($loteId))
         @php $loteActual = $this->loteParaGenerar; @endphp
         <x-ui.page-header
@@ -23,6 +23,12 @@
     @endif
 
     @if(empty($loteId))
+        <x-ui.page-header
+            title="Propuestas de asignación"
+            description="Se generan a partir del histórico. Confirmá una para cargar las asignaciones del lote."
+            icon="sparkles"
+        />
+
         <x-tab-nav :tabs="[
             ['value' => true, 'label' => 'Propuestas', 'icon' => 'bolt', 'set' => ['mostrar_listado', true]],
             ['value' => false, 'label' => 'Detalle / Confirmar', 'icon' => 'clipboard-document-list', 'set' => ['mostrar_listado', false], 'disabled' => ! $selected_proposal_id],
