@@ -122,9 +122,10 @@
             <div class="mb-4">
                 <h2 class="type-card-title">Destinatarios de la orden de compra</h2>
                 <p class="mt-0.5 text-xs text-tinta-suave">
-                    Usuarios que reciben el email con los insumos tildados de una propuesta.
-                    Si no marcás ninguno, el aviso va al capataz seleccionado y, si no hay,
-                    al administrador configurado en el servidor.
+                    Usuarios que reciben el email con los insumos tildados y sus cantidades para la
+                    primera semana. Si no marcás ninguno, se usa la lista
+                    <code>PURCHASE_ORDER_EMAILS</code> del servidor y, si tampoco está, el
+                    administrador configurado ahí.
                 </p>
             </div>
 

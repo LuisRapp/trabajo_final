@@ -84,6 +84,9 @@ class AutomaticAllocationService
             plan: $plan
         );
 
+        // La orden de compra cubre la primera semana: se estima ahora para que
+        // el detalle muestre las cantidades antes de confirmar.
+        $this->insumosService->ensureWeek1SupplyEstimates($proposal);
         $this->registrarSeleccionInicial($proposal);
 
         return $proposal;
@@ -161,6 +164,9 @@ class AutomaticAllocationService
             plan: $plan
         );
 
+        // La orden de compra cubre la primera semana: se estima ahora para que
+        // el detalle muestre las cantidades antes de confirmar.
+        $this->insumosService->ensureWeek1SupplyEstimates($proposal);
         $this->registrarSeleccionInicial($proposal);
 
         return $proposal;

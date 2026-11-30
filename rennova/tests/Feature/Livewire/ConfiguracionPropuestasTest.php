@@ -140,6 +140,25 @@ test('guarda los usuarios destinatarios de la orden de compra', function () {
         ->toBe([$primero->id, $segundo->id]);
 });
 
+test('sin configuracion no se usa el email del empleado de la propuesta', function () {
+    // Los emails de los empleados son personales: la orden es de la empresa.
+    config(['mail.purchase_order_emails' => [], 'mail.admin_email' => null]);
+
+    $lote = \App\Models\Lote::factory()->create();
+    $propuesta = \App\Models\PropuestaAsignacion::factory()->for($lote, 'lote')->create();
+    $empleado = \App\Models\Empleado::factory()->create(['email' => 'empleado@rennova.com']);
+
+    \App\Models\PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    $propuesta->load('proposedEmployees.empleado');
+
+    expect(\App\Services\PropuestaAsignacionService::resolverDestinatariosOrdenCompra($propuesta))->toBe([]);
+});
+
 test('la orden de compra usa los usuarios configurados', function () {
     $destinatario = \App\Models\Usuario::factory()->create(['email' => 'compras@rennova.com']);
 

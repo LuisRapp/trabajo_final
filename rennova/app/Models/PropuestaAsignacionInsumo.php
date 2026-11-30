@@ -17,6 +17,8 @@ class PropuestaAsignacionInsumo extends Model
         'id_allocation_proposal',
         'id_insumo',
         'cantidad_semana_1',
+        'stock_disponible',
+        'cantidad_a_comprar',
         'costo_estimado_semana_1',
         'selected',
     ];
@@ -24,6 +26,8 @@ class PropuestaAsignacionInsumo extends Model
     protected $casts = [
         'selected' => 'boolean',
         'cantidad_semana_1' => 'decimal:2',
+        'stock_disponible' => 'decimal:2',
+        'cantidad_a_comprar' => 'decimal:2',
         'costo_estimado_semana_1' => 'decimal:2',
     ];
 

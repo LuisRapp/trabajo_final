@@ -285,6 +285,7 @@
                                     </p>
                                 @endif
                             </x-ui.card>
+                        </div>
 
                         @if (! empty($selectedProposal->meta['review_required']))
                             <x-ui.alert variant="warning" class="mb-4" dismissible="false">
@@ -395,17 +396,21 @@
                                                     <label class="w-full text-sm" for="api-{{ $row->id_allocation_proposal_insumo }}">
                                                         <div class="font-semibold text-tinta">{{ $row->insumo->nombre ?? '' }}</div>
                                                         <div class="text-xs text-tinta-suave">
-                                                            {{ $row->insumo->unidadMedida->nombre ?? '' }}
+                                                            @php $unidad = $row->insumo->unidadMedida->nombre ?? ''; @endphp
                                                             @if(!is_null($row->cantidad_semana_1))
-                                                                · cant. semana 1: <strong>{{ $row->cantidad_semana_1 }}</strong>
+                                                                · necesita: <strong>{{ rtrim(rtrim(number_format((float) $row->cantidad_semana_1, 2, ',', '.'), '0'), ',') }}</strong> {{ $unidad }}
+                                                                · en stock: <strong>{{ rtrim(rtrim(number_format((float) ($row->stock_disponible ?? 0), 2, ',', '.'), '0'), ',') }}</strong>
+                                                                @if((float) ($row->cantidad_a_comprar ?? 0) > 0)
+                                                                    · a comprar: <strong class="text-tierra">{{ rtrim(rtrim(number_format((float) $row->cantidad_a_comprar, 2, ',', '.'), '0'), ',') }}</strong>
+                                                                @else
+                                                                    · <strong class="text-pino">cubierto por stock, se retira</strong>
+                                                                @endif
                                                             @else
-                                                                · cant. semana 1: <strong>N/A</strong>
+                                                                · sin consumo histórico: no se puede estimar
                                                             @endif
 
                                                             @if(!is_null($row->costo_estimado_semana_1))
-                                                                · costo: <strong>${{ $row->costo_estimado_semana_1 }}</strong>
-                                                            @else
-                                                                · costo: <strong>N/A</strong>
+                                                                · costo de compra: <strong>${{ rtrim(rtrim(number_format((float) $row->costo_estimado_semana_1, 2, ',', '.'), '0'), ',') }}</strong>
                                                             @endif
                                                         </div>
                                                     </label>

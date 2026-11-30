@@ -313,6 +313,58 @@ class HistoricalTaskPerformanceRepository
             ->get();
     }
 
+    /**
+     * Mediana del consumo diario de un insumo en una tarea, tomando solo los
+     * movimientos imputados a un parte diario.
+     *
+     * Es la fuente correcta: el consumo nace en el parte diario y queda ligado
+     * a la tarea, sin repartos por peso.
+     */
+    public function medianDailySalidaQuantityForInsumoAndTaskFromPartes(
+        int $insumoId,
+        string $taskType,
+        ?Carbon $since = null
+    ): ?float {
+        $since ??= Carbon::today()->subMonths(24);
+
+        $diarios = DB::table('movimiento_stocks as ms')
+            ->join('parte_diarios as pd', 'pd.id_parte_diario', '=', 'ms.id_parte_diario')
+            ->leftJoin('lote_tareas as lt', 'lt.id_lote_tarea', '=', 'pd.id_lote_tarea')
+            ->where('ms.id_insumo', $insumoId)
+            ->where('ms.tipo', 'salida')
+            ->whereNull('ms.deleted_at')
+            ->where('pd.es_dia_caido', false)
+            ->whereDate('pd.fecha', '>=', $since->toDateString())
+            ->whereRaw('COALESCE(lt.tipo_tarea, pd.tipo_tarea) = ?', [$taskType])
+            ->groupBy('pd.fecha')
+            ->select(['pd.fecha', DB::raw('SUM(ms.cantidad) as qty')])
+            ->get();
+
+        if ($diarios->isEmpty()) {
+            return null;
+        }
+
+        return $this->mediana($diarios->pluck('qty')->map(fn ($valor) => (float) $valor)->all());
+    }
+
+    /**
+     * @param  array<int, float>  $valores
+     */
+    private function mediana(array $valores): ?float
+    {
+        $total = count($valores);
+        if ($total === 0) {
+            return null;
+        }
+
+        sort($valores);
+        $medio = intdiv($total, 2);
+
+        return $total % 2 === 1
+            ? $valores[$medio]
+            : ($valores[$medio - 1] + $valores[$medio]) / 2;
+    }
+
     public function medianDailySalidaQuantityForInsumo(
         int $insumoId,
         ?Carbon $since = null

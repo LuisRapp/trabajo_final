@@ -60,6 +60,11 @@
   cruza personal y maquinaria por esa correspondencia.
 - Los insumos sugeridos son candidatos sin tildar: el usuario elige y solo lo
   tildado entra en la orden de compra.
+- La **cantidad de insumo para la semana 1** es automática: mediana del consumo
+  diario de esa tarea según los movimientos imputados al parte diario × 7 días.
+  No se carga a mano.
+- La orden compara con el **stock**: informa cuánto hay, cuánto comprar y avisa
+  cuando alcanza con retirar del depósito. El costo es solo de lo que se compra.
 - **Se mide la aceptación**: al generar se guarda `meta.seleccion_inicial` (qué
   propuso el sistema) y al confirmar `meta.aplicacion` (qué se aplicó y si hubo
   cambios). El listado de propuestas muestra el porcentaje confirmado sin

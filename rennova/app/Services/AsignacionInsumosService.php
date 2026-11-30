@@ -29,40 +29,57 @@ class AsignacionInsumosService
 
         $proposal->loadMissing(['proposedInsumos', 'proposedMaquinarias']);
 
+        // La orden de compra cubre la primera semana de trabajo.
         $days = 7;
-        if (is_numeric($proposal->estimated_duration_days)) {
-            $duration = (float) $proposal->estimated_duration_days;
-            $days = (int) max(1, min(7, (int) ceil($duration)));
-        }
 
         DB::transaction(function () use ($proposal, $since, $days) {
             foreach ($proposal->proposedInsumos as $row) {
-                // Si ya tiene cálculo, no pisamos.
-                if ($row->cantidad_semana_1 !== null && $row->costo_estimado_semana_1 !== null) {
+                // Si ya tiene el cálculo completo, no pisamos.
+                if ($row->cantidad_semana_1 !== null
+                    && $row->stock_disponible !== null
+                    && $row->cantidad_a_comprar !== null) {
                     continue;
                 }
 
-                $medianDaily = null;
+                // 1) Consumo real de esa tarea (el que nace en el parte diario).
+                $medianaDiaria = null;
                 if (! empty($proposal->tipo_tarea)) {
-                    $medianDaily = $this->repo->medianDailySalidaQuantityForInsumoAndTask(
+                    $medianaDiaria = $this->medianaSegura(fn () => $this->repo->medianDailySalidaQuantityForInsumoAndTaskFromPartes(
                         (int) $row->id_insumo,
                         (string) $proposal->tipo_tarea,
                         $since
-                    );
+                    ));
                 }
 
-                if ($medianDaily === null) {
-                    $medianDaily = $this->repo->medianDailySalidaQuantityForInsumo((int) $row->id_insumo, $since);
+                // 2) Respaldo: reparto ponderado por actividad (datos viejos sin parte).
+                if ($medianaDiaria === null && ! empty($proposal->tipo_tarea)) {
+                    $medianaDiaria = $this->medianaSegura(fn () => $this->repo->medianDailySalidaQuantityForInsumoAndTask(
+                        (int) $row->id_insumo,
+                        (string) $proposal->tipo_tarea,
+                        $since
+                    ));
                 }
-                if ($medianDaily === null) {
+
+                // 3) Último respaldo: consumo general del insumo.
+                if ($medianaDiaria === null) {
+                    $medianaDiaria = $this->medianaSegura(fn () => $this->repo->medianDailySalidaQuantityForInsumo((int) $row->id_insumo, $since));
+                }
+
+                if ($medianaDiaria === null) {
                     continue;
                 }
 
-                $cantidad = round($medianDaily * $days, 2);
-                $precioUnitario = $this->repo->unitPriceForInsumo((int) $row->id_insumo);
-                $costo = $precioUnitario !== null ? round($cantidad * $precioUnitario, 2) : null;
+                $necesita = round($medianaDiaria * $days, 2);
+                $stock = round((float) InventarioService::stockDisponible((int) $row->id_insumo), 2);
+                $aComprar = max(0.0, round($necesita - $stock, 2));
 
-                $row->cantidad_semana_1 = $cantidad;
+                $precioUnitario = $this->repo->unitPriceForInsumo((int) $row->id_insumo);
+                // El costo de la orden es lo que hay que comprar.
+                $costo = $precioUnitario !== null ? round($aComprar * $precioUnitario, 2) : null;
+
+                $row->cantidad_semana_1 = $necesita;
+                $row->stock_disponible = $stock;
+                $row->cantidad_a_comprar = $aComprar;
                 $row->costo_estimado_semana_1 = $costo;
                 $row->save();
             }
@@ -71,7 +88,7 @@ class AsignacionInsumosService
             $meta['insumos_semana_1'] = array_merge($meta['insumos_semana_1'] ?? [], [
                 'calculated_at' => now()->toISOString(),
                 'days' => $days,
-                'method' => 'median_daily_salidas_x_days (task-aware fallback)',
+                'method' => 'mediana de salidas diarias x 7 días (semana 1)',
             ]);
             $proposal->meta = $meta;
             $proposal->save();
@@ -81,6 +98,19 @@ class AsignacionInsumosService
         $this->ensureWeek1FuelEstimate($proposal, $days, $useDefault);
         $this->ensureWeek1PersonFuelEstimate($proposal, $days, $useDefault);
         $this->ensureChainsawSupplies($proposal);
+    }
+
+    /**
+     * Mediana diaria de consumo, sin romper si el motor de base no soporta el
+     * cálculo (por ejemplo sqlite en tests): queda sin estimar.
+     */
+    private function medianaSegura(callable $calculo): ?float
+    {
+        try {
+            return $calculo();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return null;
+        }
     }
 
     /**

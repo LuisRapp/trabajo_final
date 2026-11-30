@@ -659,9 +659,10 @@ class PropuestaAsignacionService
      * Orden de prioridad:
      * 1. Usuarios configurados en Parámetros de propuestas
      * 2. purchase_order_emails configurados en el servidor
-     * 3. Empleados capataces seleccionados con email
-     * 4. Primer empleado seleccionado con email (fallback)
-     * 5. admin_email (último recurso)
+     * 3. admin_email (último recurso)
+     *
+     * No se usan los empleados de la propuesta: sus emails son personales y la
+     * orden es una decisión de la empresa.
      *
      * @return array<string>
      */
@@ -687,30 +688,6 @@ class PropuestaAsignacionService
             $e = trim((string) $e);
             if ($e !== '') {
                 $emails[] = $e;
-            }
-        }
-
-        foreach ($proposal->proposedEmployees->where('selected', true) as $row) {
-            $email = trim((string) ($row->empleado->email ?? ''));
-            if ($email === '') {
-                continue;
-            }
-
-            $rol = mb_strtolower((string) ($row->rol_sugerido ?? ($row->empleado->rolLaboral->nombre ?? '')));
-            if ($rol !== '' && str_contains($rol, 'capataz')) {
-                $emails[] = $email;
-            }
-        }
-
-        if (empty($emails)) {
-            $fallback = $proposal->proposedEmployees
-                ->where('selected', true)
-                ->map(fn ($r) => trim((string) ($r->empleado->email ?? '')))
-                ->filter()
-                ->first();
-
-            if ($fallback) {
-                $emails[] = (string) $fallback;
             }
         }
 

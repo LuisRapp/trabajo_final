@@ -68,7 +68,7 @@ class OrdenCompraPropuestaNotification extends Notification
         if ($insumos->isEmpty()) {
             $message->line('No hay insumos seleccionados.');
         } else {
-            $message->line('**Insumos (semana 1)**:');
+            $message->line('**Insumos para la primera semana (7 días de trabajo)**:');
 
             $total = 0.0;
             $hasTotal = false;
@@ -77,22 +77,34 @@ class OrdenCompraPropuestaNotification extends Notification
                 $nombre = (string) ($row->insumo->nombre ?? 'Insumo');
                 $unidad = (string) ($row->insumo->unidadMedida->nombre ?? '');
 
-                $cantidad = $row->cantidad_semana_1;
+                $necesita = $row->cantidad_semana_1;
+                $stock = $row->stock_disponible !== null ? (float) $row->stock_disponible : 0.0;
+                $aComprar = $row->cantidad_a_comprar;
                 $costo = $row->costo_estimado_semana_1;
 
                 $line = '• '.$nombre;
-                if ($cantidad !== null) {
-                    $line .= ': '.(string) $cantidad.($unidad ? (' '.$unidad) : '');
+                if ($necesita === null) {
+                    $line .= ': (sin consumo histórico, no se puede estimar)';
+
+                    $message->line($line);
+
+                    continue;
+                }
+
+                $medida = $unidad !== '' ? ' '.$unidad : '';
+                $line .= ': necesita '.(string) $necesita.$medida;
+
+                if ($aComprar !== null && (float) $aComprar <= 0) {
+                    $line .= ' | en stock: '.$stock.$medida.' -> retirar, no comprar';
                 } else {
-                    $line .= ': (cantidad N/A)';
+                    $line .= ' | en stock: '.$stock.$medida;
+                    $line .= ' | a comprar: '.($aComprar !== null ? (string) $aComprar.$medida : 'N/A');
                 }
 
                 if ($costo !== null) {
-                    $line .= ' | costo estimado: $'.(string) $costo;
+                    $line .= ' | costo: $'.(string) $costo;
                     $total += (float) $costo;
                     $hasTotal = true;
-                } else {
-                    $line .= ' | costo estimado: N/A';
                 }
 
                 $message->line($line);

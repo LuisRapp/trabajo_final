@@ -683,6 +683,55 @@ test('el resumen de aceptacion cuenta solo las propuestas con medicion', functio
         ->and($resumen['porcentaje'])->toBe(50.0);
 });
 
+test('el detalle muestra la cantidad de insumos para la primera semana', function () {
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    $propuesta = PropuestaAsignacion::factory()->for($lote, 'lote')->create(['status' => 'draft']);
+
+    $unidad = \App\Models\UnidadMedida::factory()->create(['nombre' => 'litros']);
+    $insumo = \App\Models\Insumo::factory()->create([
+        'nombre' => 'Aceite de cadena',
+        'id_unidad_medida' => $unidad->id_unidad_medida,
+    ]);
+
+    \App\Models\PropuestaAsignacionInsumo::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_insumo' => $insumo->id_insumo,
+        'cantidad_semana_1' => 12.5,
+        'stock_disponible' => 5,
+        'cantidad_a_comprar' => 7.5,
+        'costo_estimado_semana_1' => 250,
+        'selected' => false,
+    ]);
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->assertSee('Aceite de cadena')
+        ->assertSee('necesita')
+        ->assertSee('12,5')
+        ->assertSee('en stock')
+        ->assertSee('a comprar')
+        ->assertSee('litros')
+        ->assertSee('solo los tildados entran en la orden de compra');
+});
+
+test('el detalle avisa cuando un insumo no tiene consumo historico', function () {
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    $propuesta = PropuestaAsignacion::factory()->for($lote, 'lote')->create(['status' => 'draft']);
+    $insumo = \App\Models\Insumo::factory()->create(['nombre' => 'Lima']);
+
+    \App\Models\PropuestaAsignacionInsumo::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_insumo' => $insumo->id_insumo,
+        'cantidad_semana_1' => null,
+        'costo_estimado_semana_1' => null,
+        'selected' => false,
+    ]);
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->assertSee('sin consumo histórico');
+});
+
 test('no confirma una propuesta sin recursos seleccionados', function () {
     // Antes decia "Propuesta confirmada y aplicada" aunque no hubiera nada tildado
     // y el lote quedaba igual: exito falso.
