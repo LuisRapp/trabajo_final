@@ -42,6 +42,7 @@ Rama: `fix/proceso-recomendaciones` · Entrega: `ask-on-risk` · Runner: `./vend
 | U15 | S9 | inline | hecho | ranking en toneladas por día |
 | U16 | S11 | inline | hecho | selección de una máquina por tipo |
 | U17 | S15 | inline | hecho | enum `CapacidadCuadrilla` + columna en tipo de maquinaria y rol laboral |
+| U18 | S15 | inline | hecho | la selección de maquinaria lee `tipo_maquinarias.categoria`; el nombre es solo respaldo |
 
 ## Log
 
@@ -74,3 +75,6 @@ Rama: `fix/proceso-recomendaciones` · Entrega: `ask-on-risk` · Runner: `./vend
 - **L22** (2026-11-30, verbatim): "por que ahora se pueden asignar cero maquinas? por si hay tareas que no las necesitan?. que seria insumos sin tildar?. como voy a configurar los destinatarios de las ordenes de compra y de las asignaciones? no entiendo lo de maquinas sin historico. la superficie de la tarea que sea asi, cuando yo creo un lote tengo que cargar una tarea, si no rectifico superficie que tome la del lote completo, para algo la cargue cuando estaba creando el lote. ranking que tome el peso neto para hacer el tn/dia."
 - **L23** (2026-11-30, verbatim): "3. Destinatarios de las ordenes de compra- me gusta tu propuesta. Punto 7, dejalo como capacidad en la cuadrilla"
 - **L24** (2026-11-30). Ajustes aplicados: superficie de tarea opcional con caída a la del lote y sin `review_required` por ese motivo; ranking con `peso_neto` y sin el fallback `bruto - tara`; destinatarios de la orden de compra como usuarios configurables (clave `propuestas_destinatarios_oc`), con la cascada anterior como respaldo. El label queda "Capacidad en la cuadrilla".
+
+- **L25** (2026-11-30). Etapa 2.a: `categoriaMaquinaria()` lee `tipo_maquinarias.categoria` y solo cae al nombre si el tipo no está categorizado. Las tres consultas de maquinaria traen `tipo_categoria`. Test: un tipo "Tractor común" declarado `carga` gana la carga aunque su nombre no diga grúa, y un tipo "Grúa" declarado `extraccion` no la ocupa.
+- **L26** (2026-11-30). Pendiente etapa 2.b: plantilla de cuadrilla (días/ha por plantilla, líneas con cantidad y provisión, respaldo `corte_mecanico` → `corte_manual`), cálculo de cuadrillas por `objetivo_dias` global con tope por disponibilidad, y personal propuesto por `roles_laborales.comportamiento` (con respaldo por nombre).

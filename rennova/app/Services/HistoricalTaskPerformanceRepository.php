@@ -206,6 +206,7 @@ class HistoricalTaskPerformanceRepository
                 'm.id_maquinaria',
                 'm.modelo',
                 DB::raw('tm.nombre as tipo_nombre'),
+                DB::raw('tm.categoria as tipo_categoria'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
                 DB::raw("{$tnPorDia} as rendimiento_tn_dia"),
             ])
@@ -257,6 +258,7 @@ class HistoricalTaskPerformanceRepository
                 'm.id_maquinaria',
                 'm.modelo',
                 DB::raw('tm.nombre as tipo_nombre'),
+                DB::raw('tm.categoria as tipo_categoria'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
                 DB::raw('NULL as rendimiento_tn_dia'),
             ])

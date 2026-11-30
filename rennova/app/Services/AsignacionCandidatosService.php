@@ -193,6 +193,7 @@ class AsignacionCandidatosService
                     'm.id_maquinaria',
                     'm.modelo',
                     DB::raw('tm.nombre as tipo_nombre'),
+                    DB::raw('tm.categoria as tipo_categoria'),
                     DB::raw('0 as days_count'),
                 ])
                 ->get());
@@ -230,21 +231,19 @@ class AsignacionCandidatosService
         $needsCorte = $this->taskNeedsCorte($taskType);
         $selectedMachineryIds = [];
 
-        // Categorizar todas las maquinarias disponibles
+        // Categorizar con la capacidad declarada en el catalogo. El nombre es
+        // solo respaldo para los tipos que todavia no estan categorizados.
         $categories = $sortedMaquinarias->mapWithKeys(function ($row) {
-            $label = $row->tipo_nombre ?? $row->modelo ?? '';
-            $cat = $this->detectMachineCategory($label);
-
-            return [(int) $row->id_maquinaria => $cat];
+            return [(int) $row->id_maquinaria => $this->categoriaMaquinaria($row)];
         });
 
         // Orden de cobertura según el tipo de tarea: para tala/raleo/poda el
-        // trío arrastre + corte + carga; para el resto, arrastre + carga.
-        // Con una sola máquina, la grúa es la que carga al camión.
+        // trío extracción + corte mecánico + carga; para el resto, extracción y
+        // carga. Con una sola máquina, la grúa es la que carga al camión.
         $ordenCategorias = match (true) {
-            $needsCorte && $targetMachines >= 3 => ['arrastre', 'corte', 'carga'],
-            $targetMachines >= 2 => ['arrastre', 'carga', 'corte'],
-            default => ['carga', 'arrastre', 'corte'],
+            $needsCorte && $targetMachines >= 3 => ['extraccion', 'corte_mecanico', 'carga'],
+            $targetMachines >= 2 => ['extraccion', 'carga', 'corte_mecanico'],
+            default => ['carga', 'extraccion', 'corte_mecanico'],
         };
 
         // 1. Una máquina por tipo: la grúa carga, el skidder saca los árboles
@@ -415,7 +414,23 @@ class AsignacionCandidatosService
     }
 
     /**
-     * Detecta categoría de maquinaria (carga, arrastre, corte)
+     * Capacidad de la maquinaria segun el catalogo de tipos.
+     *
+     * Manda `tipo_maquinarias.categoria`; el nombre es solo respaldo para los
+     * tipos que todavia no estan categorizados.
+     */
+    private function categoriaMaquinaria(object $row): ?string
+    {
+        $declarada = $row->tipo_categoria ?? null;
+        if (is_string($declarada) && $declarada !== '') {
+            return $declarada;
+        }
+
+        return $this->detectMachineCategory($row->tipo_nombre ?? $row->modelo ?? null);
+    }
+
+    /**
+     * Respaldo por nombre: detecta la capacidad cuando el tipo no la declara.
      */
     private function detectMachineCategory(?string $name): ?string
     {
@@ -429,10 +444,10 @@ class AsignacionCandidatosService
             return 'carga';
         }
         if (str_contains($value, 'corte') || str_contains($value, 'procesador')) {
-            return 'corte';
+            return 'corte_mecanico';
         }
         if (str_contains($value, 'arrastre') || str_contains($value, 'skid') || str_contains($value, 'skidder')) {
-            return 'arrastre';
+            return 'extraccion';
         }
 
         return null;

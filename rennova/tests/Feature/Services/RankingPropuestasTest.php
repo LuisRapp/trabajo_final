@@ -155,6 +155,34 @@ test('la seleccion de maquinaria propone una de cada tipo y no dos iguales', fun
         ->and(array_count_values($tiposElegidos)[(int) $tipoSkidder->id_tipo_maquinaria])->toBe(1);
 });
 
+test('la capacidad del catalogo manda sobre el nombre del tipo', function () {
+    // Un tipo llamado "Tractor" declarado como carga tiene que entrar como
+    // grua; y uno llamado "Grua" declarado extraccion no puede ocupar la carga.
+    $lote = lotePino();
+    $tipoCarga = TipoMaquinaria::factory()->create(['nombre' => 'Tractor comun', 'categoria' => 'carga']);
+    $tipoExtraccion = TipoMaquinaria::factory()->create(['nombre' => 'Grúa', 'categoria' => 'extraccion']);
+
+    $cargadora = Maquinaria::factory()->create(['id_tipo_maquinaria' => $tipoCarga->id_tipo_maquinaria]);
+    Maquinaria::factory()->create(['id_tipo_maquinaria' => $tipoExtraccion->id_tipo_maquinaria]);
+
+    $propuesta = PropuestaAsignacion::factory()->create([
+        'id_lote' => $lote->id_lote,
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'especie' => 'Pino sp',
+        'suggested_machinery_count' => 1,
+    ]);
+
+    app(AsignacionCandidatosService::class)->populateProposalCandidates(
+        $propuesta,
+        TaskType::TALA_RASA,
+        'Pino sp',
+        now()->subMonths(24),
+    );
+
+    expect($propuesta->proposedMaquinarias()->where('selected', true)->pluck('id_maquinaria')->all())
+        ->toBe([$cargadora->id_maquinaria]);
+});
+
 test('con una sola maquina disponible elige la grua antes que nada', function () {
     $lote = lotePino();
     $tipoGrua = TipoMaquinaria::factory()->create(['nombre' => 'Grúa']);
