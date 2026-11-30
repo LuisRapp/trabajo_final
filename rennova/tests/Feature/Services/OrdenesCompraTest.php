@@ -109,7 +109,7 @@ test('un ingreso sin orden queda marcado como sin orden', function () {
     expect($resultado['movimiento']->id_orden_compra)->toBeNull();
 });
 
-test('recibir de mas se permite y deja sobrante visible', function () {
+test('recibir de mas se permite y queda como recibida', function () {
     $insumo = Insumo::factory()->create();
     $propuesta = propuestaConInsumos([
         ['id_insumo' => $insumo->id_insumo, 'cantidad_a_comprar' => 10, 'cantidad_semana_1' => 10],

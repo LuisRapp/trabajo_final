@@ -121,7 +121,6 @@
                                     $recibida = $item->cantidadRecibida($ordenSeleccionada->movimientos);
                                     $precioReal = $item->precioReal($ordenSeleccionada->movimientos);
                                     $pendiente = max(0, (float) $item->cantidad_pedida - $recibida);
-                                    $sobrante = max(0, $recibida - (float) $item->cantidad_pedida);
                                     $unidad = $item->insumo->unidadMedida->nombre ?? '';
                                 @endphp
                                 <tr wire:key="oc-item-{{ $item->id }}">
@@ -129,13 +128,7 @@
                                     <td class="text-right text-xs">{{ $fmt($item->cantidad_pedida) }} {{ $unidad }}</td>
                                     <td class="text-right text-xs">{{ $fmt($recibida) }} {{ $unidad }}</td>
                                     <td class="text-right text-xs {{ $pendiente > 0 ? 'text-tierra' : 'text-pino' }}">
-                                        @if ($pendiente > 0)
-                                            {{ $fmt($pendiente) }}
-                                        @elseif ($sobrante > 0)
-                                            completo <span class="text-tinta-suave">(sobran {{ $fmt($sobrante) }})</span>
-                                        @else
-                                            completo
-                                        @endif
+                                        {{ $pendiente > 0 ? $fmt($pendiente) : 'completo' }}
                                     </td>
                                     <td class="text-right text-xs">{{ $item->precio_estimado !== null ? '$'.$fmt($item->precio_estimado) : '-' }}</td>
                                     <td class="text-right text-xs">{{ $precioReal !== null ? '$'.$fmt($precioReal) : '-' }}</td>
