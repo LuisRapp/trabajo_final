@@ -122,7 +122,7 @@ return [
     | Admin email (Notificaciones del sistema)
     |--------------------------------------------------------------------------
     */
-    'admin_email' => env('MAIL_ADMIN_EMAIL', 'admin@example.com'),
+    'admin_email' => env('MAIL_ADMIN_EMAIL'),
 
     /*
     |--------------------------------------------------------------------------

@@ -169,6 +169,10 @@ class AsignacionLoteService
         PropuestaAsignacion::query()
             ->where('id_lote', $lote->id_lote)
             ->whereNull('deleted_at')
+            ->where(function ($q) {
+                $q->whereNull('status')
+                    ->orWhereIn('status', ['draft', 'confirmed']);
+            })
             ->update(['status' => 'closed']);
     }
 

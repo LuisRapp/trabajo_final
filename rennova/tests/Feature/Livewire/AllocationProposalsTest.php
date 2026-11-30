@@ -427,6 +427,131 @@ test('la generacion no propone recursos dados de baja', function () {
         ->and($propuesta->proposedEmployees->pluck('id_empleado')->all())->not->toContain($empleado->id_empleado);
 });
 
+test('sin destinatarios configurados la orden de compra no inventa una direccion', function () {
+    // S4: la config caia a admin@example.com. Sin destinatarios reales no se
+    // manda nada: la propuesta se aplica igual y el aviso queda sin enviar.
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    $propuesta = PropuestaAsignacion::factory()->for($lote, 'lote')->create(['status' => 'draft']);
+    $empleado = Empleado::factory()->create(['email' => null]);
+
+    PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    config(['mail.purchase_order_emails' => [], 'mail.admin_email' => null]);
+    $this->mock(AutomaticAllocationService::class)->shouldIgnoreMissing();
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar');
+
+    Notification::assertNothingSent();
+});
+
+test('confirmar deja intacta una propuesta ya aplicada al aplicar una competidora', function () {
+    // S2: applied es terminal. Antes, cerrarPropuestasCompetidoras incluia
+    // 'applied' y dejaba applied_at huerfano: no se sabia cual propuesta habia
+    // generado las asignaciones del lote.
+    $lote = Lote::factory()->create([
+        'estado' => 'activo',
+        'main_task_type' => TaskType::TALA_RASA->value,
+    ]);
+
+    $aplicada = PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'applied',
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'id_lote_tarea' => null,
+        'applied_at' => now(),
+    ]);
+
+    $competidora = PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'id_lote_tarea' => null,
+    ]);
+
+    $empleado = Empleado::factory()->create();
+    PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $competidora->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    $this->mock(AutomaticAllocationService::class)->shouldIgnoreMissing();
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar');
+
+    expect($aplicada->refresh()->status)->toBe('applied')
+        ->and($aplicada->applied_at)->not->toBeNull()
+        ->and($competidora->refresh()->status)->toBe('applied');
+});
+
+test('liberar los recursos del lote no borra el estado aplicado de la propuesta', function () {
+    // S2: el guardado manual del lote cerraba todas las propuestas, incluidas
+    // las aplicadas.
+    $lote = Lote::factory()->enProceso()->create();
+    $propuesta = PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create();
+    $empleado = Empleado::factory()->create();
+    $lote->empleados()->attach($empleado->id_empleado);
+
+    app(\App\Services\AsignacionLoteService::class)->liberarRecursos($lote->id_lote, [
+        'user_id' => $this->usuario->id,
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'pest',
+        'url' => '/test',
+    ]);
+
+    expect($propuesta->refresh()->status)->toBe('applied')
+        ->and($propuesta->applied_at)->not->toBeNull();
+});
+
+test('reconfirmar una propuesta aplicada informa que ya estaba aplicada', function () {
+    // S2: antes retornaba sin decir nada y la UI reportaba exito falso.
+    $lote = Lote::factory()->enProceso()->create();
+    $propuesta = PropuestaAsignacion::factory()->applied()->for($lote, 'lote')->create();
+
+    $resultado = \App\Services\PropuestaAsignacionService::confirmar($propuesta->id_allocation_proposal);
+
+    expect($resultado['error'])->toBeNull()
+        ->and($resultado['message'])->toContain('ya fue aplicada');
+});
+
+test('un fallo al enviar la orden de compra no convierte el confirmar en error', function () {
+    // S3: el envio de la orden de compra corria dentro del try de confirmar.
+    // Si el SMTP fallaba, la propuesta ya estaba aplicada pero el usuario veia
+    // "No se pudo aplicar" y reintentaba.
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    $propuesta = PropuestaAsignacion::factory()->for($lote, 'lote')->create(['status' => 'draft']);
+    $empleado = Empleado::factory()->create();
+
+    PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    $this->app->bind(\App\Services\PropuestaAsignacionService::class, fn () => new class extends \App\Services\PropuestaAsignacionService
+    {
+        public function enviarOrdenCompraSiCorresponde(int $proposalId): void
+        {
+            throw new \RuntimeException('smtp caido');
+        }
+    });
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar')
+        ->assertRedirect(route('lotes.ficha', ['loteId' => $lote->id_lote]))
+        ->assertDontSee('No se pudo aplicar la propuesta');
+
+    expect($propuesta->refresh()->status)->toBe('applied');
+    expect($lote->refresh()->estado)->toBe('en_proceso');
+});
+
 test('no confirma una propuesta sin recursos seleccionados', function () {
     // Antes decia "Propuesta confirmada y aplicada" aunque no hubiera nada tildado
     // y el lote quedaba igual: exito falso.

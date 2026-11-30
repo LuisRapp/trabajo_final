@@ -188,21 +188,23 @@ class PropuestaAsignacionService
     }
 
     /**
-     * Confirm and apply a proposal atomically.
+     * Confirma y aplica una propuesta de forma atómica.
      *
-     * Low-confidence proposals are marked for review instead of applied.
-     * Competing proposals are closed. Employees and machinery are synced to the lot.
-     * Sends purchase order notification if applicable.
+     * Devuelve:
+     *  - error: por qué no se aplicó (la transacción se revirtió).
+     *  - message: aviso informativo cuando sí se aplicó (o ya estaba aplicada).
      *
-     * @return array{requiresReview: bool, reviewMessage: ?string, error: ?string}
+     * La orden de compra se dispara fuera de la transacción y de este try/catch:
+     * un fallo de email no puede convertir una aplicación exitosa en un error.
+     *
+     * @return array{error: ?string, message: ?string}
      */
     public static function confirmar(int $proposalId): array
     {
-        $requiresReview = false;
-        $reviewMessage = null;
+        $message = null;
 
         try {
-            DB::transaction(function () use ($proposalId, &$requiresReview, &$reviewMessage) {
+            DB::transaction(function () use ($proposalId, &$message) {
                 /** @var PropuestaAsignacion $proposal */
                 $proposal = PropuestaAsignacion::query()
                     ->with(['lote', 'proposedEmployees', 'proposedMaquinarias'])
@@ -210,6 +212,8 @@ class PropuestaAsignacionService
                     ->findOrFail((int) $proposalId);
 
                 if ($proposal->status === 'applied') {
+                    $message = 'La propuesta ya fue aplicada. Si la asignación del lote cambió, generá sugerencias nuevas.';
+
                     return;
                 }
 
@@ -236,9 +240,7 @@ class PropuestaAsignacionService
                     $meta['review_required'] = true;
                     $meta['reviewed_at'] = now()->toISOString();
                     $proposal->meta = $meta;
-                    if (! $proposal->confirmed_at) {
-                        $proposal->confirmed_at = now();
-                    }
+                    $message = 'Propuesta aplicada con estimación por defecto: no hay histórico suficiente. Revisá las cantidades con el capataz.';
                 }
 
                 $empleadosIds = $proposal->proposedEmployees
@@ -288,17 +290,6 @@ class PropuestaAsignacionService
                     $lote->update(['estado' => 'en_proceso']);
                 }
             });
-
-            if (! $requiresReview) {
-                $service = app(PropuestaAsignacionService::class);
-                $service->enviarOrdenCompraSiCorresponde((int) $proposalId);
-            }
-
-            return [
-                'requiresReview' => $requiresReview,
-                'reviewMessage' => $reviewMessage,
-                'error' => null,
-            ];
         } catch (\Throwable $e) {
             \Log::error('Error al confirmar la propuesta: '.$e->getMessage(), [
                 'proposalId' => $proposalId,
@@ -307,11 +298,21 @@ class PropuestaAsignacionService
             ]);
 
             return [
-                'requiresReview' => false,
-                'reviewMessage' => null,
                 'error' => 'No se pudo aplicar la propuesta. Intente nuevamente o contacte al administrador.',
+                'message' => null,
             ];
         }
+
+        try {
+            app(PropuestaAsignacionService::class)->enviarOrdenCompraSiCorresponde($proposalId);
+        } catch (\Throwable $e) {
+            \Log::error('No se pudo enviar la orden de compra de la propuesta '.$proposalId.': '.$e->getMessage());
+        }
+
+        return [
+            'error' => null,
+            'message' => $message,
+        ];
     }
 
     /**
@@ -465,6 +466,10 @@ class PropuestaAsignacionService
 
     /**
      * Cierra las propuestas competidoras del mismo lote/tarea al aplicar una.
+     *
+     * Las propuestas ya aplicadas son terminales: no se cierran aca. Si se
+     * cerraran, applied_at quedaria huerfano y no habria forma de saber que
+     * propuesta genero las asignaciones vigentes del lote.
      */
     public static function cerrarPropuestasCompetidoras(PropuestaAsignacion $proposal): void
     {
@@ -481,7 +486,7 @@ class PropuestaAsignacionService
 
         $query->where(function ($q) {
             $q->whereNull('status')
-                ->orWhereIn('status', ['draft', 'confirmed', 'applied']);
+                ->orWhereIn('status', ['draft', 'confirmed']);
         })->update(['status' => 'closed']);
     }
 
