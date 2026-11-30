@@ -18,7 +18,7 @@ class PropuestaAsignacionMaquinaria extends Model
         'id_maquinaria',
         'tipo_sugerido',
         'score',
-        'rendimiento_kg_dia',
+        'rendimiento_tn_dia',
         'selected',
     ];
 

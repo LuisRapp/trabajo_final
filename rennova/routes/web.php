@@ -118,6 +118,11 @@ Route::middleware(['auth'])->group(function () {
         ->middleware(['permission:configurar-clima'])
         ->name('configuracion-clima.index');
 
+    // Configuración de Parámetros de Propuestas de Asignación
+    Route::view('/configuracion-propuestas', 'configuracion-propuestas.index')
+        ->middleware(['permission:configurar-propuestas'])
+        ->name('configuracion-propuestas.index');
+
     // Notificaciones del Sistema
     Route::view('/notificaciones', 'notificaciones.index')->name('notificaciones.index');
 

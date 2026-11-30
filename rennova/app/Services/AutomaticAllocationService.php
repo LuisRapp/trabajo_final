@@ -56,6 +56,7 @@ class AutomaticAllocationService
         [$selected, $runs] = $this->findBestFallback($fallbacks, $since, $minSamples, $gapDaysForRunSplit);
 
         $metrics = $this->metricasService->computeMetrics($runs);
+        $metrics = $this->completarSugerenciasSinHistorico($metrics);
 
         $superficie = (float) ($lote->superficie ?? 0);
         [$estimatedPersonDays, $estimatedMachineDays, $estimatedDurationDays, $useDefault] =
@@ -127,6 +128,7 @@ class AutomaticAllocationService
         [$selected, $runs] = $this->findBestFallback($fallbacks, $since, $minSamples, $gapDaysForRunSplit);
 
         $metrics = $this->metricasService->computeMetrics($runs);
+        $metrics = $this->completarSugerenciasSinHistorico($metrics);
 
         $superficie = (float) ($tarea->superficie_afectada_ha ?? $lote->superficie ?? 0);
         // Sin superficie de la tarea se usa la del lote: la estimacion por
@@ -205,6 +207,27 @@ class AutomaticAllocationService
     }
 
     /**
+     * Completa las sugerencias cuando no hay historico.
+     *
+     * null significa "no hubo historico": ahi mandan los parametros
+     * configurables. 0 es un dato valido (la tarea se hizo a mano) y se respeta.
+     */
+    private function completarSugerenciasSinHistorico(array $metrics): array
+    {
+        $config = app(PropuestasConfiguracionService::class);
+
+        if ($metrics['suggested_team_size'] === null) {
+            $metrics['suggested_team_size'] = max(1, (int) $config->valor('equipo_sugerido'));
+        }
+
+        if ($metrics['suggested_machinery_count'] === null) {
+            $metrics['suggested_machinery_count'] = max(0, (int) $config->valor('maquinarias_sugeridas'));
+        }
+
+        return $metrics;
+    }
+
+    /**
      * Calcula estimaciones de días y duración
      */
     private function calculateEstimates(float $superficie, array $metrics): array
@@ -218,11 +241,12 @@ class AutomaticAllocationService
             || ($metrics['kpi']['days_per_ha']['n'] ?? 0) === 0;
 
         if ($useDefault) {
-            $pdphMedian = 5;
-            // Sin historico no se sugieren maquinas, asi que tampoco se estima
-            // maquina-dia: 5 maquina-dia con 0 maquinas era una contradiccion.
-            $mdphMedian = null;
-            $dphMedian = 5;
+            // Sin historico se usan los parametros configurables, no numeros
+            // fijos en el codigo.
+            $config = app(PropuestasConfiguracionService::class);
+            $pdphMedian = (float) $config->valor('personas_por_ha');
+            $mdphMedian = (float) $config->valor('maquinarias_por_ha');
+            $dphMedian = (float) $config->valor('dias_por_ha');
         }
 
         $estimatedPersonDays = ($superficie > 0 && is_numeric($pdphMedian)) ? round(((float) $pdphMedian) * $superficie, 2) : null;
@@ -237,6 +261,8 @@ class AutomaticAllocationService
      */
     private function buildMeta(Carbon $since, int $minSamples, int $gapDaysForRunSplit, array $selected, $runs, float $superficie, array $metrics, bool $useDefault, string $areaSource = 'lote'): array
     {
+        $config = app(PropuestasConfiguracionService::class);
+
         return [
             'since' => $since->toDateString(),
             'min_samples' => $minSamples,
@@ -251,10 +277,14 @@ class AutomaticAllocationService
             'confidence' => $useDefault ? 'low' : 'normal',
             'review_required' => $useDefault || $areaSource === 'lote_total',
             'default_rates' => $useDefault ? [
-                'person_days_per_ha' => 5,
-                'machine_days_per_ha' => null,
-                'days_per_ha' => 5,
+                'person_days_per_ha' => (float) $config->valor('personas_por_ha'),
+                'machine_days_per_ha' => (float) $config->valor('maquinarias_por_ha'),
+                'days_per_ha' => (float) $config->valor('dias_por_ha'),
                 'reason' => 'sin_historico',
+            ] : null,
+            'defaults' => $useDefault ? [
+                'team_size' => (int) $config->valor('equipo_sugerido'),
+                'machinery_count' => (int) $config->valor('maquinarias_sugeridas'),
             ] : null,
         ];
     }

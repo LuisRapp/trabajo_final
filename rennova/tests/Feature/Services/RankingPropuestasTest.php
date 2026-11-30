@@ -5,9 +5,11 @@ use App\Models\Carga;
 use App\Models\Empleado;
 use App\Models\Insumo;
 use App\Models\Lote;
+use App\Models\Maquinaria;
 use App\Models\MovimientoStock;
 use App\Models\ParteDiario;
 use App\Models\PropuestaAsignacion;
+use App\Models\TipoMaquinaria;
 use App\Services\AsignacionCandidatosService;
 use App\Services\HistoricalTaskPerformanceRepository;
 
@@ -42,7 +44,7 @@ function lotePino(): Lote
     return Lote::factory()->create(['especie' => 'Pino sp', 'superficie' => 10, 'estado' => 'activo']);
 }
 
-test('el ranking de empleados ordena por kg por dia y no por dias de asistencia', function () {
+test('el ranking de empleados ordena por toneladas por dia y no por dias de asistencia', function () {
     // S9: el ranking era COUNT(DISTINCT parte_diario): "los mismos de siempre".
     $lote = lotePino();
     $rinde = Empleado::factory()->create(['apellido' => 'Rinde']);
@@ -57,8 +59,9 @@ test('el ranking de empleados ordena por kg por dia y no por dias de asistencia'
 
     expect($filas)->toHaveCount(2)
         ->and((int) $filas[0]->id_empleado)->toBe((int) $rinde->id_empleado)
-        ->and((float) $filas[0]->rendimiento_kg_dia)->toBe(10000.0)
-        ->and((int) $filas[1]->days_count)->toBe(2);
+        ->and((float) $filas[0]->rendimiento_tn_dia)->toBe(10.0)
+        ->and((int) $filas[1]->days_count)->toBe(2)
+        ->and((float) $filas[1]->rendimiento_tn_dia)->toBe(1.0);
 });
 
 test('sin pesos cargados el ranking cae a los dias de historial', function () {
@@ -110,13 +113,69 @@ test('el ranking completa con el historico registrado a nivel parte diario', fun
         ->toContain($empleado->id_empleado);
 });
 
-test('el bonus por tipo de maquinaria no le gana a una maquina con historial', function () {
-    // S11: el bonus era +1000 y cualquier grua pasaba al frente.
-    $servicio = app(AsignacionCandidatosService::class);
+test('la seleccion de maquinaria propone una de cada tipo y no dos iguales', function () {
+    // S11: dos gruas (o dos skidders) no aportan a un lote. La grua carga al
+    // camion y el skidder saca los arboles del monte: hacen falta las dos.
+    $lote = lotePino();
+    $tipoGrua = TipoMaquinaria::factory()->create(['nombre' => 'Grúa']);
+    $tipoSkidder = TipoMaquinaria::factory()->create(['nombre' => 'Skidder']);
 
-    $gruaSinHistorial = (object) ['tipo_nombre' => 'Grúa', 'modelo' => null, 'days_count' => 0, 'rendimiento_kg_dia' => null];
+    Maquinaria::factory()->count(2)->create(['id_tipo_maquinaria' => $tipoGrua->id_tipo_maquinaria]);
+    $skidder = Maquinaria::factory()->create(['id_tipo_maquinaria' => $tipoSkidder->id_tipo_maquinaria]);
 
-    expect($servicio->puntajeMaquinaria($gruaSinHistorial))->toBeLessThan(1.0);
+    $propuesta = PropuestaAsignacion::factory()->create([
+        'id_lote' => $lote->id_lote,
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'especie' => 'Pino sp',
+        'suggested_machinery_count' => 2,
+    ]);
+
+    app(AsignacionCandidatosService::class)->populateProposalCandidates(
+        $propuesta,
+        TaskType::TALA_RASA,
+        'Pino sp',
+        now()->subMonths(24),
+    );
+
+    $ids = $propuesta->proposedMaquinarias()
+        ->where('selected', true)
+        ->pluck('id_maquinaria')
+        ->map(fn ($v) => (int) $v)
+        ->all();
+
+    $tiposElegidos = Maquinaria::query()
+        ->whereIn('id_maquinaria', $ids)
+        ->pluck('id_tipo_maquinaria')
+        ->map(fn ($v) => (int) $v)
+        ->all();
+
+    expect($ids)->toHaveCount(2)
+        ->and($tiposElegidos)->toContain((int) $skidder->id_tipo_maquinaria)
+        ->and(array_count_values($tiposElegidos)[(int) $tipoGrua->id_tipo_maquinaria])->toBe(1)
+        ->and(array_count_values($tiposElegidos)[(int) $tipoSkidder->id_tipo_maquinaria])->toBe(1);
+});
+
+test('con una sola maquina disponible elige la grua antes que nada', function () {
+    $lote = lotePino();
+    $tipoGrua = TipoMaquinaria::factory()->create(['nombre' => 'Grúa']);
+    $grua = Maquinaria::factory()->create(['id_tipo_maquinaria' => $tipoGrua->id_tipo_maquinaria]);
+
+    $propuesta = PropuestaAsignacion::factory()->create([
+        'id_lote' => $lote->id_lote,
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'especie' => 'Pino sp',
+        'suggested_machinery_count' => 1,
+    ]);
+
+    app(AsignacionCandidatosService::class)->populateProposalCandidates(
+        $propuesta,
+        TaskType::TALA_RASA,
+        'Pino sp',
+        now()->subMonths(24),
+    );
+
+    expect($propuesta->proposedMaquinarias()->where('selected', true)->pluck('id_maquinaria')->all())
+        ->toBe([$grua->id_maquinaria]);
 });
 
 test('los insumos dados de baja no aparecen como sugerencia', function () {

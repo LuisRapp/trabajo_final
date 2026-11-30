@@ -4,6 +4,10 @@ use App\Enums\TaskType;
 use App\Models\Lote;
 use App\Models\LoteTarea;
 use App\Services\PropuestaAsignacionService;
+use App\Services\PropuestasConfiguracionService;
+
+beforeEach(fn () => PropuestasConfiguracionService::limpiarCache());
+afterEach(fn () => PropuestasConfiguracionService::limpiarCache());
 
 function loteConTareaParaPropuestas(array $atributosLote = [], array $atributosTarea = []): array
 {
@@ -24,9 +28,9 @@ function loteConTareaParaPropuestas(array $atributosLote = [], array $atributosT
     return [$lote, $tarea];
 }
 
-test('sin historico la propuesta no sugiere maquinaria ni estima maquina-dia', function () {
-    // S5: suggestFromRuns forzaba max(1) tambien para maquinarias, y el default
-    // ponia 5 maquina-dia por hectarea aunque no hubiera una sola maquina.
+test('sin historico la propuesta estima con los parametros por defecto', function () {
+    // Sin historico se usan los parametros de fabrica (config/propuestas.php),
+    // ajustables desde la pantalla de parametros de propuestas.
     [$lote] = loteConTareaParaPropuestas();
 
     $resultado = PropuestaAsignacionService::generar($lote->id_lote);
@@ -34,11 +38,38 @@ test('sin historico la propuesta no sugiere maquinaria ni estima maquina-dia', f
 
     expect($resultado['error'])->toBeNull()
         ->and($propuesta)->not->toBeNull()
-        ->and((int) $propuesta->suggested_machinery_count)->toBe(0)
-        ->and($propuesta->estimated_machine_days)->toBeNull()
-        ->and($propuesta->estimated_person_days)->not->toBeNull()
-        ->and($propuesta->proposedMaquinarias)->toHaveCount(0)
-        ->and($propuesta->meta['default_rates']['machine_days_per_ha'])->toBeNull();
+        ->and((int) $propuesta->suggested_team_size)->toBe(3)
+        ->and((int) $propuesta->suggested_machinery_count)->toBe(2)
+        ->and((float) $propuesta->estimated_person_days)->toBe(50.0)
+        ->and((float) $propuesta->estimated_machine_days)->toBe(50.0)
+        ->and((float) $propuesta->estimated_duration_days)->toBe(50.0)
+        ->and($propuesta->meta['confidence'])->toBe('low')
+        ->and((int) $propuesta->meta['defaults']['team_size'])->toBe(3)
+        ->and((float) $propuesta->meta['default_rates']['machine_days_per_ha'])->toBe(5.0);
+});
+
+test('sin historico respeta los parametros ajustados por el usuario', function () {
+    // Mismo patron que los parametros climaticos: el usuario define los
+    // valores por defecto en vez de quedar atado a numeros fijos.
+    [$lote] = loteConTareaParaPropuestas();
+
+    app(PropuestasConfiguracionService::class)->guardar([
+        'equipo_sugerido' => 7,
+        'maquinarias_sugeridas' => 1,
+        'personas_por_ha' => 4,
+        'maquinarias_por_ha' => 2,
+        'dias_por_ha' => 2,
+    ]);
+
+    $resultado = PropuestaAsignacionService::generar($lote->id_lote);
+    $propuesta = collect($resultado['proposals'])->first();
+
+    expect((int) $propuesta->suggested_team_size)->toBe(7)
+        ->and((int) $propuesta->suggested_machinery_count)->toBe(1)
+        ->and((float) $propuesta->estimated_person_days)->toBe(40.0)
+        ->and((float) $propuesta->estimated_machine_days)->toBe(20.0)
+        ->and((float) $propuesta->estimated_duration_days)->toBe(20.0)
+        ->and((float) $propuesta->meta['default_rates']['person_days_per_ha'])->toBe(4.0);
 });
 
 test('una tarea sin superficie propia queda marcada como estimada sobre el lote', function () {

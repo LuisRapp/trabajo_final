@@ -18,8 +18,27 @@
 - Un recurso (empleado o maquinaria) no puede estar asignado a dos lotes
   activos/en_proceso a la vez.
 
-## Inventario
+## Propuestas de asignación (RF-19 / PA-03)
 
+- Se generan al guardar la planificación de tareas del lote. Es el único
+  disparador automático; el botón de la pantalla es una acción manual.
+- El parte diario consume el personal y la maquinaria **asignados**: la
+  propuesta es el paso previo obligatorio, no un extra.
+- La propuesta nunca asigna sola: queda en borrador y la confirma una persona.
+- Una propuesta aplicada es terminal: no se cierra ni se reemplaza por otra.
+- Sin histórico se usan los **parámetros de propuestas** configurables
+  (`configurar-propuestas`, `config/propuestas.php`). El proceso no estima en
+  cero por falta de configuración; el 0 solo aparece como dato real (tarea hecha
+  a mano).
+- El ranking de candidatos se ordena por **toneladas por día** del histórico
+  (`peso_neto`, o `peso_bruto - tara`), con los días de historial como desempate.
+- **Una máquina por tipo**: la grúa carga al camión y el skidder saca los árboles
+  del monte. La selección no repite un tipo conocido (dos grúas o dos skidders no
+  aportan); con una sola máquina manda la grúa.
+- Los insumos sugeridos son candidatos sin tildar: el usuario elige y solo lo
+  tildado entra en la orden de compra.
+
+## Inventario
 - Nunca stock negativo: toda salida valida disponibilidad antes de confirmar.
 - Costo FIFO: `calcular_costo_fifo()` en PostgreSQL, cálculo manual en SQLite.
 - Todo movimiento registra fecha/hora, origen, destino y usuario responsable.

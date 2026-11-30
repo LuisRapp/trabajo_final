@@ -76,7 +76,7 @@ class HistoricalTaskPerformanceRepository
     ) {
         $since ??= Carbon::today()->subMonths(24);
 
-        $kgPorDia = 'SUM(COALESCE(c.peso_neto, c.peso_bruto - c.tara, 0)) * 1.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
+        $tnPorDia = 'SUM(COALESCE(c.peso_neto, c.peso_bruto - c.tara, 0)) / 1000.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
 
         $query = DB::table('carga_empleado as ce')
             ->join('cargas as c', 'c.id_carga', '=', 'ce.id_carga')
@@ -98,7 +98,7 @@ class HistoricalTaskPerformanceRepository
                 'e.nombre',
                 DB::raw('rl.nombre as rol_nombre'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
-                DB::raw("{$kgPorDia} as rendimiento_kg_dia"),
+                DB::raw("{$tnPorDia} as rendimiento_tn_dia"),
             ])
             ->groupBy([
                 'e.id_empleado',
@@ -106,8 +106,8 @@ class HistoricalTaskPerformanceRepository
                 'e.nombre',
                 'rl.nombre',
             ])
-            // Ranking: kg por dia trabajado; los dias desempatan.
-            ->orderByRaw("{$kgPorDia} DESC, COUNT(DISTINCT pd.id_parte_diario) DESC")
+            // Ranking: toneladas por dia trabajado; los dias desempatan.
+            ->orderByRaw("{$tnPorDia} DESC, COUNT(DISTINCT pd.id_parte_diario) DESC")
             ->limit($limit);
 
         if ($taskType !== null) {
@@ -156,7 +156,7 @@ class HistoricalTaskPerformanceRepository
                 'e.nombre',
                 DB::raw('rl.nombre as rol_nombre'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
-                DB::raw('NULL as rendimiento_kg_dia'),
+                DB::raw('NULL as rendimiento_tn_dia'),
             ])
             ->groupBy([
                 'e.id_empleado',
@@ -186,7 +186,7 @@ class HistoricalTaskPerformanceRepository
     ) {
         $since ??= Carbon::today()->subMonths(24);
 
-        $kgPorDia = 'SUM(COALESCE(c.peso_neto, c.peso_bruto - c.tara, 0)) * 1.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
+        $tnPorDia = 'SUM(COALESCE(c.peso_neto, c.peso_bruto - c.tara, 0)) / 1000.0 / NULLIF(COUNT(DISTINCT pd.id_parte_diario), 0)';
 
         $query = DB::table('carga_maquinaria as cm')
             ->join('cargas as c', 'c.id_carga', '=', 'cm.id_carga')
@@ -207,14 +207,14 @@ class HistoricalTaskPerformanceRepository
                 'm.modelo',
                 DB::raw('tm.nombre as tipo_nombre'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
-                DB::raw("{$kgPorDia} as rendimiento_kg_dia"),
+                DB::raw("{$tnPorDia} as rendimiento_tn_dia"),
             ])
             ->groupBy([
                 'm.id_maquinaria',
                 'm.modelo',
                 'tm.nombre',
             ])
-            ->orderByRaw("{$kgPorDia} DESC, COUNT(DISTINCT pd.id_parte_diario) DESC")
+            ->orderByRaw("{$tnPorDia} DESC, COUNT(DISTINCT pd.id_parte_diario) DESC")
             ->limit($limit);
 
         if ($taskType !== null) {
@@ -258,7 +258,7 @@ class HistoricalTaskPerformanceRepository
                 'm.modelo',
                 DB::raw('tm.nombre as tipo_nombre'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
-                DB::raw('NULL as rendimiento_kg_dia'),
+                DB::raw('NULL as rendimiento_tn_dia'),
             ])
             ->groupBy([
                 'm.id_maquinaria',

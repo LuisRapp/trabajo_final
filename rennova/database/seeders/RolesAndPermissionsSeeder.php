@@ -80,6 +80,7 @@ class RolesAndPermissionsSeeder extends Seeder
         Permission::firstOrCreate(['name' => 'reprogramar-mantenimiento', 'guard_name' => 'web']);
         Permission::firstOrCreate(['name' => 'configurar-mantenimiento', 'guard_name' => 'web']);
         Permission::firstOrCreate(['name' => 'configurar-clima', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'configurar-propuestas', 'guard_name' => 'web']);
 
         // Crear roles
         $adminRole = Role::firstOrCreate(['name' => 'Administrador', 'guard_name' => 'web']);

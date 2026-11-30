@@ -151,7 +151,7 @@ class AsignacionCandidatosService
                 'id_empleado' => (int) $row->id_empleado,
                 'rol_sugerido' => $row->rol_nombre ? (string) $row->rol_nombre : null,
                 'score' => isset($row->days_count) ? (float) $row->days_count : null,
-                'rendimiento_kg_dia' => isset($row->rendimiento_kg_dia) ? (float) $row->rendimiento_kg_dia : null,
+                'rendimiento_tn_dia' => isset($row->rendimiento_tn_dia) ? (float) $row->rendimiento_tn_dia : null,
                 'selected' => in_array((int) $row->id_empleado, $selectedEmployeeIds, true),
             ]);
         }
@@ -216,8 +216,12 @@ class AsignacionCandidatosService
             $maquinarias = $maquinarias->concat($extras)->values();
         }
 
-        // Priorización blanda por tipo (para acercarnos a grúa/skidder sin hardcode rígido)
-        $sortedMaquinarias = $maquinarias->sortByDesc(fn ($row) => $this->puntajeMaquinaria($row))->values();
+        // Orden dentro de cada tipo: toneladas por día; los días desempatan.
+        // La variedad de tipos la resuelve la selección de abajo, no el orden.
+        $sortedMaquinarias = $maquinarias->sortBy([
+            fn ($a, $b) => (float) ($b->rendimiento_tn_dia ?? 0) <=> (float) ($a->rendimiento_tn_dia ?? 0),
+            fn ($a, $b) => (int) ($b->days_count ?? 0) <=> (int) ($a->days_count ?? 0),
+        ])->values();
 
         $sortedMaquinarias = $sortedMaquinarias
             ->filter(fn ($row) => ! in_array((int) $row->id_maquinaria, $busyMaquinarias, true))
@@ -234,66 +238,38 @@ class AsignacionCandidatosService
             return [(int) $row->id_maquinaria => $cat];
         });
 
-        // Separar por categorías para armar parejas/equipos lógicos
-        $cargaPool = $sortedMaquinarias->filter(fn ($r) => ($categories[(int) $r->id_maquinaria] ?? null) === 'carga');
-        $arrastrePool = $sortedMaquinarias->filter(fn ($r) => ($categories[(int) $r->id_maquinaria] ?? null) === 'arrastre');
-        $cortePool = $sortedMaquinarias->filter(fn ($r) => ($categories[(int) $r->id_maquinaria] ?? null) === 'corte');
+        // Orden de cobertura según el tipo de tarea: para tala/raleo/poda el
+        // trío arrastre + corte + carga; para el resto, arrastre + carga.
+        // Con una sola máquina, la grúa es la que carga al camión.
+        $ordenCategorias = match (true) {
+            $needsCorte && $targetMachines >= 3 => ['arrastre', 'corte', 'carga'],
+            $targetMachines >= 2 => ['arrastre', 'carga', 'corte'],
+            default => ['carga', 'arrastre', 'corte'],
+        };
 
-        // Estrategia: Armar parejas del mundo real
-        // 1. Trío completo: arrastre + corte + carga (ideal)
-        // 2. Pareja arrastre + carga
-        // 3. Pareja corte + carga
-        // 4. Si no hay suficientes, usar lo que haya disponible
-
-        // Intentar formar trío completo si hay disponibilidad y la tarea lo amerita
-        if ($needsCorte && $targetMachines >= 3 &&
-            $arrastrePool->isNotEmpty() && $cortePool->isNotEmpty() && $cargaPool->isNotEmpty()) {
-            $selectedMachineryIds[] = (int) $arrastrePool->first()->id_maquinaria;
-            $selectedMachineryIds[] = (int) $cortePool->first()->id_maquinaria;
-            $selectedMachineryIds[] = (int) $cargaPool->first()->id_maquinaria;
-        }
-        // Intentar pareja arrastre + carga
-        elseif ($arrastrePool->isNotEmpty() && $cargaPool->isNotEmpty()) {
-            $selectedMachineryIds[] = (int) $arrastrePool->first()->id_maquinaria;
-            $selectedMachineryIds[] = (int) $cargaPool->first()->id_maquinaria;
-
-            // Si necesita corte y hay disponible, agregar
-            if ($needsCorte && $cortePool->isNotEmpty() && count($selectedMachineryIds) < $targetMachines) {
-                $selectedMachineryIds[] = (int) $cortePool->first()->id_maquinaria;
-            }
-        }
-        // Intentar pareja corte + carga
-        elseif ($needsCorte && $cortePool->isNotEmpty() && $cargaPool->isNotEmpty()) {
-            $selectedMachineryIds[] = (int) $cortePool->first()->id_maquinaria;
-            $selectedMachineryIds[] = (int) $cargaPool->first()->id_maquinaria;
-        }
-        // Si solo hay carga disponible, usarla
-        elseif ($cargaPool->isNotEmpty()) {
-            $selectedMachineryIds[] = (int) $cargaPool->first()->id_maquinaria;
-        }
-
-        // Completar hasta el target con maquinarias priorizadas que falten
-        foreach (['carga', 'arrastre', 'corte'] as $cat) {
+        // 1. Una máquina por tipo: la grúa carga, el skidder saca los árboles
+        // del monte. Dos grúas (o dos skidders) no aportan nada a un lote.
+        foreach ($ordenCategorias as $categoria) {
             if (count($selectedMachineryIds) >= $targetMachines) {
                 break;
             }
-            foreach ($sortedMaquinarias as $row) {
-                if (count($selectedMachineryIds) >= $targetMachines) {
-                    break;
-                }
-                if (in_array((int) $row->id_maquinaria, $selectedMachineryIds, true)) {
-                    continue;
-                }
-                if (($categories[(int) $row->id_maquinaria] ?? null) === $cat) {
-                    $selectedMachineryIds[] = (int) $row->id_maquinaria;
-                }
+
+            $candidata = $sortedMaquinarias->first(fn ($row) => ($categories[(int) $row->id_maquinaria] ?? null) === $categoria
+                && ! in_array((int) $row->id_maquinaria, $selectedMachineryIds, true));
+            if ($candidata) {
+                $selectedMachineryIds[] = (int) $candidata->id_maquinaria;
             }
         }
 
-        // Fallback: completar con cualquier maquinaria disponible (sin categoría o de otros tipos)
+        // 2. Máquinas sin tipo reconocido: entran al final, hasta completar el
+        // objetivo. No se repite un tipo conocido: dos grúas para el mismo lote
+        // no aportan (una carga, la otra mira).
         foreach ($sortedMaquinarias as $row) {
             if (count($selectedMachineryIds) >= $targetMachines) {
                 break;
+            }
+            if (($categories[(int) $row->id_maquinaria] ?? null) !== null) {
+                continue;
             }
             if (! in_array((int) $row->id_maquinaria, $selectedMachineryIds, true)) {
                 $selectedMachineryIds[] = (int) $row->id_maquinaria;
@@ -306,40 +282,10 @@ class AsignacionCandidatosService
                 'id_maquinaria' => (int) $row->id_maquinaria,
                 'tipo_sugerido' => $row->tipo_nombre ? (string) $row->tipo_nombre : null,
                 'score' => isset($row->days_count) ? (float) $row->days_count : null,
-                'rendimiento_kg_dia' => isset($row->rendimiento_kg_dia) ? (float) $row->rendimiento_kg_dia : null,
+                'rendimiento_tn_dia' => isset($row->rendimiento_tn_dia) ? (float) $row->rendimiento_tn_dia : null,
                 'selected' => in_array((int) $row->id_maquinaria, $selectedMachineryIds, true),
             ]);
         }
-    }
-
-    /**
-     * Puntaje de ordenamiento de una maquinaria.
-     *
-     * El historico (kg/dia, y dias como respaldo) manda; grúa y skidder solo
-     * desempatan algo por debajo de un dia equivalente. Antes el bonus era
-     * +1000 y cualquier grúa le ganaba a cualquier maquina con historial.
-     */
-    public function puntajeMaquinaria(object $row): float
-    {
-        $tipo = mb_strtolower((string) ($row->tipo_nombre ?? ''));
-        $modelo = mb_strtolower((string) ($row->modelo ?? ''));
-
-        $desempate = 0.0;
-
-        if (str_contains($tipo, 'grua') || str_contains($tipo, 'grúa') ||
-            str_contains($modelo, 'grua') || str_contains($modelo, 'grúa') ||
-            str_contains($tipo, 'carga')) {
-            $desempate += 0.5;
-        }
-
-        if (str_contains($tipo, 'skid') || str_contains($modelo, 'skid')) {
-            $desempate += 0.4;
-        }
-
-        $kg = isset($row->rendimiento_kg_dia) ? (float) $row->rendimiento_kg_dia : 0.0;
-        $dias = isset($row->days_count) ? (float) $row->days_count : 0.0;
-
-        return $kg + $dias + $desempate;
     }
 
     /**
@@ -364,6 +310,9 @@ class AsignacionCandidatosService
             ]);
         }
     }
+
+    /**
+     * Descarta candidatos que esten dados de baja (soft delete): una sugerencia no
 
     /**
      * Descarta candidatos que esten dados de baja (soft delete): una sugerencia no
