@@ -421,6 +421,65 @@ class PropuestaAsignacionService
     }
 
     /**
+     * Ajusta a mano la cantidad de la semana 1 de cada insumo.
+     *
+     * Se usa cuando no hay histórico de consumo. Recalcula el stock y lo que
+     * falta comprar, y el costo de la orden.
+     *
+     * @param  array<int|string, mixed>  $cantidades  Row ID => cantidad (o null)
+     * @return array{error: ?string}
+     */
+    public static function actualizarCantidadesInsumos(int $proposalId, array $cantidades): array
+    {
+        $proposal = PropuestaAsignacion::find($proposalId);
+
+        if (! $proposal) {
+            return ['error' => 'No se encontró la propuesta seleccionada.'];
+        }
+
+        if ($proposal->status !== 'draft') {
+            return ['error' => 'Solo se pueden editar las cantidades de una propuesta en borrador.'];
+        }
+
+        $repo = app(HistoricalTaskPerformanceRepository::class);
+
+        try {
+            DB::transaction(function () use ($proposal, $cantidades, $repo) {
+                $proposal->loadMissing('proposedInsumos');
+
+                foreach ($proposal->proposedInsumos as $row) {
+                    $clave = $row->id_allocation_proposal_insumo;
+
+                    if (! array_key_exists($clave, $cantidades)) {
+                        continue;
+                    }
+
+                    $valor = $cantidades[$clave];
+                    $cantidad = ($valor === null || $valor === '') ? null : max(0, round((float) $valor, 2));
+                    $stock = round((float) InventarioService::stockDisponible((int) $row->id_insumo), 2);
+
+                    // Sin cantidad no hay nada que comprar ni costear.
+                    $aComprar = $cantidad === null ? null : max(0.0, round($cantidad - $stock, 2));
+                    $precio = $repo->unitPriceForInsumo((int) $row->id_insumo);
+
+                    $row->cantidad_semana_1 = $cantidad;
+                    $row->stock_disponible = $stock;
+                    $row->cantidad_a_comprar = $aComprar;
+                    $row->costo_estimado_semana_1 = ($aComprar !== null && $precio !== null)
+                        ? round($aComprar * $precio, 2)
+                        : null;
+
+                    $row->save();
+                }
+            });
+
+            return ['error' => null];
+        } catch (\Throwable $e) {
+            return ['error' => 'No se pudieron guardar las cantidades.'];
+        }
+    }
+
+    /**
      * Elimina una propuesta en borrador.
      *
      * @return array{error: ?string, message: ?string}

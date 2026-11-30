@@ -433,9 +433,34 @@
                                                             @endif
                                                         </div>
                                                     </label>
+
+                                                    @if ($selectedProposal->status === 'draft')
+                                                        <div class="w-24 shrink-0 pt-0.5">
+                                                            <input autocomplete="off" type="number" step="0.01" min="0"
+                                                                class="form-input text-xs"
+                                                                title="Cantidad para la semana 1"
+                                                                placeholder="Cant."
+                                                                wire:model="cantidadesInsumos.{{ $row->id_allocation_proposal_insumo }}"
+                                                                @if($guardando) disabled @endif>
+                                                        </div>
+                                                    @endif
                                                 </div>
                                             @endforeach
                                         </div>
+                                        @if ($selectedProposal->status === 'draft')
+                                            @canany(['crear-propuestas-asignacion', 'editar-propuestas-asignacion'])
+                                                <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                                    <p class="text-xs text-tinta-suave">
+                                                        Si no hay histórico, cargá la cantidad a mano. Al guardar se
+                                                        recalcula el stock y lo que falta comprar.
+                                                    </p>
+                                                    <x-ui.button variant="secondary" size="sm" icon="check"
+                                                        wire:click="guardarCantidades" :disabled="$guardando">
+                                                        Guardar cantidades
+                                                    </x-ui.button>
+                                                </div>
+                                            @endcanany
+                                        @endif
                                     @endif
                                 </div>
                             </x-ui.card>

@@ -121,3 +121,58 @@ test('si el stock cubre la semana no hay nada que comprar', function () {
         ->and((float) $fila->cantidad_a_comprar)->toBe(0.0)
         ->and((float) $fila->costo_estimado_semana_1)->toBe(0.0);
 });
+
+test('sin historico la cantidad se puede cargar a mano y recalcula la compra', function () {
+    $insumo = Insumo::factory()->create(['costo_unitario' => 10]);
+
+    LoteInventario::factory()->create([
+        'id_insumo' => $insumo->id_insumo,
+        'cantidad_inicial' => 5,
+        'cantidad_disponible' => 5,
+        'agotado' => false,
+    ]);
+
+    $propuesta = PropuestaAsignacion::factory()->create([
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'status' => 'draft',
+    ]);
+
+    $fila = PropuestaAsignacionInsumo::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_insumo' => $insumo->id_insumo,
+        'cantidad_semana_1' => null,
+        'stock_disponible' => null,
+        'cantidad_a_comprar' => null,
+        'selected' => true,
+    ]);
+
+    $resultado = \App\Services\PropuestaAsignacionService::actualizarCantidadesInsumos(
+        $propuesta->id_allocation_proposal,
+        [$fila->id_allocation_proposal_insumo => 12]
+    );
+
+    $fila->refresh();
+
+    expect($resultado['error'])->toBeNull()
+        ->and((float) $fila->cantidad_semana_1)->toBe(12.0)
+        ->and((float) $fila->stock_disponible)->toBe(5.0)
+        ->and((float) $fila->cantidad_a_comprar)->toBe(7.0)
+        ->and((float) $fila->costo_estimado_semana_1)->toBe(70.0);
+});
+
+test('no se pueden editar cantidades de una propuesta aplicada', function () {
+    $insumo = Insumo::factory()->create();
+    $propuesta = PropuestaAsignacion::factory()->applied()->create();
+
+    $fila = PropuestaAsignacionInsumo::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_insumo' => $insumo->id_insumo,
+    ]);
+
+    $resultado = \App\Services\PropuestaAsignacionService::actualizarCantidadesInsumos(
+        $propuesta->id_allocation_proposal,
+        [$fila->id_allocation_proposal_insumo => 5]
+    );
+
+    expect($resultado['error'])->not->toBeNull();
+});

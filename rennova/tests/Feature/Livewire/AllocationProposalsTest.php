@@ -810,6 +810,33 @@ test('se puede volver a generar desde el detalle de una propuesta abierta', func
     expect($vieja->refresh()->status)->toBe('closed');
 });
 
+test('se puede cargar a mano la cantidad de un insumo sin historico', function () {
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    $propuesta = PropuestaAsignacion::factory()->for($lote, 'lote')->create(['status' => 'draft']);
+    $insumo = \App\Models\Insumo::factory()->create(['nombre' => 'Lima', 'costo_unitario' => 10]);
+
+    $fila = \App\Models\PropuestaAsignacionInsumo::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_insumo' => $insumo->id_insumo,
+        'cantidad_semana_1' => null,
+        'stock_disponible' => null,
+        'cantidad_a_comprar' => null,
+        'selected' => false,
+    ]);
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->assertSee('Guardar cantidades')
+        ->set('cantidadesInsumos.'.$fila->id_allocation_proposal_insumo, 10)
+        ->call('guardarCantidades')
+        ->assertSee('Cantidades de insumos guardadas');
+
+    $fila->refresh();
+
+    expect((float) $fila->cantidad_semana_1)->toBe(10.0)
+        ->and((float) $fila->cantidad_a_comprar)->toBe(10.0);
+});
+
 test('no confirma una propuesta sin recursos seleccionados', function () {
     // Antes decia "Propuesta confirmada y aplicada" aunque no hubiera nada tildado
     // y el lote quedaba igual: exito falso.

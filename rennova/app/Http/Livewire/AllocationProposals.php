@@ -34,6 +34,13 @@ class AllocationProposals extends Component
 
     public $insumoSelected = [];
 
+    /**
+     * Cantidad de la semana 1 por fila de insumo (para ajuste manual).
+     *
+     * @var array<int|string, mixed>
+     */
+    public $cantidadesInsumos = [];
+
     public $guardando = false;
 
     public function mount($loteId = null)
@@ -167,6 +174,7 @@ class AllocationProposals extends Component
             'employeeSelected',
             'maquinariaSelected',
             'insumoSelected',
+            'cantidadesInsumos',
         ]);
     }
 
@@ -207,6 +215,14 @@ class AllocationProposals extends Component
         $this->insumoSelected = $proposal->proposedInsumos
             ->mapWithKeys(fn ($row) => [$row->id_allocation_proposal_insumo => (bool) $row->selected])
             ->toArray();
+
+        $this->cantidadesInsumos = $proposal->proposedInsumos
+            ->mapWithKeys(fn ($row) => [
+                $row->id_allocation_proposal_insumo => $row->cantidad_semana_1 !== null
+                    ? (float) $row->cantidad_semana_1
+                    : null,
+            ])
+            ->toArray();
     }
 
     public function guardarSeleccion()
@@ -225,6 +241,37 @@ class AllocationProposals extends Component
             session()->flash('message', 'Selección guardada correctamente.');
         } catch (\Throwable $e) {
             session()->flash('error', $this->mensajeErrorUsuario($e, 'guardar la selección'));
+        } finally {
+            $this->guardando = false;
+        }
+    }
+
+    public function guardarCantidades(): void
+    {
+        $this->authorize('editar-propuestas-asignacion');
+
+        if (! $this->selected_proposal_id) {
+            return;
+        }
+
+        $this->guardando = true;
+
+        try {
+            $resultado = \App\Services\PropuestaAsignacionService::actualizarCantidadesInsumos(
+                (int) $this->selected_proposal_id,
+                $this->cantidadesInsumos
+            );
+
+            if ($resultado['error']) {
+                session()->flash('error', $resultado['error']);
+
+                return;
+            }
+
+            $this->loadSelectedProposal();
+            session()->flash('message', 'Cantidades de insumos guardadas.');
+        } catch (\Throwable $e) {
+            session()->flash('error', $this->mensajeErrorUsuario($e, 'guardar las cantidades'));
         } finally {
             $this->guardando = false;
         }
