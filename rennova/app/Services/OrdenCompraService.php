@@ -90,8 +90,8 @@ class OrdenCompraService
             throw new \RuntimeException('La cantidad recibida tiene que ser mayor a cero.');
         }
 
-        if ($precioUnitario < 0) {
-            throw new \RuntimeException('El precio no puede ser negativo.');
+        if ($precioUnitario <= 0) {
+            throw new \RuntimeException('El precio es obligatorio para un ingreso con orden de compra.');
         }
 
         $insumo = Insumo::find($insumoId);
@@ -123,5 +123,17 @@ class OrdenCompraService
         }
 
         $orden->update(['fecha_cierre' => now()]);
+    }
+
+    /**
+     * Reabrir: corregir un cierre hecho por error. Vuelve a aceptar recepciones.
+     */
+    public function reabrir(OrdenCompra $orden): void
+    {
+        if (! $orden->estaCerrada()) {
+            return;
+        }
+
+        $orden->update(['fecha_cierre' => null]);
     }
 }

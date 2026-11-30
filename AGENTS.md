@@ -79,6 +79,11 @@
 - **Cierre manual**: la orden no se cierra sola. Cerrada, no acepta recepciones.
 - Un ingreso **sin orden** está permitido (compra urgente) y queda con
   `id_orden_compra` nulo para poder auditarlo.
+- **Recibir de más se permite** y se muestra como sobrante. "Recibida" exige
+  que todos los ítems tengan al menos lo pedido.
+- **Una recepción no se edita ni se borra**: se corrige con un movimiento de
+  ajuste, que queda con su propia trazabilidad. La orden conserva lo declarado
+  recibido y solo deriva de entradas imputadas.
 - **Se mide la aceptación**: al generar se guarda `meta.seleccion_inicial` (qué
   propuso el sistema) y al confirmar `meta.aplicacion` (qué se aplicó y si hubo
   cambios). El listado de propuestas muestra el porcentaje confirmado sin

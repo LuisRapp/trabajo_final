@@ -113,6 +113,23 @@ class OrdenesCompra extends Component
         }
     }
 
+    public function reabrir(): void
+    {
+        $this->authorize('gestionar-ordenes-compra');
+
+        if (! $this->ordenSeleccionada) {
+            return;
+        }
+
+        try {
+            app(OrdenCompraService::class)->reabrir($this->ordenSeleccionada);
+            $this->seleccionar($this->ordenSeleccionada->id);
+            session()->flash('message', 'Orden reabierta.');
+        } catch (\Throwable $e) {
+            session()->flash('error', $this->mensajeErrorUsuario($e, 'reabrir la orden'));
+        }
+    }
+
     public function render()
     {
         return view('livewire.ordenes-compra', [

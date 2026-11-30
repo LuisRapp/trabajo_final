@@ -63,6 +63,10 @@ class OrdenCompra extends Model
     /**
      * Estado derivado. `cerrada` gana sobre todo lo demás porque es la decisión
      * explícita de quien compró.
+     *
+     * Regla exacta de "recibida": TODOS los ítems recibieron al menos lo pedido
+     * (>=). Recibir de más está permitido y se muestra como sobrante; si falta
+     * aunque sea una unidad de un ítem, es "recibida parcial".
      */
     public function getEstadoAttribute(): string
     {
@@ -111,6 +115,8 @@ class OrdenCompra extends Model
     {
         $movimientos = $this->relationLoaded('movimientos') ? $this->movimientos : $this->movimientos()->get();
 
+        // Se suma cantidad x precio de cada ingreso, nunca el promedio redondeado
+        // por la cantidad total: así el total no arrastra error de redondeo.
         return round($movimientos
             ->where('tipo', 'entrada')
             ->sum(fn (MovimientoStock $movimiento) => (float) $movimiento->cantidad * (float) ($movimiento->precio_unitario ?? 0)), 2);

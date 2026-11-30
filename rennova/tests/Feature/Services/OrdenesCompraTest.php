@@ -108,3 +108,110 @@ test('un ingreso sin orden queda marcado como sin orden', function () {
 
     expect($resultado['movimiento']->id_orden_compra)->toBeNull();
 });
+
+test('recibir de mas se permite y deja sobrante visible', function () {
+    $insumo = Insumo::factory()->create();
+    $propuesta = propuestaConInsumos([
+        ['id_insumo' => $insumo->id_insumo, 'cantidad_a_comprar' => 10, 'cantidad_semana_1' => 10],
+    ]);
+
+    $servicio = app(OrdenCompraService::class);
+    $orden = $servicio->crearDesdePropuesta($propuesta);
+
+    $servicio->registrarRecepcion($orden, $insumo->id_insumo, 12, 10);
+    $orden = $orden->fresh(['items', 'movimientos']);
+
+    expect($orden->estado)->toBe('recibida')
+        ->and($orden->items->first()->cantidadRecibida($orden->movimientos))->toBe(12.0)
+        ->and($orden->total_real)->toBe(120.0);
+});
+
+test('el bloqueo de la orden cerrada vive en el servidor', function () {
+    $insumo = Insumo::factory()->create();
+    $propuesta = propuestaConInsumos([
+        ['id_insumo' => $insumo->id_insumo, 'cantidad_a_comprar' => 5],
+    ]);
+
+    $servicio = app(OrdenCompraService::class);
+    $orden = $servicio->crearDesdePropuesta($propuesta);
+    $servicio->cerrar($orden);
+
+    // Aun llamando directo al inventario, con la orden cerrada no entra.
+    expect(fn () => \App\Services\InventarioService::registrarEntrada(
+        $insumo->id_insumo,
+        1,
+        10,
+        ['id_orden_compra' => $orden->id]
+    ))->toThrow(RuntimeException::class, 'cerrada');
+});
+
+test('reabrir la orden vuelve a aceptar recepciones', function () {
+    $insumo = Insumo::factory()->create();
+    $propuesta = propuestaConInsumos([
+        ['id_insumo' => $insumo->id_insumo, 'cantidad_a_comprar' => 5],
+    ]);
+
+    $servicio = app(OrdenCompraService::class);
+    $orden = $servicio->crearDesdePropuesta($propuesta);
+    $servicio->cerrar($orden);
+    $servicio->reabrir($orden->fresh());
+
+    expect($orden->fresh()->estado)->not->toBe('cerrada');
+
+    $servicio->registrarRecepcion($orden->fresh(), $insumo->id_insumo, 2, 10);
+
+    expect($orden->fresh(['items', 'movimientos'])->estado)->toBe('recibida_parcial');
+});
+
+test('un ingreso con orden sin precio se rechaza', function () {
+    $insumo = Insumo::factory()->create();
+    $propuesta = propuestaConInsumos([
+        ['id_insumo' => $insumo->id_insumo, 'cantidad_a_comprar' => 5],
+    ]);
+
+    $orden = app(OrdenCompraService::class)->crearDesdePropuesta($propuesta);
+
+    expect(fn () => app(OrdenCompraService::class)->registrarRecepcion($orden, $insumo->id_insumo, 1, 0))
+        ->toThrow(RuntimeException::class, 'precio');
+});
+
+test('un movimiento de ajuste no modifica la orden', function () {
+    // Una recepcion mal cargada se corrige con un movimiento de ajuste: la orden
+    // conserva lo declarado recibido y el ajuste queda con su propia trazabilidad.
+    $insumo = Insumo::factory()->create();
+    $propuesta = propuestaConInsumos([
+        ['id_insumo' => $insumo->id_insumo, 'cantidad_a_comprar' => 10],
+    ]);
+
+    $servicio = app(OrdenCompraService::class);
+    $orden = $servicio->crearDesdePropuesta($propuesta);
+    $servicio->registrarRecepcion($orden, $insumo->id_insumo, 10, 10);
+
+    // Ajuste de stock: salida, sin orden asociada.
+    \App\Services\InventarioService::registrarSalida($insumo->id_insumo, 2, 'Ajuste de recepción', now()->toDateString());
+
+    $orden = $orden->fresh(['items', 'movimientos']);
+
+    expect($orden->estado)->toBe('recibida')
+        ->and($orden->total_real)->toBe(100.0)
+        ->and($orden->items->first()->cantidadRecibida($orden->movimientos))->toBe(10.0);
+});
+
+test('recibida exige que todos los items esten completos', function () {
+    $uno = Insumo::factory()->create();
+    $dos = Insumo::factory()->create();
+
+    $propuesta = propuestaConInsumos([
+        ['id_insumo' => $uno->id_insumo, 'cantidad_a_comprar' => 5],
+        ['id_insumo' => $dos->id_insumo, 'cantidad_a_comprar' => 5],
+    ]);
+
+    $servicio = app(OrdenCompraService::class);
+    $orden = $servicio->crearDesdePropuesta($propuesta);
+
+    $servicio->registrarRecepcion($orden, $uno->id_insumo, 5, 10);
+    expect($orden->fresh(['items', 'movimientos'])->estado)->toBe('recibida_parcial');
+
+    $servicio->registrarRecepcion($orden, $dos->id_insumo, 5, 10);
+    expect($orden->fresh(['items', 'movimientos'])->estado)->toBe('recibida');
+});

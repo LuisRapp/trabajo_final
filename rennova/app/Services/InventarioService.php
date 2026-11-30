@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Insumo;
 use App\Models\LoteInventario;
 use App\Models\MovimientoStock;
+use App\Models\OrdenCompra;
 use Illuminate\Support\Facades\DB;
 
 class InventarioService
@@ -115,6 +116,24 @@ class InventarioService
      */
     public static function registrarEntrada($idInsumo, $cantidad, $precioUnitario, $metadata = [], $fecha = null)
     {
+        $idOrdenCompra = $metadata['id_orden_compra'] ?? null;
+
+        if ($idOrdenCompra !== null) {
+            $orden = OrdenCompra::find($idOrdenCompra);
+
+            if (! $orden) {
+                throw new \RuntimeException('La orden de compra no existe.');
+            }
+
+            if ($orden->estaCerrada()) {
+                throw new \RuntimeException('La orden '.$orden->numero.' está cerrada: reabrila o registrá el ingreso sin orden.');
+            }
+
+            if ((float) $precioUnitario <= 0) {
+                throw new \RuntimeException('El precio es obligatorio para un ingreso con orden de compra.');
+            }
+        }
+
         DB::beginTransaction();
 
         try {
@@ -144,7 +163,7 @@ class InventarioService
                 'id_lote_inventario' => $lote->id_lote_inventario,
                 'costo_total_movimiento' => $cantidad * $precioUnitario,
                 // Nulo = compra sin orden (urgente o sin aviso). Queda visible para auditar.
-                'id_orden_compra' => $metadata['id_orden_compra'] ?? null,
+                'id_orden_compra' => $idOrdenCompra,
             ]);
 
             DB::commit();

@@ -46,6 +46,31 @@ test('sin permiso no puede registrar una recepcion', function () {
         ->assertForbidden();
 });
 
+test('sin gestionar no puede cerrar ni reabrir', function () {
+    [$orden] = ordenConItem();
+
+    Livewire::actingAs(usuarioConPermisos(['ver-ordenes-compra']))
+        ->test(OrdenesCompra::class)
+        ->call('seleccionar', $orden->id)
+        ->call('cerrar')
+        ->assertForbidden();
+
+    expect($orden->fresh()->estado)->not->toBe('cerrada');
+});
+
+test('reabre una orden cerrada desde la pantalla', function () {
+    [$orden] = ordenConItem();
+    app(\App\Services\OrdenCompraService::class)->cerrar($orden);
+
+    Livewire::actingAs(usuarioConPermisos(['ver-ordenes-compra', 'gestionar-ordenes-compra']))
+        ->test(OrdenesCompra::class)
+        ->call('seleccionar', $orden->id)
+        ->call('reabrir')
+        ->assertSee('Orden reabierta');
+
+    expect($orden->fresh()->estado)->not->toBe('cerrada');
+});
+
 test('registra una recepcion desde la pantalla', function () {
     [$orden, $insumo] = ordenConItem();
 

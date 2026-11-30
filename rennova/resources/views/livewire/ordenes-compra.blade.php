@@ -121,6 +121,7 @@
                                     $recibida = $item->cantidadRecibida($ordenSeleccionada->movimientos);
                                     $precioReal = $item->precioReal($ordenSeleccionada->movimientos);
                                     $pendiente = max(0, (float) $item->cantidad_pedida - $recibida);
+                                    $sobrante = max(0, $recibida - (float) $item->cantidad_pedida);
                                     $unidad = $item->insumo->unidadMedida->nombre ?? '';
                                 @endphp
                                 <tr wire:key="oc-item-{{ $item->id }}">
@@ -128,7 +129,13 @@
                                     <td class="text-right text-xs">{{ $fmt($item->cantidad_pedida) }} {{ $unidad }}</td>
                                     <td class="text-right text-xs">{{ $fmt($recibida) }} {{ $unidad }}</td>
                                     <td class="text-right text-xs {{ $pendiente > 0 ? 'text-tierra' : 'text-pino' }}">
-                                        {{ $pendiente > 0 ? $fmt($pendiente) : 'completo' }}
+                                        @if ($pendiente > 0)
+                                            {{ $fmt($pendiente) }}
+                                        @elseif ($sobrante > 0)
+                                            completo <span class="text-tinta-suave">(sobran {{ $fmt($sobrante) }})</span>
+                                        @else
+                                            completo
+                                        @endif
                                     </td>
                                     <td class="text-right text-xs">{{ $item->precio_estimado !== null ? '$'.$fmt($item->precio_estimado) : '-' }}</td>
                                     <td class="text-right text-xs">{{ $precioReal !== null ? '$'.$fmt($precioReal) : '-' }}</td>
@@ -167,8 +174,8 @@
                         El precio real es el promedio ponderado de todas las entregas.
                     </p>
 
-                    @if (! $ordenSeleccionada->estaCerrada())
-                        @can('gestionar-ordenes-compra')
+                    @can('gestionar-ordenes-compra')
+                        @if (! $ordenSeleccionada->estaCerrada())
                             <x-ui.confirmador
                                 accion="cerrar"
                                 mensaje="¿Cerrar la orden {{ $ordenSeleccionada->numero }}?"
@@ -180,8 +187,20 @@
                                 icono="lock-closed"
                                 tituloBoton="Cerrar la orden"
                             />
-                        @endcan
-                    @endif
+                        @else
+                            <x-ui.confirmador
+                                accion="reabrir"
+                                mensaje="¿Reabrir la orden {{ $ordenSeleccionada->numero }}?"
+                                detalle="Vuelve a aceptar ingresos contra esta orden."
+                                titulo="Reabrir orden"
+                                etiqueta="Reabrir orden"
+                                texto="Reabrir orden"
+                                variante="secondary"
+                                icono="arrow-uturn-left"
+                                tituloBoton="Reabrir la orden"
+                            />
+                        @endif
+                    @endcan
                 </div>
             </div>
         </x-ui.card>
