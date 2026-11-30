@@ -23,11 +23,19 @@
                     <p class="mt-1 text-xs text-tinta-suave">En cuántos días querés terminar una tarea. Define cuántas cuadrillas se proponen.</p>
                     @error('objetivo_dias') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                 </div>
-                <div class="self-end text-xs text-tinta-suave">
-                    El sistema arma cuadrillas completas (una de cada capacidad) y suma más si el lote no entra
-                    en el objetivo. Si no alcanza con lo disponible, usa todo y lo informa.
+                <div>
+                    <label for="hora_regeneracion" class="mb-1.5 block text-sm font-semibold text-tinta">Hora de regeneración</label>
+                    <input autocomplete="off" type="time" id="hora_regeneracion" wire:model="hora_regeneracion"
+                        class="form-input @error('hora_regeneracion') border-tierra bg-tierra-suave @enderror">
+                    <p class="mt-1 text-xs text-tinta-suave">Cada noche, a esta hora, se recalculan las propuestas de los lotes activos.</p>
+                    @error('hora_regeneracion') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                 </div>
             </div>
+
+            <p class="mt-4 border-t border-arena pt-3 text-xs text-tinta-suave">
+                El sistema arma cuadrillas completas (una de cada capacidad) y suma más si el lote no entra
+                en el objetivo. Si no alcanza con lo disponible, usa todo y lo informa.
+            </p>
         </x-ui.card>
 
         @foreach ($this->tiposTarea as $tipo => $label)

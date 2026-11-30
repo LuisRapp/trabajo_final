@@ -26,10 +26,10 @@
   propuesta es el paso previo obligatorio, no un extra.
 - La propuesta nunca asigna sola: queda en borrador y la confirma una persona.
 - Una propuesta aplicada es terminal: no se cierra ni se reemplaza por otra.
-- Una propuesta es una **foto** del momento. Se regenera **todas las noches a
-  las 02:00** para los lotes activos con tareas planificadas
-  (`propuestas:regenerar`), y a mano desde el detalle ("Volver a generar").
-  También al guardar la planificación de tareas.
+- Una propuesta es una **foto** del momento. Se regenera **todas las noches**
+  para los lotes activos con tareas planificadas (`propuestas:regenerar`); la
+  hora se configura en `configurar-propuestas` (por defecto 02:00). También a
+  mano desde el detalle ("Volver a generar") y al guardar la planificación.
 - La propuesta arma **cuadrillas** desde la plantilla del tipo de tarea
   (editable en `configurar-propuestas`; valores de fábrica en
   `config/propuestas.php`): cada cuadrilla lleva una unidad de cada capacidad y

@@ -15,10 +15,12 @@ Artisan::command('inspire', function () {
 // Si la base no esta disponible al arrancar, se usan los valores por defecto.
 $cronUmbrales = '30 6 * * *';
 $cronProgramados = '0 */4 * * *';
+$horaPropuestas = '02:00';
 
 try {
     $cronUmbrales = ConfiguracionService::obtener('mantenimiento_hora_verificacion_umbrales', $cronUmbrales) ?: $cronUmbrales;
     $cronProgramados = ConfiguracionService::obtener('mantenimiento_cron_programados', $cronProgramados) ?: $cronProgramados;
+    $horaPropuestas = ConfiguracionService::obtener('propuestas_hora_regeneracion', $horaPropuestas) ?: $horaPropuestas;
 } catch (\Throwable $e) {
     // Sin base de datos: valores por defecto.
 }
@@ -66,10 +68,10 @@ Schedule::command('clima:real')
     ->onSuccess(function () {
         \Log::info('Tarea de clima real completada: clima:real');
     });
-// Regeneracion nocturna de propuestas de asignacion - 02:00
-// La propuesta es una foto: se recalcula con los recursos libres del dia.
+// Regeneracion nocturna de propuestas de asignacion.
+// La hora se edita desde "Parametros de propuestas".
 Schedule::command('propuestas:regenerar')
-    ->dailyAt('02:00')
+    ->dailyAt($horaPropuestas)
     ->withoutOverlapping(30)
     ->onFailure(function () {
         \Log::error('Tarea de propuestas fallida: propuestas:regenerar');

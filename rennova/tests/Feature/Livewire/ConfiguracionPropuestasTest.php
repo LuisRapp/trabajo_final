@@ -38,6 +38,26 @@ test('puede guardar los dias objetivo y el motor los usa', function () {
     expect((int) app(PropuestasConfiguracionService::class)->valor('objetivo_dias'))->toBe(15);
 });
 
+test('guarda la hora de regeneracion de propuestas', function () {
+    Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
+        ->test(ConfiguracionPropuestas::class)
+        ->set('hora_regeneracion', '03:15')
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    PropuestasConfiguracionService::limpiarCache();
+
+    expect((string) app(PropuestasConfiguracionService::class)->valor('hora_regeneracion'))->toBe('03:15');
+});
+
+test('valida el formato de la hora de regeneracion', function () {
+    Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
+        ->test(ConfiguracionPropuestas::class)
+        ->set('hora_regeneracion', '25:99')
+        ->call('guardar')
+        ->assertHasErrors(['hora_regeneracion']);
+});
+
 test('valida los rangos de los parametros', function () {
     Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
         ->test(ConfiguracionPropuestas::class)

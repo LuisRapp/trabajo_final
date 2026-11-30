@@ -8,6 +8,9 @@
  * editarlas.
  */
 return [
+    // Hora a la que se regeneran las propuestas cada noche.
+    'hora_regeneracion' => env('PROPUESTAS_HORA_REGENERACION', '02:00'),
+
     // Días objetivo para terminar una tarea. Define cuántas cuadrillas se
     // proponen: las necesarias para cumplirlo, con tope en lo disponible.
     'objetivo_dias' => (int) env('PROPUESTAS_OBJETIVO_DIAS', 30),

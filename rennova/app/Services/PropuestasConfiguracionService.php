@@ -18,6 +18,7 @@ class PropuestasConfiguracionService
      */
     public const VALORES = [
         'objetivo_dias',
+        'hora_regeneracion',
     ];
 
     /**

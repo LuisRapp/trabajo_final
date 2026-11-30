@@ -14,6 +14,11 @@ class ConfiguracionPropuestas extends Component
     public $objetivo_dias = 30;
 
     /**
+     * Hora a la que corre la regeneración automática de propuestas.
+     */
+    public $hora_regeneracion = '02:00';
+
+    /**
      * Plantillas de cuadrilla por tipo de tarea.
      *
      * @var array<string, array<string, mixed>>
@@ -79,6 +84,7 @@ class ConfiguracionPropuestas extends Component
     {
         return [
             'objetivo_dias' => 'required|integer|min:1|max:365',
+            'hora_regeneracion' => 'required|date_format:H:i',
             'plantillas' => 'required|array|min:1',
             'plantillas.*.dias_por_ha' => 'required|numeric|min:0.01',
             'plantillas.*.lineas' => 'required|array|min:1',
@@ -98,6 +104,8 @@ class ConfiguracionPropuestas extends Component
         'objetivo_dias.integer' => 'Los días objetivo tienen que ser un número entero.',
         'objetivo_dias.min' => 'Tiene que ser al menos 1 día.',
         'objetivo_dias.max' => 'Un año es el máximo razonable.',
+        'hora_regeneracion.required' => 'La hora de regeneración es obligatoria.',
+        'hora_regeneracion.date_format' => 'La hora tiene que tener el formato HH:MM.',
         'plantillas.*.dias_por_ha.required' => 'Cada tarea necesita su rendimiento.',
         'plantillas.*.dias_por_ha.min' => 'El rendimiento tiene que ser mayor a 0.',
         'plantillas.*.lineas.required' => 'Cada plantilla necesita al menos una línea.',
@@ -203,6 +211,7 @@ class ConfiguracionPropuestas extends Component
     {
         return [
             'objetivo_dias' => $this->objetivo_dias,
+            'hora_regeneracion' => $this->hora_regeneracion,
         ];
     }
 
