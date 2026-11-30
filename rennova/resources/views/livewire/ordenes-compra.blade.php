@@ -28,6 +28,18 @@
         <x-ui.card class="overflow-hidden">
             <x-ui.card-header title="Últimas órdenes" icon="shopping-cart" />
 
+            <div class="border-b border-arena px-6 py-4">
+                <div class="w-full sm:w-64">
+                    <label for="estado" class="mb-1.5 block text-sm font-semibold text-tinta">Estado</label>
+                    <select id="estado" class="form-input" wire:model.live="estado">
+                        <option value="">Todas</option>
+                        @foreach (\App\Models\OrdenCompra::estados() as $valor => $etiqueta)
+                            <option value="{{ $valor }}">{{ $etiqueta }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
             <x-ui.table-container>
                 <table class="data-table">
                     <thead>
@@ -61,7 +73,7 @@
                         @empty
                             <tr>
                                 <td colspan="8" class="py-12 text-center text-tinta-suave">
-                                    Todavía no hay órdenes de compra.
+                                    No hay órdenes para el filtro seleccionado.
                                 </td>
                             </tr>
                         @endforelse

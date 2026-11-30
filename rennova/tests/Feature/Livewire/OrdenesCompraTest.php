@@ -100,3 +100,25 @@ test('cerrar la orden la deja cerrada', function () {
 
     expect($orden->fresh()->estado)->toBe('cerrada');
 });
+
+test('filtra las ordenes por estado', function () {
+    [$enviada] = ordenConItem();
+
+    $otra = OrdenCompra::create([
+        'origen_tipo' => 'manual',
+        'fecha_envio' => now(),
+    ]);
+    $otra->update(['numero' => 'OC-000002']);
+    app(\App\Services\OrdenCompraService::class)->cerrar($otra);
+
+    Livewire::actingAs(usuarioConPermisos(['ver-ordenes-compra']))
+        ->test(OrdenesCompra::class)
+        ->assertSee($enviada->numero)
+        ->assertSee($otra->numero)
+        ->set('estado', 'cerrada')
+        ->assertSee($otra->numero)
+        ->assertDontSee($enviada->numero)
+        ->set('estado', 'enviada')
+        ->assertSee($enviada->numero)
+        ->assertDontSee($otra->numero);
+});

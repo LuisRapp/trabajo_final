@@ -93,15 +93,24 @@ class OrdenCompra extends Model
         return $completa ? self::ESTADO_RECIBIDA : self::ESTADO_PARCIAL;
     }
 
-    public function getEstadoLabelAttribute(): string
+    /**
+     * Estados posibles, para filtros y etiquetas.
+     *
+     * @return array<string, string>
+     */
+    public static function estados(): array
     {
-        return match ($this->estado) {
+        return [
             self::ESTADO_ENVIADA => 'Enviada',
             self::ESTADO_PARCIAL => 'Recibida parcial',
             self::ESTADO_RECIBIDA => 'Recibida',
             self::ESTADO_CERRADA => 'Cerrada',
-            default => (string) $this->estado,
-        };
+        ];
+    }
+
+    public function getEstadoLabelAttribute(): string
+    {
+        return self::estados()[$this->estado] ?? (string) $this->estado;
     }
 
     public function getTotalEstimadoAttribute(): float
