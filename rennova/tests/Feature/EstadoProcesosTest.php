@@ -44,7 +44,7 @@ test('el servicio reporta el clima por lote y los trabajos fallidos de la cola',
         'uuid' => 'estado-procesos-test',
         'connection' => 'database',
         'queue' => 'default',
-        'payload' => json_encode(['displayName' => 'App\\Jobs\\ProcessAllocationProposal']),
+        'payload' => json_encode(['displayName' => 'App\\Jobs\\GenerateAllocationProposalsForLote']),
         'exception' => 'RuntimeException: error simulado para el test',
         'failed_at' => now()->toDateTimeString(),
     ]);
@@ -62,6 +62,6 @@ test('el servicio reporta el clima por lote y los trabajos fallidos de la cola',
     $cola = $servicio->colaTrabajos();
 
     expect($cola['fallidos'])->toHaveCount(1)
-        ->and($cola['fallidos'][0]['nombre'])->toBe('App\\Jobs\\ProcessAllocationProposal')
+        ->and($cola['fallidos'][0]['nombre'])->toBe('App\\Jobs\\GenerateAllocationProposalsForLote')
         ->and($cola['fallidos'][0]['error'])->toBe('RuntimeException: error simulado para el test');
 });
