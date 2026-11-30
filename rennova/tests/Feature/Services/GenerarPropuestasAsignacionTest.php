@@ -28,9 +28,9 @@ function loteConTareaParaPropuestas(array $atributosLote = [], array $atributosT
     return [$lote, $tarea];
 }
 
-test('sin historico la propuesta estima con los parametros por defecto', function () {
-    // Sin historico se usan los parametros de fabrica (config/propuestas.php),
-    // ajustables desde la pantalla de parametros de propuestas.
+test('sin historico arma la cuadrilla de la plantilla y la dimensiona al objetivo', function () {
+    // Plantilla de tala sin historico ni recursos: 1 extraccion + 1 carga +
+    // 1 corte (cae a manual) + 2 apoyo, a 5 dias por hectarea. 10 ha = 50 dias.
     [$lote] = loteConTareaParaPropuestas();
 
     $resultado = PropuestaAsignacionService::generar($lote->id_lote);
@@ -38,38 +38,78 @@ test('sin historico la propuesta estima con los parametros por defecto', functio
 
     expect($resultado['error'])->toBeNull()
         ->and($propuesta)->not->toBeNull()
-        ->and((int) $propuesta->suggested_team_size)->toBe(3)
+        ->and((int) $propuesta->suggested_team_size)->toBe(5)
         ->and((int) $propuesta->suggested_machinery_count)->toBe(2)
-        ->and((float) $propuesta->estimated_person_days)->toBe(50.0)
-        ->and((float) $propuesta->estimated_machine_days)->toBe(50.0)
         ->and((float) $propuesta->estimated_duration_days)->toBe(50.0)
-        ->and($propuesta->meta['confidence'])->toBe('low')
-        ->and((int) $propuesta->meta['defaults']['team_size'])->toBe(3)
-        ->and((float) $propuesta->meta['default_rates']['machine_days_per_ha'])->toBe(5.0);
+        ->and((float) $propuesta->estimated_person_days)->toBe(250.0)
+        ->and((float) $propuesta->estimated_machine_days)->toBe(100.0)
+        ->and($propuesta->meta['cuadrilla']['cuadrillas'])->toBe(1)
+        ->and($propuesta->meta['cuadrilla']['dias_por_ha_origen'])->toBe('plantilla')
+        ->and($propuesta->meta['confidence'])->toBe('low');
 });
 
-test('sin historico respeta los parametros ajustados por el usuario', function () {
-    // Mismo patron que los parametros climaticos: el usuario define los
-    // valores por defecto en vez de quedar atado a numeros fijos.
+test('reparte el trabajo en varias cuadrillas cuando hay recursos y el objetivo lo pide', function () {
+    // 10 ha a 5 dias/ha = 50 dias con una cuadrilla. Objetivo 10 dias y taller
+    // suficiente: 5 cuadrillas, 10 dias y todos los recursos.
     [$lote] = loteConTareaParaPropuestas();
 
-    app(PropuestasConfiguracionService::class)->guardar([
-        'equipo_sugerido' => 7,
-        'maquinarias_sugeridas' => 1,
-        'personas_por_ha' => 4,
-        'maquinarias_por_ha' => 2,
-        'dias_por_ha' => 2,
-    ]);
+    config(['propuestas.objetivo_dias' => 10]);
+
+    foreach (['extraccion', 'carga', 'corte_mecanico'] as $capacidad) {
+        $tipo = \App\Models\TipoMaquinaria::factory()->create([
+            'nombre' => 'Tipo '.$capacidad,
+            'categoria' => $capacidad,
+        ]);
+        \App\Models\Maquinaria::factory()->count(5)->create(['id_tipo_maquinaria' => $tipo->id_tipo_maquinaria]);
+
+        $rol = \App\Models\RolLaboral::factory()->create([
+            'nombre' => 'Rol '.$capacidad,
+            'comportamiento' => $capacidad,
+        ]);
+        \App\Models\Empleado::factory()->count(5)->create(['id_rol_laboral' => $rol->id_rol_laboral]);
+    }
+
+    $rolApoyo = \App\Models\RolLaboral::factory()->create(['nombre' => 'Peón', 'comportamiento' => 'apoyo']);
+    \App\Models\Empleado::factory()->count(10)->create(['id_rol_laboral' => $rolApoyo->id_rol_laboral]);
 
     $resultado = PropuestaAsignacionService::generar($lote->id_lote);
     $propuesta = collect($resultado['proposals'])->first();
 
-    expect((int) $propuesta->suggested_team_size)->toBe(7)
-        ->and((int) $propuesta->suggested_machinery_count)->toBe(1)
-        ->and((float) $propuesta->estimated_person_days)->toBe(40.0)
-        ->and((float) $propuesta->estimated_machine_days)->toBe(20.0)
-        ->and((float) $propuesta->estimated_duration_days)->toBe(20.0)
-        ->and((float) $propuesta->meta['default_rates']['person_days_per_ha'])->toBe(4.0);
+    expect($propuesta->meta['cuadrilla']['cuadrillas_necesarias'])->toBe(5)
+        ->and($propuesta->meta['cuadrilla']['cuadrillas_disponibles'])->toBe(5)
+        ->and($propuesta->meta['cuadrilla']['cuadrillas'])->toBe(5)
+        ->and((float) $propuesta->estimated_duration_days)->toBe(10.0)
+        ->and((int) $propuesta->suggested_machinery_count)->toBe(15)
+        ->and((int) $propuesta->suggested_team_size)->toBe(25);
+});
+
+test('si no alcanza con lo disponible usa todo y lo informa', function () {
+    // Objetivo 5 dias para 10 ha (50 dias de una cuadrilla): necesita 10 y hay 1.
+    [$lote] = loteConTareaParaPropuestas();
+
+    config(['propuestas.objetivo_dias' => 5]);
+
+    foreach (['extraccion', 'carga'] as $capacidad) {
+        $tipo = \App\Models\TipoMaquinaria::factory()->create([
+            'nombre' => 'Tipo '.$capacidad,
+            'categoria' => $capacidad,
+        ]);
+        \App\Models\Maquinaria::factory()->create(['id_tipo_maquinaria' => $tipo->id_tipo_maquinaria]);
+
+        $rol = \App\Models\RolLaboral::factory()->create([
+            'nombre' => 'Rol '.$capacidad,
+            'comportamiento' => $capacidad,
+        ]);
+        \App\Models\Empleado::factory()->create(['id_rol_laboral' => $rol->id_rol_laboral]);
+    }
+
+    $resultado = PropuestaAsignacionService::generar($lote->id_lote);
+    $propuesta = collect($resultado['proposals'])->first();
+
+    expect($propuesta->meta['cuadrilla']['cuadrillas_necesarias'])->toBe(10)
+        ->and($propuesta->meta['cuadrilla']['cuadrillas'])->toBe(1)
+        ->and((float) $propuesta->estimated_duration_days)->toBe(50.0)
+        ->and($propuesta->meta['cuadrilla']['faltantes'])->not->toBeEmpty();
 });
 
 test('sin superficie propia la tarea usa la del lote sin marcarse como dudosa', function () {

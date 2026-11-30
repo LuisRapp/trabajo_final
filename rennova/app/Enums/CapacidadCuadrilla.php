@@ -84,4 +84,68 @@ enum CapacidadCuadrilla: string
 
         return $capacidad ? $capacidad->label() : 'Sin capacidad';
     }
+
+    /**
+     * Capacidad que aporta un tipo de maquinaria, deducida por su nombre.
+     *
+     * Es solo respaldo para catalogo viejo sin categorizar: la fuente de verdad
+     * es `tipo_maquinarias.categoria`.
+     */
+    public static function inferirMaquina(?string $nombre): ?self
+    {
+        $nombre = mb_strtolower((string) $nombre);
+        if ($nombre === '') {
+            return null;
+        }
+
+        // El orden importa: gana la primera coincidencia.
+        $pistas = [
+            self::CARGA->value => ['grua', 'grúa', 'cargadora', 'cargador'],
+            self::CORTE_MECANICO->value => ['procesador', 'procesadora', 'harvester', 'cosechadora', 'corte'],
+            self::EXTRACCION->value => ['skid', 'arrastr', 'forwarder', 'tractor'],
+            self::TRANSPORTE->value => ['camion', 'camión', 'transporte', 'tractora'],
+        ];
+
+        return self::deducir($nombre, $pistas);
+    }
+
+    /**
+     * Capacidad que aporta un rol laboral, deducida por su nombre.
+     *
+     * Es solo respaldo: la fuente de verdad es `roles_laborales.comportamiento`.
+     */
+    public static function inferirPersona(?string $nombre): ?self
+    {
+        $nombre = mb_strtolower((string) $nombre);
+        if ($nombre === '') {
+            return null;
+        }
+
+        $pistas = [
+            self::CORTE_MANUAL->value => ['motosierr', 'motosierra'],
+            self::CORTE_MECANICO->value => ['operario de corte', 'procesador', 'harvester'],
+            self::CARGA->value => ['operario de carga', 'gruista', 'cargador'],
+            self::EXTRACCION->value => ['operario de extraccion', 'operario de extracción', 'skidder', 'arrastre', 'tractorista'],
+            self::TRANSPORTE->value => ['chofer', 'transport'],
+            self::APOYO->value => ['peon', 'peón', 'ayudante', 'capataz', 'supervisor'],
+        ];
+
+        return self::deducir($nombre, $pistas);
+    }
+
+    /**
+     * @param  array<string, array<int, string>>  $pistas
+     */
+    private static function deducir(string $nombre, array $pistas): ?self
+    {
+        foreach ($pistas as $valor => $claves) {
+            foreach ($claves as $clave) {
+                if (str_contains($nombre, $clave)) {
+                    return self::from($valor);
+                }
+            }
+        }
+
+        return null;
+    }
 }

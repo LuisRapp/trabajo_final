@@ -11,15 +11,7 @@ class ConfiguracionPropuestas extends Component
 {
     use MensajesErrorUsuario;
 
-    public $equipo_sugerido = 3;
-
-    public $maquinarias_sugeridas = 2;
-
-    public $personas_por_ha = 5;
-
-    public $maquinarias_por_ha = 5;
-
-    public $dias_por_ha = 5;
+    public $objetivo_dias = 30;
 
     /**
      * Usuarios que reciben la orden de compra de una propuesta.
@@ -50,25 +42,17 @@ class ConfiguracionPropuestas extends Component
     protected function rules(): array
     {
         return [
-            'equipo_sugerido' => 'required|integer|min:1|max:100',
-            'maquinarias_sugeridas' => 'required|integer|min:0|max:30',
-            'personas_por_ha' => 'required|numeric|min:0',
-            'maquinarias_por_ha' => 'required|numeric|min:0',
-            'dias_por_ha' => 'required|numeric|min:0.01',
+            'objetivo_dias' => 'required|integer|min:1|max:365',
             'destinatarios' => 'array',
             'destinatarios.*' => 'exists:usuarios,id',
         ];
     }
 
     protected $messages = [
-        '*.required' => 'Este parámetro es obligatorio.',
-        'equipo_sugerido.integer' => 'El equipo se expresa en personas (número entero).',
-        'equipo_sugerido.min' => 'El equipo sugerido tiene que ser al menos 1 persona.',
-        'maquinarias_sugeridas.integer' => 'Las máquinas se expresan en unidades (número entero).',
-        'maquinarias_sugeridas.min' => 'Puede ser 0: hay tareas que se hacen a mano.',
-        '*.numeric' => 'Tiene que ser un número.',
-        '*.min' => 'No puede ser negativo.',
-        'dias_por_ha.min' => 'La duración por hectárea tiene que ser mayor a 0.',
+        'objetivo_dias.required' => 'Los días objetivo son obligatorios.',
+        'objetivo_dias.integer' => 'Los días objetivo tienen que ser un número entero.',
+        'objetivo_dias.min' => 'Tiene que ser al menos 1 día.',
+        'objetivo_dias.max' => 'Un año es el máximo razonable.',
     ];
 
     public function guardar(): void
@@ -77,8 +61,9 @@ class ConfiguracionPropuestas extends Component
         $this->validate();
 
         try {
-            app(PropuestasConfiguracionService::class)->guardar($this->valoresFormulario());
-            app(PropuestasConfiguracionService::class)->guardarDestinatariosOrdenCompra($this->destinatarios ?? []);
+            $servicio = app(PropuestasConfiguracionService::class);
+            $servicio->guardar($this->valoresFormulario());
+            $servicio->guardarDestinatariosOrdenCompra($this->destinatarios ?? []);
             $this->cargar();
             session()->flash('message', 'Parámetros de propuestas guardados correctamente.');
         } catch (\Throwable $e) {
@@ -105,11 +90,7 @@ class ConfiguracionPropuestas extends Component
     private function valoresFormulario(): array
     {
         return [
-            'equipo_sugerido' => $this->equipo_sugerido,
-            'maquinarias_sugeridas' => $this->maquinarias_sugeridas,
-            'personas_por_ha' => $this->personas_por_ha,
-            'maquinarias_por_ha' => $this->maquinarias_por_ha,
-            'dias_por_ha' => $this->dias_por_ha,
+            'objetivo_dias' => $this->objetivo_dias,
         ];
     }
 

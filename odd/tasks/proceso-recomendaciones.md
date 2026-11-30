@@ -43,6 +43,9 @@ Rama: `fix/proceso-recomendaciones` · Entrega: `ask-on-risk` · Runner: `./vend
 | U16 | S11 | inline | hecho | selección de una máquina por tipo |
 | U17 | S15 | inline | hecho | enum `CapacidadCuadrilla` + columna en tipo de maquinaria y rol laboral |
 | U18 | S15 | inline | hecho | la selección de maquinaria lee `tipo_maquinarias.categoria`; el nombre es solo respaldo |
+| U19 | S16 | inline | hecho | plantillas de cuadrilla en config + `AsignacionCuadrillaService` (cuadrillas por objetivo) |
+| U20 | S16 | inline | hecho | disponibilidad por capacidad (`AsignacionDisponibilidadService`) como única fuente de la regla de ocupación |
+| U21 | S16 | inline | hecho | candidatos desde el plan (pool por capacidad, operarios 1:1) y detalle explicando cuadrillas y faltantes |
 
 ## Log
 
@@ -78,3 +81,8 @@ Rama: `fix/proceso-recomendaciones` · Entrega: `ask-on-risk` · Runner: `./vend
 
 - **L25** (2026-11-30). Etapa 2.a: `categoriaMaquinaria()` lee `tipo_maquinarias.categoria` y solo cae al nombre si el tipo no está categorizado. Las tres consultas de maquinaria traen `tipo_categoria`. Test: un tipo "Tractor común" declarado `carga` gana la carga aunque su nombre no diga grúa, y un tipo "Grúa" declarado `extraccion` no la ocupa.
 - **L26** (2026-11-30). Pendiente etapa 2.b: plantilla de cuadrilla (días/ha por plantilla, líneas con cantidad y provisión, respaldo `corte_mecanico` → `corte_manual`), cálculo de cuadrillas por `objetivo_dias` global con tope por disponibilidad, y personal propuesto por `roles_laborales.comportamiento` (con respaldo por nombre).
+
+- **L27** (2026-11-30, verbatim): "arranca con la 2b si"
+- **L28** (2026-11-30). Etapa 2.b: `config/propuestas.php` con `objetivo_dias` y una plantilla por tipo de tarea (`dias_por_ha` + líneas con capacidad, cantidad, provisión y respaldo). `AsignacionCuadrillaService` calcula cuadrillas = `max(1, min(ceil(base/objetivo), disponibles))`, resuelve respaldos y devuelve requerimientos. `AsignacionDisponibilidadService` es la única fuente de la regla de ocupación. Los candidatos salen del plan (pool por capacidad con tn/día, operarios 1:1).
+- **L29** (2026-11-30). La pantalla de Parámetros queda con **días objetivo** + destinatarios. Se retiran `personas_por_ha`, `maquinarias_por_ha`, `dias_por_ha`, `equipo_sugerido` y `maquinarias_sugeridas`: ahora son consecuencia de la plantilla y las cuadrillas. Las plantillas se editan en config hasta la etapa 3.
+- **L30** (2026-11-30). Suite: 910 passed. SQL de las consultas nuevas validado contra Postgres 15 en una transacción con rollback (la base de desarrollo no tiene la migración nueva porque el contenedor corre la imagen de producción).

@@ -17,11 +17,7 @@ class PropuestasConfiguracionService
      * @var array<int, string>
      */
     public const VALORES = [
-        'equipo_sugerido',
-        'maquinarias_sugeridas',
-        'personas_por_ha',
-        'maquinarias_por_ha',
-        'dias_por_ha',
+        'objetivo_dias',
     ];
 
     /**

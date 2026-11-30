@@ -34,34 +34,6 @@ class CatalogoCuadrillaSeeder extends Seeder
         ['nombre' => 'Capataz', 'comportamiento' => 'apoyo'],
     ];
 
-    /**
-     * Pistas por nombre para tipos de maquinaria que todavia no estan
-     * categorizados. El orden importa: gana la primera coincidencia.
-     *
-     * @var array<string, array<int, string>>
-     */
-    private const PISTAS_MAQUINARIA = [
-        'carga' => ['grua', 'grúa', 'cargadora', 'cargador'],
-        'corte_mecanico' => ['procesador', 'harvester', 'cosechadora'],
-        'extraccion' => ['skid', 'arrastr', 'forwarder', 'tractor'],
-        'transporte' => ['camion', 'camión', 'transporte', 'tractora'],
-    ];
-
-    /**
-     * Pistas por nombre para roles laborales que todavia no estan
-     * categorizados.
-     *
-     * @var array<string, array<int, string>>
-     */
-    private const PISTAS_ROL = [
-        'corte_manual' => ['motosierr', 'motosierra'],
-        'corte_mecanico' => ['operario de corte', 'procesador', 'harvester'],
-        'carga' => ['operario de carga', 'gruista', 'cargador'],
-        'extraccion' => ['operario de extraccion', 'operario de extracción', 'skidder', 'arrastre', 'tractorista'],
-        'transporte' => ['chofer', 'transport'],
-        'apoyo' => ['peon', 'peón', 'ayudante', 'capataz', 'supervisor'],
-    ];
-
     public function run(): void
     {
         $this->crearRolesBase();
@@ -100,11 +72,12 @@ class CatalogoCuadrillaSeeder extends Seeder
             ->whereNull('comportamiento')
             ->get()
             ->each(function (RolLaboral $rol) {
-                $capacidad = $this->deducir((string) $rol->nombre, self::PISTAS_ROL);
-
                 // Una persona sin pistas claras es apoyo: alguien que trabaja
                 // sin maquina propia.
-                $rol->update(['comportamiento' => $capacidad ?? CapacidadCuadrilla::APOYO->value]);
+                $capacidad = CapacidadCuadrilla::inferirPersona((string) $rol->nombre)
+                    ?? CapacidadCuadrilla::APOYO;
+
+                $rol->update(['comportamiento' => $capacidad->value]);
             });
     }
 
@@ -114,29 +87,11 @@ class CatalogoCuadrillaSeeder extends Seeder
             ->whereNull('categoria')
             ->get()
             ->each(function (TipoMaquinaria $tipo) {
-                $capacidad = $this->deducir((string) $tipo->nombre, self::PISTAS_MAQUINARIA);
+                $capacidad = CapacidadCuadrilla::inferirMaquina((string) $tipo->nombre);
 
                 if ($capacidad !== null) {
-                    $tipo->update(['categoria' => $capacidad]);
+                    $tipo->update(['categoria' => $capacidad->value]);
                 }
             });
-    }
-
-    /**
-     * @param  array<string, array<int, string>>  $pistas
-     */
-    private function deducir(string $nombre, array $pistas): ?string
-    {
-        $nombre = mb_strtolower($nombre);
-
-        foreach ($pistas as $capacidad => $claves) {
-            foreach ($claves as $clave) {
-                if (str_contains($nombre, $clave)) {
-                    return $capacidad;
-                }
-            }
-        }
-
-        return null;
     }
 }

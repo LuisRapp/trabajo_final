@@ -572,6 +572,36 @@ test('una propuesta de baja confianza muestra que la estimacion es por defecto',
         ->assertSee('global');
 });
 
+test('el detalle muestra la cuadrilla y lo que falta', function () {
+    // Lo que el capataz necesita discutir: cuantas cuadrillas, con que, y si
+    // no alcanza con lo disponible.
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'meta' => [
+            'confidence' => 'normal',
+            'fallback_used' => 'task+species',
+            'cuadrilla' => [
+                'cuadrillas' => 2,
+                'dias_por_ha' => 5,
+                'dias_por_ha_origen' => 'historico',
+                'requerimientos' => [
+                    ['capacidad' => 'extraccion', 'maquinas' => 2, 'personas' => 2],
+                    ['capacidad' => 'carga', 'maquinas' => 2, 'personas' => 2],
+                ],
+                'faltantes' => ['Corte mecánico'],
+            ],
+        ],
+    ]);
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->assertSee('Cuadrillas')
+        ->assertSee('Composición')
+        ->assertSee('Falta para cumplir el objetivo')
+        ->assertSee('Corte mecánico');
+});
+
 test('no confirma una propuesta sin recursos seleccionados', function () {
     // Antes decia "Propuesta confirmada y aplicada" aunque no hubiera nada tildado
     // y el lote quedaba igual: exito falso.

@@ -232,6 +232,30 @@
                                 <div class="text-tinta-suave text-xs mt-2">
                                     Fallback: {{ $selectedProposal->meta['fallback_used'] ?? 'N/A' }}
                                 </div>
+
+                                @php $cuadrilla = $selectedProposal->meta['cuadrilla'] ?? null; @endphp
+                                @if (is_array($cuadrilla))
+                                    <div class="mt-2 border-t border-arena pt-2 text-xs text-tinta-suave">
+                                        <div>
+                                            Cuadrillas: <strong class="text-tinta">{{ $cuadrilla['cuadrillas'] }}</strong>
+                                            · días por ha: <strong class="text-tinta">{{ $cuadrilla['dias_por_ha'] }}</strong>
+                                            <span>({{ ($cuadrilla['dias_por_ha_origen'] ?? '') === 'historico' ? 'histórico' : 'plantilla' }})</span>
+                                        </div>
+                                        @if (! empty($cuadrilla['requerimientos']))
+                                            <div>
+                                                Composición:
+                                                @foreach ($cuadrilla['requerimientos'] as $req)
+                                                    {{ $req['maquinas'] > 0 ? $req['maquinas'].'×' : '' }}{{ $req['personas'] }} {{ \App\Enums\CapacidadCuadrilla::etiqueta($req['capacidad']) }}@if (! $loop->last) · @endif
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                        @if (! empty($cuadrilla['faltantes']))
+                                            <div class="mt-1 font-semibold text-tierra">
+                                                Falta para cumplir el objetivo: {{ implode(', ', $cuadrilla['faltantes']) }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
                             </x-ui.card>
                         </div>
 

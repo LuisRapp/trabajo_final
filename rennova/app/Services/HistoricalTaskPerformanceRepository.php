@@ -97,6 +97,7 @@ class HistoricalTaskPerformanceRepository
                 'e.apellido',
                 'e.nombre',
                 DB::raw('rl.nombre as rol_nombre'),
+                DB::raw('rl.comportamiento as rol_comportamiento'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
                 DB::raw("{$tnPorDia} as rendimiento_tn_dia"),
             ])
@@ -105,6 +106,7 @@ class HistoricalTaskPerformanceRepository
                 'e.apellido',
                 'e.nombre',
                 'rl.nombre',
+                'rl.comportamiento',
             ])
             // Ranking: toneladas netas por dia trabajado; los dias desempatan.
             ->orderByRaw("{$tnPorDia} DESC, COUNT(DISTINCT pd.id_parte_diario) DESC")
@@ -155,6 +157,7 @@ class HistoricalTaskPerformanceRepository
                 'e.apellido',
                 'e.nombre',
                 DB::raw('rl.nombre as rol_nombre'),
+                DB::raw('rl.comportamiento as rol_comportamiento'),
                 DB::raw('COUNT(DISTINCT pd.id_parte_diario) as days_count'),
                 DB::raw('NULL as rendimiento_tn_dia'),
             ])
@@ -163,6 +166,7 @@ class HistoricalTaskPerformanceRepository
                 'e.apellido',
                 'e.nombre',
                 'rl.nombre',
+                'rl.comportamiento',
             ])
             ->orderByDesc('days_count')
             ->limit($limit);
@@ -214,6 +218,7 @@ class HistoricalTaskPerformanceRepository
                 'm.id_maquinaria',
                 'm.modelo',
                 'tm.nombre',
+                'tm.categoria',
             ])
             ->orderByRaw("{$tnPorDia} DESC, COUNT(DISTINCT pd.id_parte_diario) DESC")
             ->limit($limit);
@@ -266,6 +271,7 @@ class HistoricalTaskPerformanceRepository
                 'm.id_maquinaria',
                 'm.modelo',
                 'tm.nombre',
+                'tm.categoria',
             ])
             ->orderByDesc('days_count')
             ->limit($limit);

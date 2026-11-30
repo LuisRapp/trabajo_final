@@ -1,7 +1,7 @@
 <div class="page-shell">
     <x-ui.page-header
         title="Parámetros de propuestas"
-        description="Valores que usa el proceso automático cuando no hay histórico suficiente para estimar una tarea."
+        description="Cómo se arma la cuadrilla y quién recibe la orden de compra cuando se genera una propuesta."
         icon="sparkles"
     />
 
@@ -16,56 +16,23 @@
     <form autocomplete="off" wire:submit.prevent="guardar" class="space-y-4">
         <x-ui.card class="p-5">
             <div class="mb-4">
-                <h2 class="type-card-title">Recursos sugeridos sin histórico</h2>
+                <h2 class="type-card-title">Planificación</h2>
                 <p class="mt-0.5 text-xs text-tinta-suave">
-                    Con histórico manda el dato real: si la tarea se hizo a mano, la propuesta no sugiere máquinas.
-                    Estos valores solo se usan cuando todavía no hay registros para la tarea y la especie.
+                    El sistema arma cuadrillas completas (una de cada tipo) y suma más si el lote no
+                    entra en el objetivo. Si no alcanza con lo disponible, usa todo y lo informa.
                 </p>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="equipo_sugerido" class="mb-1.5 block text-sm font-semibold text-tinta">Equipo por día (personas)</label>
-                    <input autocomplete="off" type="number" id="equipo_sugerido" wire:model="equipo_sugerido" step="1" min="1"
-                        class="form-input @error('equipo_sugerido') border-tierra bg-tierra-suave @enderror">
-                    <p class="mt-1 text-xs text-tinta-suave">Tamaño de cuadrilla que se propone cuando no hay historial.</p>
-                    @error('equipo_sugerido') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                    <label for="objetivo_dias" class="mb-1.5 block text-sm font-semibold text-tinta">Días objetivo</label>
+                    <input autocomplete="off" type="number" id="objetivo_dias" wire:model="objetivo_dias" step="1" min="1"
+                        class="form-input @error('objetivo_dias') border-tierra bg-tierra-suave @enderror">
+                    <p class="mt-1 text-xs text-tinta-suave">En cuántos días querés terminar una tarea. Define cuántas cuadrillas se proponen.</p>
+                    @error('objetivo_dias') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                 </div>
-                <div>
-                    <label for="maquinarias_sugeridas" class="mb-1.5 block text-sm font-semibold text-tinta">Máquinas sugeridas</label>
-                    <input autocomplete="off" type="number" id="maquinarias_sugeridas" wire:model="maquinarias_sugeridas" step="1" min="0"
-                        class="form-input @error('maquinarias_sugeridas') border-tierra bg-tierra-suave @enderror">
-                    <p class="mt-1 text-xs text-tinta-suave">Una por tipo (carga, arrastre, corte). Puede ser 0 para tareas manuales.</p>
-                    @error('maquinarias_sugeridas') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
-                </div>
-            </div>
-        </x-ui.card>
-
-        <x-ui.card class="p-5">
-            <div class="mb-4">
-                <h2 class="type-card-title">Rendimiento por hectárea</h2>
-                <p class="mt-0.5 text-xs text-tinta-suave">
-                    Se multiplican por la superficie de la tarea para estimar el total. La duración por hectárea
-                    define también en cuántas jornadas se reparte ese trabajo.
-                </p>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-3">
-                <div>
-                    <label for="personas_por_ha" class="mb-1.5 block text-sm font-semibold text-tinta">Persona-día por ha</label>
-                    <input autocomplete="off" type="number" id="personas_por_ha" wire:model="personas_por_ha" step="0.01" min="0"
-                        class="form-input @error('personas_por_ha') border-tierra bg-tierra-suave @enderror">
-                    @error('personas_por_ha') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="maquinarias_por_ha" class="mb-1.5 block text-sm font-semibold text-tinta">Máquina-día por ha</label>
-                    <input autocomplete="off" type="number" id="maquinarias_por_ha" wire:model="maquinarias_por_ha" step="0.01" min="0"
-                        class="form-input @error('maquinarias_por_ha') border-tierra bg-tierra-suave @enderror">
-                    @error('maquinarias_por_ha') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="dias_por_ha" class="mb-1.5 block text-sm font-semibold text-tinta">Días por ha</label>
-                    <input autocomplete="off" type="number" id="dias_por_ha" wire:model="dias_por_ha" step="0.01" min="0.01"
-                        class="form-input @error('dias_por_ha') border-tierra bg-tierra-suave @enderror">
-                    @error('dias_por_ha') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                <div class="text-xs text-tinta-suave sm:pt-7">
+                    El rendimiento de cada plantilla (días por hectárea) y su composición se ajustan en
+                    la configuración del sistema; la pantalla para editarlas llega en la próxima etapa.
                 </div>
             </div>
         </x-ui.card>

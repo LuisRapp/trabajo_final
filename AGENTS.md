@@ -26,10 +26,15 @@
   propuesta es el paso previo obligatorio, no un extra.
 - La propuesta nunca asigna sola: queda en borrador y la confirma una persona.
 - Una propuesta aplicada es terminal: no se cierra ni se reemplaza por otra.
-- Sin histórico se usan los **parámetros de propuestas** configurables
-  (`configurar-propuestas`, `config/propuestas.php`). El proceso no estima en
-  cero por falta de configuración; el 0 solo aparece como dato real (tarea hecha
-  a mano).
+- La propuesta arma **cuadrillas** desde la plantilla del tipo de tarea
+  (`config/propuestas.php`): cada cuadrilla lleva una unidad de cada capacidad y
+  su propio rendimiento (días por hectárea). Con más cuadrillas se repite la
+  composición.
+- La cantidad de cuadrillas sale de los **días objetivo** configurados en
+  `configurar-propuestas`: las necesarias para cumplirlo, con tope en lo
+  disponible. Si no alcanza, usa todo y lo informa (`meta.cuadrilla.faltantes`).
+- El corte usa **corte mecánico** (procesadora + operario de corte) y cae a
+  **corte manual** (motosierrista) cuando no hay procesadora disponible.
 - **Superficie**: se carga al crear el lote. En la tarea es opcional; si no se
   rectifica, la tarea usa la superficie del lote y eso no es un error.
 - **Destinatarios de la orden de compra**: usuarios elegidos en Parámetros de
@@ -37,9 +42,9 @@
   servidor.
 - El ranking de candidatos se ordena por **toneladas por día** del histórico
   (`peso_neto`), con los días de historial como desempate.
-- **Una máquina por tipo**: la grúa carga al camión y el skidder saca los árboles
-  del monte. La selección no repite un tipo conocido (dos grúas o dos skidders no
-  aportan); con una sola máquina manda la grúa.
+- **Una máquina por capacidad y por cuadrilla**: la grúa carga al camión y el
+  skidder saca los árboles del monte. Nunca se propone una segunda unidad de una
+  capacidad mientras falte cubrir otra; con una sola máquina manda la grúa.
 - **Capacidad compartida**: tipo de maquinaria y rol laboral declaran la misma
   capacidad (`extraccion`, `carga`, `corte_mecanico`, `corte_manual`,
   `transporte`, `apoyo`). Se identifica por capacidad, nunca por nombre.

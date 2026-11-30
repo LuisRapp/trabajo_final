@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CapacidadCuadrilla;
 use App\Enums\TaskType;
 use App\Models\Empleado;
 use App\Models\Maquinaria;
@@ -30,11 +31,178 @@ class AsignacionCandidatosService
         PropuestaAsignacion $proposal,
         TaskType $taskType,
         ?string $species,
-        \Carbon\Carbon $since
+        \Carbon\Carbon $since,
+        ?array $plan = null
     ): void {
+        if ($plan !== null && ! empty($plan['requerimientos'])) {
+            $this->populateFromPlan($proposal, $taskType, $species, $since, $plan);
+            $this->populateInsumos($proposal, $since);
+
+            return;
+        }
+
         $this->populateEmployees($proposal, $taskType, $species, $since);
         $this->populateMachinery($proposal, $taskType, $species, $since);
         $this->populateInsumos($proposal, $since);
+    }
+
+    /**
+     * Propone recursos siguiendo la cuadrilla planificada.
+     *
+     * Cada requerimiento pide N unidades de una capacidad: se toman las mejores
+     * disponibles de esa capacidad (tn/día) sin repetir un recurso ya elegido.
+     * Las líneas de máquina llevan además su operario (1:1).
+     *
+     * @param  array<string, mixed>  $plan
+     */
+    private function populateFromPlan(
+        PropuestaAsignacion $proposal,
+        TaskType $taskType,
+        ?string $species,
+        \Carbon\Carbon $since,
+        array $plan
+    ): void {
+        $disponibilidad = app(AsignacionDisponibilidadService::class);
+
+        $maquinarias = $this->poolMaquinarias($taskType, $species, $since, $disponibilidad->maquinariasOcupadasIds());
+        $empleados = $this->poolEmpleados($taskType, $species, $since, $disponibilidad->empleadosOcupadosIds());
+
+        $elegidasMaquinas = [];
+        $elegidosEmpleados = [];
+
+        foreach ($plan['requerimientos'] as $requerimiento) {
+            if ((int) $requerimiento['maquinas'] > 0) {
+                $tomadas = $maquinarias
+                    ->where('capacidad', $requerimiento['capacidad'])
+                    ->reject(fn ($row) => in_array((int) $row->id_maquinaria, $elegidasMaquinas, true))
+                    ->take((int) $requerimiento['maquinas']);
+
+                foreach ($tomadas as $row) {
+                    $elegidasMaquinas[] = (int) $row->id_maquinaria;
+                }
+            }
+
+            if ((int) $requerimiento['personas'] > 0) {
+                $tomados = $empleados
+                    ->where('capacidad', $requerimiento['capacidad'])
+                    ->reject(fn ($row) => in_array((int) $row->id_empleado, $elegidosEmpleados, true))
+                    ->take((int) $requerimiento['personas']);
+
+                foreach ($tomados as $row) {
+                    $elegidosEmpleados[] = (int) $row->id_empleado;
+                }
+            }
+        }
+
+        foreach ($maquinarias as $row) {
+            PropuestaAsignacionMaquinaria::create([
+                'id_allocation_proposal' => $proposal->id_allocation_proposal,
+                'id_maquinaria' => (int) $row->id_maquinaria,
+                'tipo_sugerido' => $row->tipo_nombre ? (string) $row->tipo_nombre : null,
+                'score' => isset($row->days_count) ? (float) $row->days_count : null,
+                'rendimiento_tn_dia' => isset($row->rendimiento_tn_dia) ? (float) $row->rendimiento_tn_dia : null,
+                'selected' => in_array((int) $row->id_maquinaria, $elegidasMaquinas, true),
+            ]);
+        }
+
+        foreach ($empleados as $row) {
+            PropuestaAsignacionEmpleado::create([
+                'id_allocation_proposal' => $proposal->id_allocation_proposal,
+                'id_empleado' => (int) $row->id_empleado,
+                'rol_sugerido' => $row->rol_nombre ? (string) $row->rol_nombre : null,
+                'score' => isset($row->days_count) ? (float) $row->days_count : null,
+                'rendimiento_tn_dia' => isset($row->rendimiento_tn_dia) ? (float) $row->rendimiento_tn_dia : null,
+                'selected' => in_array((int) $row->id_empleado, $elegidosEmpleados, true),
+            ]);
+        }
+    }
+
+    /**
+     * Maquinarias candidatas con su capacidad y tn/día.
+     *
+     * @param  array<int>  $ocupadas
+     */
+    private function poolMaquinarias(TaskType $taskType, ?string $species, \Carbon\Carbon $since, array $ocupadas): Collection
+    {
+        $historico = collect($this->repo->topMaquinariasForTaskAndSpecies($taskType->value, $species, $since, 20))
+            ->concat(collect($this->repo->topMaquinariasFromParteDiarios($taskType->value, $species, $since, 20)))
+            ->filter(fn ($row) => ! in_array((int) $row->id_maquinaria, $ocupadas, true));
+
+        $historico = $this->descartarDadosDeBaja(Maquinaria::class, 'id_maquinaria', $historico);
+
+        $disponibles = DB::table('maquinarias as m')
+            ->leftJoin('tipo_maquinarias as tm', 'tm.id_tipo_maquinaria', '=', 'm.id_tipo_maquinaria')
+            ->whereNull('m.deleted_at')
+            ->whereNull('tm.deleted_at')
+            ->when($ocupadas !== [], fn ($q) => $q->whereNotIn('m.id_maquinaria', $ocupadas))
+            ->get([
+                'm.id_maquinaria',
+                'm.modelo',
+                DB::raw('tm.nombre as tipo_nombre'),
+                DB::raw('tm.categoria as tipo_categoria'),
+                DB::raw('0 as days_count'),
+                DB::raw('NULL as rendimiento_tn_dia'),
+            ]);
+
+        return $historico
+            ->concat($disponibles)
+            ->unique('id_maquinaria')
+            ->map(function ($row) {
+                $row->capacidad = $row->tipo_categoria
+                    ?? CapacidadCuadrilla::inferirMaquina($row->tipo_nombre ?? $row->modelo ?? null)?->value;
+
+                return $row;
+            })
+            ->filter(fn ($row) => $row->capacidad !== null)
+            ->sortBy([
+                fn ($a, $b) => (float) ($b->rendimiento_tn_dia ?? 0) <=> (float) ($a->rendimiento_tn_dia ?? 0),
+                fn ($a, $b) => (int) ($b->days_count ?? 0) <=> (int) ($a->days_count ?? 0),
+            ])
+            ->values();
+    }
+
+    /**
+     * Empleados candidatos con su capacidad y tn/día.
+     *
+     * @param  array<int>  $ocupados
+     */
+    private function poolEmpleados(TaskType $taskType, ?string $species, \Carbon\Carbon $since, array $ocupados): Collection
+    {
+        $historico = collect($this->repo->topEmployeesForTaskAndSpecies($taskType->value, $species, $since, 20))
+            ->concat(collect($this->repo->topEmployeesFromParteDiarios($taskType->value, $species, $since, 20)))
+            ->filter(fn ($row) => ! in_array((int) $row->id_empleado, $ocupados, true));
+
+        $historico = $this->descartarDadosDeBaja(Empleado::class, 'id_empleado', $historico);
+
+        $disponibles = DB::table('empleados as e')
+            ->leftJoin('roles_laborales as rl', 'rl.id_rol_laboral', '=', 'e.id_rol_laboral')
+            ->whereNull('e.deleted_at')
+            ->when($ocupados !== [], fn ($q) => $q->whereNotIn('e.id_empleado', $ocupados))
+            ->get([
+                'e.id_empleado',
+                'e.apellido',
+                'e.nombre',
+                DB::raw('rl.nombre as rol_nombre'),
+                DB::raw('rl.comportamiento as rol_comportamiento'),
+                DB::raw('0 as days_count'),
+                DB::raw('NULL as rendimiento_tn_dia'),
+            ]);
+
+        return $historico
+            ->concat($disponibles)
+            ->unique('id_empleado')
+            ->map(function ($row) {
+                $row->capacidad = $row->rol_comportamiento
+                    ?? CapacidadCuadrilla::inferirPersona($row->rol_nombre ?? null)?->value;
+
+                return $row;
+            })
+            ->filter(fn ($row) => $row->capacidad !== null)
+            ->sortBy([
+                fn ($a, $b) => (float) ($b->rendimiento_tn_dia ?? 0) <=> (float) ($a->rendimiento_tn_dia ?? 0),
+                fn ($a, $b) => (int) ($b->days_count ?? 0) <=> (int) ($a->days_count ?? 0),
+            ])
+            ->values();
     }
 
     /**
@@ -341,15 +509,7 @@ class AsignacionCandidatosService
      */
     private function busyEmployeeIds(): array
     {
-        return DB::table('lote_empleado')
-            ->join('lotes', 'lotes.id_lote', '=', 'lote_empleado.id_lote')
-            ->whereNull('lotes.deleted_at')
-            ->whereIn('lotes.estado', ['activo', 'en_proceso'])
-            ->pluck('lote_empleado.id_empleado')
-            ->map(fn ($v) => (int) $v)
-            ->unique()
-            ->values()
-            ->all();
+        return app(AsignacionDisponibilidadService::class)->empleadosOcupadosIds();
     }
 
     /**
@@ -357,15 +517,7 @@ class AsignacionCandidatosService
      */
     private function busyMaquinariaIds(): array
     {
-        return DB::table('lote_maquinaria')
-            ->join('lotes', 'lotes.id_lote', '=', 'lote_maquinaria.id_lote')
-            ->whereNull('lotes.deleted_at')
-            ->whereIn('lotes.estado', ['activo', 'en_proceso'])
-            ->pluck('lote_maquinaria.id_maquinaria')
-            ->map(fn ($v) => (int) $v)
-            ->unique()
-            ->values()
-            ->all();
+        return app(AsignacionDisponibilidadService::class)->maquinariasOcupadasIds();
     }
 
     /**
