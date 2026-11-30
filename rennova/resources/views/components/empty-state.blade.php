@@ -22,9 +22,6 @@ $resolvedIcon = $legacyIconMap[$icon] ?? $icon;
             <div class="inline-flex flex-col items-center justify-center gap-2 px-6 py-6">
                 <x-dynamic-component component="flux::icon.{{ $resolvedIcon }}" class="size-8 text-arena-oscura" />
                 <p class="text-tinta-suave text-sm font-medium">{{ $message }}</p>
-                @isset($accion)
-                    <div class="mt-2">{{ $accion }}</div>
-                @endisset
             </div>
         </td>
     </tr>
@@ -32,8 +29,5 @@ $resolvedIcon = $legacyIconMap[$icon] ?? $icon;
     <x-ui.card class="flex flex-col items-center justify-center gap-2 px-6 py-8 text-center">
         <x-dynamic-component component="flux::icon.{{ $resolvedIcon }}" class="size-10 text-arena-oscura" />
         <p class="text-tinta-suave text-sm font-medium">{{ $message }}</p>
-        @isset($accion)
-            <div class="mt-2">{{ $accion }}</div>
-        @endisset
     </x-ui.card>
 @endif

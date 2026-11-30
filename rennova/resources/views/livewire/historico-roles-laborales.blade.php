@@ -64,15 +64,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <x-empty-state :colspan="7" message="No hay históricos registrados." icon="clock">
-                                <x-slot:accion>
-                                    @canany(['crear-historico-roles-laborales', 'editar-historico-roles-laborales'])
-                                        <x-ui.button variant="primary" icon="plus" wire:click="nuevo">
-                                            Crear el primero
-                                        </x-ui.button>
-                                    @endcanany
-                                </x-slot:accion>
-                            </x-empty-state>
+                            <x-empty-state :colspan="7" message="No hay históricos registrados." icon="clock" />
                         @endforelse
                     </tbody>
                 </table>
