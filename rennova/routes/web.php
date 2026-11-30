@@ -118,11 +118,6 @@ Route::middleware(['auth'])->group(function () {
         ->middleware(['permission:configurar-clima'])
         ->name('configuracion-clima.index');
 
-    // Órdenes de compra (documento que respalda la compra de insumos)
-    Route::view('/ordenes-compra', 'ordenes-compra.index')
-        ->middleware(['permission:ver-ordenes-compra'])
-        ->name('ordenes-compra.index');
-
     // Configuración de Parámetros de Propuestas de Asignación
     Route::view('/configuracion-propuestas', 'configuracion-propuestas.index')
         ->middleware(['permission:configurar-propuestas'])

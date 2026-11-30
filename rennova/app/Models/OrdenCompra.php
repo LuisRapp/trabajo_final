@@ -61,36 +61,62 @@ class OrdenCompra extends Model
     }
 
     /**
-     * Estado derivado. `cerrada` gana sobre todo lo demás porque es la decisión
-     * explícita de quien compró.
+     * Estado derivado.
+     *
+     * - "recibida": llegó todo. Es terminal por sí sola, no hace falta cerrarla.
+     * - "cerrada": alguien decidió no esperar más mercadería (parcial/parcial).
+     * - "recibida parcial": falta algo y todavía se espera.
+     * - "enviada": no llegó nada.
      *
      * Regla exacta de "recibida": TODOS los ítems recibieron al menos lo pedido
-     * (>=). Recibir de más está permitido y se muestra como sobrante; si falta
-     * aunque sea una unidad de un ítem, es "recibida parcial".
+     * (>=). Recibir de más está permitido; si falta una unidad, es parcial.
      */
     public function getEstadoAttribute(): string
     {
+        if ($this->estaCompleta()) {
+            return self::ESTADO_RECIBIDA;
+        }
+
         if ($this->fecha_cierre !== null) {
             return self::ESTADO_CERRADA;
         }
 
-        $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
-        if ($items->isEmpty()) {
+        if ($this->recibidoPorInsumo()->isEmpty()) {
             return self::ESTADO_ENVIADA;
         }
 
+        return self::ESTADO_PARCIAL;
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int|string, float>
+     */
+    private function recibidoPorInsumo()
+    {
         $movimientos = $this->relationLoaded('movimientos') ? $this->movimientos : $this->movimientos()->get();
-        $recibido = $movimientos->where('tipo', 'entrada')->groupBy('id_insumo')->map->sum('cantidad');
 
-        if ($recibido->isEmpty()) {
-            return self::ESTADO_ENVIADA;
+        return $movimientos->where('tipo', 'entrada')->groupBy('id_insumo')->map->sum('cantidad');
+    }
+
+    /**
+     * ¿Llegó todo lo pedido? Una orden completa no necesita cierre manual.
+     */
+    public function estaCompleta(): bool
+    {
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
+
+        if ($items->isEmpty()) {
+            return false;
         }
 
-        $completa = $items->every(function (OrdenCompraItem $item) use ($recibido) {
+        $recibido = $this->recibidoPorInsumo();
+        if ($recibido->isEmpty()) {
+            return false;
+        }
+
+        return $items->every(function (OrdenCompraItem $item) use ($recibido) {
             return (float) ($recibido[$item->id_insumo] ?? 0) >= (float) $item->cantidad_pedida;
         });
-
-        return $completa ? self::ESTADO_RECIBIDA : self::ESTADO_PARCIAL;
     }
 
     /**
@@ -136,12 +162,17 @@ class OrdenCompra extends Model
      */
     public function getPendienteAttribute(): bool
     {
-        return $this->estado !== self::ESTADO_CERRADA
-            && $this->estado !== self::ESTADO_RECIBIDA;
+        return ! $this->estaCerrada();
     }
 
+    /**
+     * Cerrada por decisión manual o porque llegó todo.
+     *
+     * En los dos casos no se aceptan más recepciones: si aparece mercadería
+     * extra, se registra como ingreso sin orden.
+     */
     public function estaCerrada(): bool
     {
-        return $this->fecha_cierre !== null;
+        return $this->fecha_cierre !== null || $this->estaCompleta();
     }
 }

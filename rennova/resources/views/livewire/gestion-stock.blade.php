@@ -5,16 +5,25 @@
         icon="archive-box"
     >
         <x-slot:actions>
-            <x-ui.button variant="secondary" icon="document-arrow-down" wire:click="exportarReporte">
-                Exportar
-            </x-ui.button>
-            @can('crear-gestion-stock')
-                <x-ui.button variant="primary" icon="plus" wire:click="abrirModal">
-                    Registrar movimiento
+            @if ($tab === 'lotes')
+                <x-ui.button variant="secondary" icon="document-arrow-down" wire:click="exportarReporte">
+                    Exportar
                 </x-ui.button>
-            @endcan
+                @can('crear-gestion-stock')
+                    <x-ui.button variant="primary" icon="plus" wire:click="abrirModal">
+                        Registrar movimiento
+                    </x-ui.button>
+                @endcan
+            @endif
         </x-slot:actions>
     </x-ui.page-header>
+
+    <x-tab-nav :tabs="[
+        ['value' => 'lotes', 'label' => 'Lotes de inventario', 'icon' => 'squares-2x2'],
+        ['value' => 'ordenes', 'label' => 'Órdenes de compra', 'icon' => 'shopping-cart', 'can' => (bool) auth()->user()?->can('ver-ordenes-compra')],
+    ]" :activeTab="$tab" tabProperty="tab" />
+
+    @if ($tab === 'lotes')
 
     @if (session()->has('message'))
         <x-ui.alert variant="{{ session('alert-type', 'success') === 'danger' ? 'danger' : 'success' }}" class="mb-4">
@@ -236,36 +245,92 @@
                             @error('tipo_movimiento') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                         </div>
 
-                        <div>
-                            <label class="mb-1.5 block text-xs font-semibold text-tinta">Insumo <span class="text-tierra">*</span></label>
-                            <select class="form-input @error('id_insumo') border-tierra bg-tierra-suave @enderror" wire:model="id_insumo">
-                                <option value="">Seleccione un insumo</option>
-                                @foreach ($insumos as $insumo)
-                                    <option value="{{ $insumo->id_insumo }}" wire:key="option-{{ $insumo->id_insumo }}">
-                                        {{ $insumo->nombre }} (Stock: {{ number_format($insumo->stock ?? 0, 2) }})
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('id_insumo') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
-                        </div>
+                        @if ($esSalida)
+                            <div>
+                                <label class="mb-1.5 block text-xs font-semibold text-tinta">Insumo <span class="text-tierra">*</span></label>
+                                <select class="form-input @error('id_insumo') border-tierra bg-tierra-suave @enderror" wire:model="id_insumo">
+                                    <option value="">Seleccione un insumo</option>
+                                    @foreach ($insumos as $insumo)
+                                        <option value="{{ $insumo->id_insumo }}" wire:key="option-{{ $insumo->id_insumo }}">
+                                            {{ $insumo->nombre }} (Stock: {{ number_format($insumo->stock ?? 0, 2) }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('id_insumo') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                            </div>
 
-                        <div class="{{ $esSalida ? '' : 'grid grid-cols-2 gap-3' }}">
                             <div>
                                 <label class="mb-1.5 block text-xs font-semibold text-tinta">Cantidad <span class="text-tierra">*</span></label>
                                 <input autocomplete="off" type="number" step="0.1" min="0"
                                     class="form-input @error('cantidad') border-tierra bg-tierra-suave @enderror" wire:model.live="cantidad">
                                 @error('cantidad') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                             </div>
+                        @else
+                            <div>
+                                <label class="mb-1.5 block text-xs font-semibold text-tinta">Orden de compra</label>
+                                <select class="form-input @error('id_orden_compra') border-tierra bg-tierra-suave @enderror"
+                                    wire:model.live="id_orden_compra">
+                                    <option value="">Sin orden (compra directa)</option>
+                                    @foreach ($ordenesAbiertas as $orden)
+                                        <option value="{{ $orden->id }}" wire:key="orden-entrada-{{ $orden->id }}">
+                                            {{ $orden->numero }} · {{ $orden->proveedor->nombre ?? 'sin proveedor' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <p class="mt-1 text-xs text-tinta-suave">
+                                    Si elegís una orden se cargan sus pendientes y el ingreso se imputa a ella.
+                                </p>
+                                @error('id_orden_compra') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                            </div>
 
-                            @unless ($esSalida)
-                                <div>
-                                    <label class="mb-1.5 block text-xs font-semibold text-tinta">Precio unitario <span class="text-tierra">*</span></label>
-                                    <input autocomplete="off" type="number" step="0.1" min="0"
-                                        class="form-input @error('precio_unitario') border-tierra bg-tierra-suave @enderror" wire:model.live="precio_unitario">
-                                    @error('precio_unitario') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                            <div>
+                                <div class="mb-1.5 flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-tinta">Insumos <span class="text-tierra">*</span></span>
+                                    <button type="button" class="text-xs font-semibold text-pino underline" wire:click="agregarLinea">
+                                        Agregar línea
+                                    </button>
                                 </div>
-                            @endunless
-                        </div>
+
+                                <div class="space-y-2">
+                                    @foreach ($lineas as $indice => $linea)
+                                        <div class="grid grid-cols-12 items-end gap-2" wire:key="linea-entrada-{{ $indice }}">
+                                            <div class="col-span-6">
+                                                <select class="form-input text-xs @error('lineas.'.$indice.'.id_insumo') border-tierra bg-tierra-suave @enderror"
+                                                    wire:model="lineas.{{ $indice }}.id_insumo">
+                                                    <option value="">Insumo</option>
+                                                    @foreach (($insumosOrden ?? $insumos) as $insumo)
+                                                        <option value="{{ $insumo->id_insumo }}">{{ $insumo->nombre }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="col-span-2">
+                                                <input autocomplete="off" type="number" step="0.01" min="0"
+                                                    class="form-input text-xs @error('lineas.'.$indice.'.cantidad') border-tierra bg-tierra-suave @enderror"
+                                                    placeholder="Cant."
+                                                    wire:model.live="lineas.{{ $indice }}.cantidad">
+                                            </div>
+                                            <div class="col-span-3">
+                                                <input autocomplete="off" type="number" step="0.01" min="0"
+                                                    class="form-input text-xs @error('lineas.'.$indice.'.precio_unitario') border-tierra bg-tierra-suave @enderror"
+                                                    placeholder="Precio"
+                                                    wire:model.live="lineas.{{ $indice }}.precio_unitario">
+                                            </div>
+                                            <div class="col-span-1 text-right">
+                                                @if (count($lineas) > 1)
+                                                    <button type="button" class="text-xs text-tierra" wire:click="quitarLinea({{ $indice }})" title="Quitar línea">
+                                                        ✕
+                                                    </button>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        @error('lineas.'.$indice.'.id_insumo') <p class="text-xs text-tierra">{{ $message }}</p> @enderror
+                                        @error('lineas.'.$indice.'.cantidad') <p class="text-xs text-tierra">{{ $message }}</p> @enderror
+                                        @error('lineas.'.$indice.'.precio_unitario') <p class="text-xs text-tierra">{{ $message }}</p> @enderror
+                                    @endforeach
+                                </div>
+                                @error('lineas') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                            </div>
+                        @endif
 
                         @if ($esSalida)
                             <div class="rounded-sm border border-pino/30 bg-pino-suave px-4 py-2.5 text-xs text-tinta">
@@ -274,7 +339,9 @@
                         @else
                             <div class="flex items-center justify-between rounded-sm border border-pino/30 bg-pino-suave px-4 py-2.5">
                                 <span class="text-xs font-medium text-tinta">Costo total</span>
-                                <span class="text-base font-bold text-pino">$ {{ number_format((float) ($cantidad ?? 0) * (float) ($precio_unitario ?? 0), 2, ',', '.') }}</span>
+                                <span class="text-base font-bold text-pino">
+                                    $ {{ number_format(collect($lineas)->sum(fn ($l) => (float) ($l['cantidad'] ?? 0) * (float) ($l['precio_unitario'] ?? 0)), 2, ',', '.') }}
+                                </span>
                             </div>
                         @endif
 
@@ -453,5 +520,9 @@
                 </div>
             </div>
         </div>
+    @endif
+
+    @else
+        <livewire:ordenes-compra />
     @endif
 </div>

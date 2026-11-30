@@ -35,17 +35,6 @@ test('usuario con permiso ve el listado de ordenes', function () {
         ->assertSee('OC-000001');
 });
 
-test('sin permiso no puede registrar una recepcion', function () {
-    [$orden, $insumo] = ordenConItem();
-
-    Livewire::actingAs(usuarioConPermisos(['ver-ordenes-compra']))
-        ->test(OrdenesCompra::class)
-        ->call('seleccionar', $orden->id)
-        ->set('cantidades.'.$insumo->id_insumo, 4)
-        ->call('recibir', $insumo->id_insumo)
-        ->assertForbidden();
-});
-
 test('sin gestionar no puede cerrar ni reabrir', function () {
     [$orden] = ordenConItem();
 
@@ -71,22 +60,14 @@ test('reabre una orden cerrada desde la pantalla', function () {
     expect($orden->fresh()->estado)->not->toBe('cerrada');
 });
 
-test('registra una recepcion desde la pantalla', function () {
-    [$orden, $insumo] = ordenConItem();
+test('el detalle indica que el ingreso se carga desde stock', function () {
+    [$orden] = ordenConItem();
 
-    Livewire::actingAs(usuarioConPermisos(['ver-ordenes-compra', 'gestionar-ordenes-compra']))
+    Livewire::actingAs(usuarioConPermisos(['ver-ordenes-compra']))
         ->test(OrdenesCompra::class)
         ->call('seleccionar', $orden->id)
-        ->assertSee('Aceite de cadena')
-        ->set('cantidades.'.$insumo->id_insumo, 4)
-        ->set('precios.'.$insumo->id_insumo, 12)
-        ->call('recibir', $insumo->id_insumo)
-        ->assertSee('Recepción registrada');
-
-    $orden = $orden->fresh(['items', 'movimientos']);
-
-    expect($orden->items->first()->cantidadRecibida($orden->movimientos))->toBe(4.0)
-        ->and($orden->estado)->toBe('recibida_parcial');
+        ->assertSee('Stock → Registrar movimiento')
+        ->assertSee('Aceite de cadena');
 });
 
 test('cerrar la orden la deja cerrada', function () {

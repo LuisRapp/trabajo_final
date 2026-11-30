@@ -81,7 +81,13 @@
   El último precio miente cuando la entrega final es un saldo chico.
 - Se puede recibir en **varias entregas**; cada una crea el ingreso de stock con
   `id_orden_compra` y su precio.
-- **Cierre manual**: la orden no se cierra sola. Cerrada, no acepta recepciones.
+- **Cierre**: cuando llega todo lo pedido la orden se cierra **sola** (no hay
+  nada que decidir). El cierre manual queda solo para las **parciales**: es la
+  decisión de no esperar más mercadería. Cerrada o completa, no acepta más
+  recepciones; la mercadería extra se registra sin orden.
+- La recepción se carga en **Stock → Registrar movimiento**, eligiendo la orden.
+  Una compra puede traer **varias líneas** (un movimiento por insumo, en una
+  transacción) o una sola. La pestaña Órdenes es consulta y cierre.
 - El listado de órdenes se puede **filtrar por estado** (el estado es derivado,
   así que el filtro se aplica en PHP).
 - El stock muestra la **orden de compra** de cada lote y se puede filtrar por

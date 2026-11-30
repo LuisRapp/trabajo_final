@@ -124,7 +124,6 @@
                                 <th class="text-right">Pendiente</th>
                                 <th class="text-right">Precio est.</th>
                                 <th class="text-right">Precio real</th>
-                                <th class="w-64">Registrar ingreso</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -144,29 +143,6 @@
                                     </td>
                                     <td class="text-right text-xs">{{ $item->precio_estimado !== null ? '$'.$fmt($item->precio_estimado) : '-' }}</td>
                                     <td class="text-right text-xs">{{ $precioReal !== null ? '$'.$fmt($precioReal) : '-' }}</td>
-                                    <td>
-                                        @if ($pendiente > 0 && ! $ordenSeleccionada->estaCerrada())
-                                            <div class="flex items-end gap-1">
-                                                <div class="w-20">
-                                                    <input autocomplete="off" type="number" step="0.01" min="0.01"
-                                                        class="form-input text-xs"
-                                                        placeholder="Cant."
-                                                        wire:model="cantidades.{{ $item->id_insumo }}">
-                                                </div>
-                                                <div class="w-24">
-                                                    <input autocomplete="off" type="number" step="0.01" min="0"
-                                                        class="form-input text-xs"
-                                                        placeholder="Precio"
-                                                        wire:model="precios.{{ $item->id_insumo }}">
-                                                </div>
-                                                <x-ui.button size="sm" variant="secondary" icon="arrow-down-tray"
-                                                    wire:click="recibir({{ $item->id_insumo }})"
-                                                    wire:loading.attr="disabled">Ingresar</x-ui.button>
-                                            </div>
-                                        @elseif ($ordenSeleccionada->estaCerrada())
-                                            <span class="text-xs text-tinta-suave">Orden cerrada</span>
-                                        @endif
-                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -177,10 +153,18 @@
                     <p class="text-xs text-tinta-suave">
                         Lo recibido y el precio real salen de los ingresos de stock imputados a esta orden.
                         El precio real es el promedio ponderado de todas las entregas.
+                        Los ingresos se cargan en
+                        <a class="underline" href="{{ route('modulos.operaciones.gestionstock') }}">Stock → Registrar movimiento</a>,
+                        eligiendo esta orden.
                     </p>
 
                     @can('gestionar-ordenes-compra')
-                        @if (! $ordenSeleccionada->estaCerrada())
+                        @if ($ordenSeleccionada->estaCompleta())
+                            <p class="text-xs text-pino">
+                                Llegó todo lo pedido: la orden se cerró sola. Si aparece mercadería extra,
+                                se registra como ingreso sin orden.
+                            </p>
+                        @elseif (! $ordenSeleccionada->estaCerrada())
                             <x-ui.confirmador
                                 accion="cerrar"
                                 mensaje="¿Cerrar la orden {{ $ordenSeleccionada->numero }}?"

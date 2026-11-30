@@ -302,7 +302,7 @@
                             <p class="mb-4 text-xs text-tinta-suave">
                                 Orden de compra generada:
                                 <strong class="text-tinta">{{ $selectedProposal->meta['orden_compra']['numero'] }}</strong>
-                                · el costo real queda al registrar el ingreso en <a class="underline" href="{{ route('ordenes-compra.index') }}">Órdenes de compra</a>.
+                                · el costo real queda al registrar el ingreso en <a class="underline" href="{{ route('modulos.operaciones.gestionstock') }}">Stock → Órdenes de compra</a>.
                             </p>
                         @endif
 

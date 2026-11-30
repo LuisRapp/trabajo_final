@@ -215,3 +215,25 @@ test('recibida exige que todos los items esten completos', function () {
     $servicio->registrarRecepcion($orden, $dos->id_insumo, 5, 10);
     expect($orden->fresh(['items', 'movimientos'])->estado)->toBe('recibida');
 });
+
+test('cuando llega todo la orden se cierra sola y no acepta mas ingresos', function () {
+    $insumo = Insumo::factory()->create();
+    $propuesta = propuestaConInsumos([
+        ['id_insumo' => $insumo->id_insumo, 'cantidad_a_comprar' => 10],
+    ]);
+
+    $servicio = app(OrdenCompraService::class);
+    $orden = $servicio->crearDesdePropuesta($propuesta);
+
+    $servicio->registrarRecepcion($orden, $insumo->id_insumo, 10, 10);
+    $orden = $orden->fresh(['items', 'movimientos']);
+
+    expect($orden->estado)->toBe('recibida')
+        ->and($orden->estaCerrada())->toBeTrue()
+        ->and($orden->pendiente)->toBeFalse()
+        ->and($orden->fecha_cierre)->toBeNull();
+
+    // Mercadería extra: se registra sin orden, no contra una orden completa.
+    expect(fn () => $servicio->registrarRecepcion($orden, $insumo->id_insumo, 1, 10))
+        ->toThrow(RuntimeException::class, 'cerrada');
+});

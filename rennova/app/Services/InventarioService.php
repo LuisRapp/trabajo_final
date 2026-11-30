@@ -180,6 +180,36 @@ class InventarioService
     }
 
     /**
+     * Registra varios ingresos en una sola operacion.
+     *
+     * Un movimiento de stock es de un insumo: una compra con varios insumos son
+     * varios movimientos. Se hacen en una transaccion para que no quede media
+     * recepcion cargada si una linea falla.
+     *
+     * @param  array<int, array{id_insumo: int|string, cantidad: float|string, precio_unitario: float|string}>  $lineas
+     * @param  array  $metadata  Metadatos comunes: id_proveedor, numero_factura, tipo_movimiento, observaciones, motivo, id_orden_compra
+     * @return array<int, array{movimiento: MovimientoStock, lote: LoteInventario}>
+     */
+    public static function registrarEntradaMultiple(array $lineas, array $metadata = [], ?string $fecha = null): array
+    {
+        return DB::transaction(function () use ($lineas, $metadata, $fecha) {
+            $resultados = [];
+
+            foreach ($lineas as $linea) {
+                $resultados[] = self::registrarEntrada(
+                    (int) $linea['id_insumo'],
+                    (float) $linea['cantidad'],
+                    (float) $linea['precio_unitario'],
+                    $metadata,
+                    $fecha
+                );
+            }
+
+            return $resultados;
+        });
+    }
+
+    /**
      * Obtiene el stock total disponible de un insumo.
      *
      * Usa la función PostgreSQL obtener_stock_disponible() cuando está disponible.

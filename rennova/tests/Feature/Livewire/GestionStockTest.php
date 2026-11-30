@@ -160,12 +160,11 @@ class GestionStockTest extends TestCase
         Livewire::actingAs($this->usuario)
             ->test(GestionStock::class)
             ->call('abrirModal')
-            ->set('id_insumo', '')
-            ->set('cantidad', '')
-            ->set('precio_unitario', '')
+            ->set('tipo_movimiento', 'compra')
+            ->set('lineas', [['id_insumo' => '', 'cantidad' => '', 'precio_unitario' => '']])
             ->set('fecha_compra', '')
             ->call('guardar')
-            ->assertHasErrors(['id_insumo', 'cantidad', 'precio_unitario', 'fecha_compra']);
+            ->assertHasErrors(['lineas.0.id_insumo', 'lineas.0.cantidad', 'lineas.0.precio_unitario', 'fecha_compra']);
     }
 
     public function test_validacion_insumo_debe_existir(): void
@@ -173,13 +172,11 @@ class GestionStockTest extends TestCase
         Livewire::actingAs($this->usuario)
             ->test(GestionStock::class)
             ->call('abrirModal')
-            ->set('id_insumo', 99999)
-            ->set('cantidad', 10)
-            ->set('precio_unitario', 100)
+            ->set('lineas', [['id_insumo' => 99999, 'cantidad' => 10, 'precio_unitario' => 100]])
             ->set('fecha_compra', now()->format('Y-m-d'))
             ->set('tipo_movimiento', 'compra')
             ->call('guardar')
-            ->assertHasErrors(['id_insumo' => 'exists']);
+            ->assertHasErrors(['lineas.0.id_insumo' => 'exists']);
     }
 
     public function test_validacion_cantidad_minima(): void
@@ -189,13 +186,11 @@ class GestionStockTest extends TestCase
         Livewire::actingAs($this->usuario)
             ->test(GestionStock::class)
             ->call('abrirModal')
-            ->set('id_insumo', $insumo->id_insumo)
-            ->set('cantidad', 0)
-            ->set('precio_unitario', 100)
+            ->set('lineas', [['id_insumo' => $insumo->id_insumo, 'cantidad' => 0, 'precio_unitario' => 100]])
             ->set('fecha_compra', now()->format('Y-m-d'))
             ->set('tipo_movimiento', 'compra')
             ->call('guardar')
-            ->assertHasErrors(['cantidad' => 'min']);
+            ->assertHasErrors(['lineas.0.cantidad' => 'min']);
     }
 
     public function test_validacion_precio_minimo(): void
@@ -205,13 +200,11 @@ class GestionStockTest extends TestCase
         Livewire::actingAs($this->usuario)
             ->test(GestionStock::class)
             ->call('abrirModal')
-            ->set('id_insumo', $insumo->id_insumo)
-            ->set('cantidad', 10)
-            ->set('precio_unitario', 0)
+            ->set('lineas', [['id_insumo' => $insumo->id_insumo, 'cantidad' => 10, 'precio_unitario' => 0]])
             ->set('fecha_compra', now()->format('Y-m-d'))
             ->set('tipo_movimiento', 'compra')
             ->call('guardar')
-            ->assertHasErrors(['precio_unitario' => 'min']);
+            ->assertHasErrors(['lineas.0.precio_unitario' => 'min']);
     }
 
     public function test_validacion_tipo_movimiento_valido(): void
@@ -242,10 +235,8 @@ class GestionStockTest extends TestCase
         Livewire::actingAs($this->usuario)
             ->test(GestionStock::class)
             ->call('abrirModal')
-            ->set('id_insumo', $insumo->id_insumo)
+            ->set('lineas', [['id_insumo' => $insumo->id_insumo, 'cantidad' => 100, 'precio_unitario' => 50]])
             ->set('id_proveedor', $proveedor->id_proveedor)
-            ->set('cantidad', 100)
-            ->set('precio_unitario', 50)
             ->set('fecha_compra', now()->format('Y-m-d'))
             ->set('tipo_movimiento', 'compra')
             ->set('numero_factura', 'FA-12345')
@@ -282,13 +273,11 @@ class GestionStockTest extends TestCase
         Livewire::actingAs($this->usuario)
             ->test(GestionStock::class)
             ->call('abrirModal')
-            ->set('id_insumo', $insumo->id_insumo)
-            ->set('cantidad', -5)
-            ->set('precio_unitario', 100)
+            ->set('lineas', [['id_insumo' => $insumo->id_insumo, 'cantidad' => -5, 'precio_unitario' => 100]])
             ->set('fecha_compra', now()->format('Y-m-d'))
             ->set('tipo_movimiento', 'compra')
             ->call('guardar')
-            ->assertHasErrors(['cantidad']);
+            ->assertHasErrors(['lineas.0.cantidad']);
     }
 
     // =========================================================================
@@ -559,5 +548,126 @@ class GestionStockTest extends TestCase
         $lotes = $component->viewData('lotes');
         $this->assertCount(1, $lotes);
         $this->assertNull($lotes->first()->orden_numero);
+    }
+
+    public function test_la_pestana_de_ordenes_muestra_las_ordenes(): void
+    {
+        $orden = OrdenCompra::create(['origen_tipo' => 'manual', 'fecha_envio' => now()]);
+        $orden->update(['numero' => 'OC-000777']);
+
+        $usuario = usuarioConPermisos(['ver-gestion-stock', 'ver-ordenes-compra']);
+
+        $component = Livewire::actingAs($usuario)
+            ->test(GestionStock::class)
+            ->assertSee('Lotes de inventario')
+            ->assertSee('Órdenes de compra')
+            ->set('tab', 'ordenes')
+            ->assertSee('OC-000777');
+
+        $this->assertSame('ordenes', $component->get('tab'));
+    }
+
+    public function test_una_compra_puede_traer_varios_insumos_y_se_imputa_a_la_orden(): void
+    {
+        $uno = Insumo::factory()->create(['nombre' => 'Aceite de cadena', 'costo_unitario' => 10]);
+        $dos = Insumo::factory()->create(['nombre' => 'Lima', 'costo_unitario' => 5]);
+
+        $orden = OrdenCompra::create(['origen_tipo' => 'manual', 'fecha_envio' => now()]);
+        $orden->update(['numero' => 'OC-000321']);
+        foreach ([$uno, $dos] as $insumo) {
+            \App\Models\OrdenCompraItem::create([
+                'id_orden_compra' => $orden->id,
+                'id_insumo' => $insumo->id_insumo,
+                'cantidad_pedida' => 10,
+                'precio_estimado' => 10,
+            ]);
+        }
+
+        Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->call('abrirModal')
+            ->set('tipo_movimiento', 'compra')
+            ->set('id_orden_compra', (string) $orden->id)
+            ->set('fecha_compra', now()->format('Y-m-d'))
+            ->set('lineas', [
+                ['id_insumo' => $uno->id_insumo, 'cantidad' => 6, 'precio_unitario' => 10],
+                ['id_insumo' => $dos->id_insumo, 'cantidad' => 4, 'precio_unitario' => 7],
+            ])
+            ->call('guardar')
+            ->assertHasNoErrors();
+
+        $orden = $orden->fresh(['items', 'movimientos']);
+
+        $this->assertCount(2, $orden->movimientos);
+        $this->assertSame(88.0, $orden->total_real);
+        $this->assertSame('recibida_parcial', $orden->estado);
+        $this->assertDatabaseHas('movimiento_stocks', [
+            'id_orden_compra' => $orden->id,
+            'id_insumo' => $uno->id_insumo,
+            'cantidad' => 6,
+        ]);
+    }
+
+    public function test_una_entrada_sin_orden_sigue_funcionando(): void
+    {
+        $insumo = Insumo::factory()->create();
+
+        Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->call('abrirModal')
+            ->set('tipo_movimiento', 'compra')
+            ->set('fecha_compra', now()->format('Y-m-d'))
+            ->set('lineas', [['id_insumo' => $insumo->id_insumo, 'cantidad' => 3, 'precio_unitario' => 9]])
+            ->call('guardar')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('movimiento_stocks', [
+            'id_insumo' => $insumo->id_insumo,
+            'id_orden_compra' => null,
+            'cantidad' => 3,
+        ]);
+    }
+
+    public function test_rechaza_un_insumo_que_no_pertenece_a_la_orden(): void
+    {
+        $deLaOrden = Insumo::factory()->create();
+        $ajeno = Insumo::factory()->create();
+
+        $orden = OrdenCompra::create(['origen_tipo' => 'manual', 'fecha_envio' => now()]);
+        $orden->update(['numero' => 'OC-000322']);
+        \App\Models\OrdenCompraItem::create([
+            'id_orden_compra' => $orden->id,
+            'id_insumo' => $deLaOrden->id_insumo,
+            'cantidad_pedida' => 5,
+            'precio_estimado' => 10,
+        ]);
+
+        Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->call('abrirModal')
+            ->set('tipo_movimiento', 'compra')
+            ->set('id_orden_compra', (string) $orden->id)
+            ->set('fecha_compra', now()->format('Y-m-d'))
+            ->set('lineas', [['id_insumo' => $ajeno->id_insumo, 'cantidad' => 1, 'precio_unitario' => 10]])
+            ->call('guardar');
+
+        $this->assertDatabaseMissing('movimiento_stocks', ['id_insumo' => $ajeno->id_insumo]);
+    }
+
+    public function test_rechaza_el_mismo_insumo_dos_veces(): void
+    {
+        $insumo = Insumo::factory()->create();
+
+        Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->call('abrirModal')
+            ->set('tipo_movimiento', 'compra')
+            ->set('fecha_compra', now()->format('Y-m-d'))
+            ->set('lineas', [
+                ['id_insumo' => $insumo->id_insumo, 'cantidad' => 1, 'precio_unitario' => 10],
+                ['id_insumo' => $insumo->id_insumo, 'cantidad' => 2, 'precio_unitario' => 10],
+            ])
+            ->call('guardar')
+            ->assertHasErrors(['lineas.0.id_insumo', 'lineas.1.id_insumo']);
     }
 }

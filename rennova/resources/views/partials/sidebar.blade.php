@@ -289,9 +289,6 @@
                 @can('configurar-clima')
                 <a href="{{ route('configuracion-clima.index') }}" class="sidebar-link {{ $esActiva('configuracion-clima.*') ? 'active' : '' }}"><span class="inline-flex items-center gap-1.5"><flux:icon.cloud class="size-3.5" /> Parámetros climáticos</span></a>
                 @endcan
-                @can('ver-ordenes-compra')
-                <a href="{{ route('ordenes-compra.index') }}" class="sidebar-link {{ $esActiva('ordenes-compra.*') ? 'active' : '' }}"><span class="inline-flex items-center gap-1.5"><flux:icon.shopping-cart class="size-3.5" /> Órdenes de compra</span></a>
-                @endcan
                 @can('configurar-propuestas')
                 <a href="{{ route('configuracion-propuestas.index') }}" class="sidebar-link {{ $esActiva('configuracion-propuestas.*') ? 'active' : '' }}"><span class="inline-flex items-center gap-1.5"><flux:icon.sparkles class="size-3.5" /> Parámetros de propuestas</span></a>
                 @endcan

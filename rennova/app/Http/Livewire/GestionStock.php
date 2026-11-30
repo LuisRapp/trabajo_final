@@ -34,6 +34,18 @@ class GestionStock extends Component
 
     public $fecha_compra;
 
+    /**
+     * Orden de compra a la que se imputa la entrada (opcional).
+     */
+    public $id_orden_compra = '';
+
+    /**
+     * Lineas de la entrada: una compra puede traer varios insumos.
+     *
+     * @var array<int, array{id_insumo: mixed, cantidad: mixed, precio_unitario: mixed}>
+     */
+    public $lineas = [];
+
     // Propiedades de UI
     public $mostrarModal = false;
 
@@ -58,6 +70,11 @@ class GestionStock extends Component
 
     public $filtro_orden = ''; // '' todas | 'sin' sin orden | id de orden
 
+    /**
+     * Pestaña activa: lotes de inventario u órdenes de compra.
+     */
+    public $tab = 'lotes';
+
     protected $rules = [
         'id_insumo' => 'required|exists:insumos,id_insumo',
         'id_proveedor' => 'nullable|exists:proveedores,id_proveedor',
@@ -69,6 +86,88 @@ class GestionStock extends Component
         'fecha_compra' => 'required|date',
     ];
 
+    /**
+     * Reglas segun el tipo: las salidas son de un insumo, las entradas pueden
+     * traer varias lineas.
+     *
+     * @return array<string, mixed>
+     */
+    private function reglasMovimiento(): array
+    {
+        $comunes = [
+            'id_proveedor' => 'nullable|exists:proveedores,id_proveedor',
+            'numero_factura' => 'nullable|string|max:100',
+            'tipo_movimiento' => 'required|in:compra,ajuste_entrada,ajuste_salida,devolucion',
+            'observaciones' => 'nullable|string|max:500',
+            'fecha_compra' => 'required|date',
+        ];
+
+        if (in_array($this->tipo_movimiento, ['ajuste_salida', 'devolucion'], true)) {
+            return $comunes + [
+                'id_insumo' => 'required|exists:insumos,id_insumo',
+                'cantidad' => 'required|numeric|min:0.01',
+            ];
+        }
+
+        return $comunes + [
+            'id_orden_compra' => 'nullable|exists:ordenes_compra,id',
+            'lineas' => 'required|array|min:1',
+            'lineas.*.id_insumo' => 'required|distinct|exists:insumos,id_insumo',
+            'lineas.*.cantidad' => 'required|numeric|min:0.01',
+            'lineas.*.precio_unitario' => 'required|numeric|min:0.01',
+        ];
+    }
+
+    public function agregarLinea(): void
+    {
+        $this->lineas[] = ['id_insumo' => '', 'cantidad' => '', 'precio_unitario' => ''];
+    }
+
+    public function quitarLinea(int $indice): void
+    {
+        if (count($this->lineas) <= 1) {
+            return;
+        }
+
+        array_splice($this->lineas, $indice, 1);
+    }
+
+    /**
+     * Al elegir una orden se precargan sus pendientes con el precio estimado.
+     */
+    public function updatedIdOrdenCompra(): void
+    {
+        $this->mensajePanel = null;
+
+        $orden = $this->id_orden_compra
+            ? \App\Models\OrdenCompra::with(['items', 'movimientos'])->find($this->id_orden_compra)
+            : null;
+
+        if (! $orden) {
+            $this->lineas = [['id_insumo' => '', 'cantidad' => '', 'precio_unitario' => '']];
+
+            return;
+        }
+
+        $this->id_proveedor = $orden->id_proveedor ?: '';
+
+        $lineas = [];
+        foreach ($orden->items as $item) {
+            $pendiente = max(0.0, (float) $item->cantidad_pedida - $item->cantidadRecibida($orden->movimientos));
+            if ($pendiente <= 0) {
+                continue;
+            }
+
+            $lineas[] = [
+                'id_insumo' => (string) $item->id_insumo,
+                'cantidad' => $pendiente,
+                'precio_unitario' => $item->precio_estimado,
+            ];
+        }
+
+        $this->lineas = $lineas !== [] ? $lineas : [['id_insumo' => '', 'cantidad' => '', 'precio_unitario' => '']];
+    }
+
     protected $messages = [
         'id_insumo.required' => 'Debe seleccionar un insumo',
         'cantidad.required' => 'La cantidad es obligatoria',
@@ -77,6 +176,15 @@ class GestionStock extends Component
         'precio_unitario.min' => 'El precio debe ser mayor a 0',
         'fecha_compra.required' => 'La fecha de compra es obligatoria',
         'tipo_movimiento.in' => 'Tipo de movimiento inválido',
+        'id_orden_compra.exists' => 'La orden de compra no existe.',
+        'lineas.required' => 'Cargá al menos un insumo.',
+        'lineas.*.id_insumo.required' => 'Elegí el insumo de cada línea.',
+        'lineas.*.id_insumo.distinct' => 'Hay un insumo repetido en las líneas.',
+        'lineas.*.id_insumo.exists' => 'El insumo de una línea no existe.',
+        'lineas.*.cantidad.required' => 'La cantidad es obligatoria en cada línea.',
+        'lineas.*.cantidad.min' => 'La cantidad de cada línea debe ser mayor a 0.',
+        'lineas.*.precio_unitario.required' => 'El precio es obligatorio en cada línea.',
+        'lineas.*.precio_unitario.min' => 'El precio de cada línea debe ser mayor a 0.',
     ];
 
     public function mount()
@@ -112,11 +220,30 @@ class GestionStock extends Component
         $lotes = $this->obtenerLotes();
         $estadisticas = $this->calcularEstadisticas();
 
+        // Para recibir solo sirven las órdenes que siguen abiertas.
+        $ordenesAbiertas = $this->ordenes
+            ->reject(fn (\App\Models\OrdenCompra $orden) => $orden->estaCerrada())
+            ->values();
+
+        // Si se eligió una orden, las líneas solo pueden usar sus insumos.
+        $insumosOrden = null;
+        if ($this->id_orden_compra) {
+            $insumosOrden = \App\Models\OrdenCompra::with('items.insumo')
+                ->find($this->id_orden_compra)
+                ?->items
+                ->pluck('insumo')
+                ->filter()
+                ->unique('id_insumo')
+                ->values();
+        }
+
         return view('livewire.gestion-stock', [
             'lotes' => $lotes,
             'insumos' => $this->insumos,
             'proveedores' => $this->proveedores,
             'ordenesCompra' => $this->ordenes,
+            'ordenesAbiertas' => $ordenesAbiertas,
+            'insumosOrden' => $insumosOrden,
             'estadisticas' => $estadisticas,
         ]);
     }
@@ -182,8 +309,10 @@ class GestionStock extends Component
     {
         $this->id_insumo = '';
         $this->id_proveedor = '';
+        $this->id_orden_compra = '';
         $this->cantidad = '';
         $this->precio_unitario = '';
+        $this->lineas = [['id_insumo' => '', 'cantidad' => '', 'precio_unitario' => '']];
         $this->numero_factura = '';
         $this->tipo_movimiento = 'compra';
         $this->observaciones = '';
@@ -195,18 +324,12 @@ class GestionStock extends Component
     {
         $this->authorize('crear-gestion-stock');
 
-        // El precio solo tiene sentido en los ingresos: el ajuste de salida
-        // consume por FIFO y no fija precio.
-        $reglas = $this->rules;
+        $esSalida = in_array($this->tipo_movimiento, ['ajuste_salida', 'devolucion'], true);
 
-        if (! in_array($this->tipo_movimiento, ['ajuste_salida', 'devolucion'], true)) {
-            $reglas['precio_unitario'] = 'required|numeric|min:0.01';
-        }
-
-        $this->validate($reglas);
+        $this->validate($this->reglasMovimiento(), $this->messages);
 
         try {
-            if (in_array($this->tipo_movimiento, ['ajuste_salida', 'devolucion'], true)) {
+            if ($esSalida) {
                 $resultado = \App\Services\InventarioService::registrarSalida(
                     $this->id_insumo,
                     $this->cantidad,
@@ -225,23 +348,49 @@ class GestionStock extends Component
                 return;
             }
 
+            // Si la entrada va contra una orden, cada linea tiene que ser un
+            // insumo de esa orden.
+            if ($this->id_orden_compra) {
+                $orden = \App\Models\OrdenCompra::with('items')->find($this->id_orden_compra);
+
+                if (! $orden) {
+                    throw new \DomainException('La orden de compra no existe.');
+                }
+
+                if ($orden->estaCerrada()) {
+                    throw new \DomainException('La orden '.$orden->numero.' está cerrada: reabrila o registrá el ingreso sin orden.');
+                }
+
+                $permitidos = $orden->items->pluck('id_insumo')->map(fn ($v) => (int) $v)->all();
+
+                foreach ($this->lineas as $indice => $linea) {
+                    if (! in_array((int) $linea['id_insumo'], $permitidos, true)) {
+                        throw new \DomainException('La línea '.($indice + 1).' tiene un insumo que no pertenece a la orden '.$orden->numero.'.');
+                    }
+                }
+            }
+
             $metadata = [
-                'id_proveedor' => $this->id_proveedor,
+                'id_proveedor' => $this->id_proveedor ?: null,
                 'numero_factura' => $this->numero_factura,
                 'tipo_movimiento' => $this->tipo_movimiento,
                 'observaciones' => $this->observaciones,
                 'motivo' => $this->generarMotivo(),
+                'id_orden_compra' => $this->id_orden_compra ?: null,
             ];
 
-            $resultado = InventarioService::registrarEntrada(
-                $this->id_insumo,
-                $this->cantidad,
-                $this->precio_unitario,
+            $resultados = InventarioService::registrarEntradaMultiple(
+                array_map(fn ($linea) => [
+                    'id_insumo' => $linea['id_insumo'],
+                    'cantidad' => $linea['cantidad'],
+                    'precio_unitario' => $linea['precio_unitario'],
+                ], $this->lineas),
                 $metadata,
                 $this->fecha_compra
             );
 
-            session()->flash('message', 'Lote de inventario registrado correctamente');
+            $cantidadTotal = collect($resultados)->sum(fn ($r) => (float) $r['movimiento']->cantidad);
+            session()->flash('message', count($resultados).' insumo(s) ingresados, '.number_format($cantidadTotal, 2, ',', '.').' en total.');
             session()->flash('alert-type', 'success');
 
             $this->cerrarModal();
