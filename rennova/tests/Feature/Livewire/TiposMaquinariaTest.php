@@ -20,6 +20,41 @@ test('puede crear un tipo de maquinaria', function () {
     expect(TipoMaquinaria::where('nombre', 'Motosierra')->exists())->toBeTrue();
 });
 
+test('guarda la capacidad del tipo de maquinaria', function () {
+    // La capacidad se declara en el catalogo: no depende del nombre del tipo.
+    Livewire::actingAs(usuarioConPermisos(['crear-tipos-maquinaria', 'editar-tipos-maquinaria', 'eliminar-tipos-maquinaria']))
+        ->test(TiposMaquinaria::class)
+        ->set('nombre', 'Cargadora de trozas')
+        ->set('categoria', 'carga')
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    expect(TipoMaquinaria::where('nombre', 'Cargadora de trozas')->value('categoria'))->toBe('carga');
+});
+
+test('rechaza una capacidad que no existe', function () {
+    Livewire::actingAs(usuarioConPermisos(['crear-tipos-maquinaria', 'editar-tipos-maquinaria', 'eliminar-tipos-maquinaria']))
+        ->test(TiposMaquinaria::class)
+        ->set('nombre', 'Cargadora de trozas')
+        ->set('categoria', 'inventada')
+        ->call('guardar')
+        ->assertHasErrors(['categoria']);
+});
+
+test('una maquina no puede declararse corte manual ni apoyo', function () {
+    // El corte manual es del motosierrista y el apoyo del peon: no llevan maquina.
+    $usuario = usuarioConPermisos(['crear-tipos-maquinaria', 'editar-tipos-maquinaria', 'eliminar-tipos-maquinaria']);
+
+    foreach (['corte_manual', 'apoyo'] as $capacidadInvalida) {
+        Livewire::actingAs($usuario)
+            ->test(TiposMaquinaria::class)
+            ->set('nombre', 'Tipo '.$capacidadInvalida)
+            ->set('categoria', $capacidadInvalida)
+            ->call('guardar')
+            ->assertHasErrors(['categoria']);
+    }
+});
+
 test('puede editar un tipo de maquinaria', function () {
     $tipo = TipoMaquinaria::factory()->create(['nombre' => 'Viejo']);
 

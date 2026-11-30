@@ -14,6 +14,8 @@ class RolesLaborales extends Component
 
     public $nombre;
 
+    public $comportamiento;
+
     public $busqueda = '';
 
     public $tab_activo = 'listado';
@@ -69,6 +71,7 @@ class RolesLaborales extends Component
 
         $this->servicio->crearOActualizar($this->rol_id, [
             'nombre' => $this->nombre,
+            'comportamiento' => $this->comportamiento ?: null,
         ]);
 
         session()->flash('message', $this->rol_id ? 'Rol actualizado correctamente.' : 'Rol creado correctamente.');
@@ -84,6 +87,7 @@ class RolesLaborales extends Component
         $rol = $this->servicio->obtener($id);
         $this->rol_id = $rol->id_rol_laboral;
         $this->nombre = $rol->nombre;
+        $this->comportamiento = $rol->comportamiento;
     }
 
     public function eliminar($id)
@@ -95,6 +99,6 @@ class RolesLaborales extends Component
 
     public function resetCampos()
     {
-        $this->reset(['rol_id', 'nombre']);
+        $this->reset(['rol_id', 'nombre', 'comportamiento']);
     }
 }

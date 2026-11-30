@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CapacidadCuadrilla;
 use App\Models\RolLaboral;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Validator;
@@ -26,6 +27,7 @@ class RolLaboralService
             'nombre' => $id
                 ? 'required|min:3|unique:roles_laborales,nombre,'.$id.',id_rol_laboral'
                 : 'required|min:3|unique:roles_laborales,nombre',
+            'comportamiento' => 'nullable|in:'.implode(',', CapacidadCuadrilla::values()),
         ];
     }
 
@@ -42,7 +44,10 @@ class RolLaboralService
 
         return RolLaboral::updateOrCreate(
             ['id_rol_laboral' => $id],
-            ['nombre' => $datos['nombre']]
+            [
+                'nombre' => $datos['nombre'],
+                'comportamiento' => $datos['comportamiento'] ?? null,
+            ]
         );
     }
 

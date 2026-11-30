@@ -35,6 +35,14 @@
 - **Una máquina por tipo**: la grúa carga al camión y el skidder saca los árboles
   del monte. La selección no repite un tipo conocido (dos grúas o dos skidders no
   aportan); con una sola máquina manda la grúa.
+- **Capacidad compartida**: tipo de maquinaria y rol laboral declaran la misma
+  capacidad (`extraccion`, `carga`, `corte_mecanico`, `corte_manual`,
+  `transporte`, `apoyo`). Se identifica por capacidad, nunca por nombre.
+- **Corte mecánico no es corte manual**: la procesadora es `corte_mecanico` y la
+  maneja un operario de corte; el motosierrista es `corte_manual` y no lleva
+  máquina. Una máquina no puede declararse `corte_manual` ni `apoyo`.
+- **Un operario por máquina**, con el rol de la misma capacidad. El parte diario
+  cruza personal y maquinaria por esa correspondencia.
 - Los insumos sugeridos son candidatos sin tildar: el usuario elige y solo lo
   tildado entra en la orden de compra.
 

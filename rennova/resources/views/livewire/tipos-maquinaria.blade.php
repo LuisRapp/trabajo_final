@@ -29,6 +29,7 @@
                         <tr>
                             <th>ID</th>
                             <th>Nombre</th>
+                            <th>Capacidad</th>
                             <th class="text-right">Acciones</th>
                         </tr>
                     </thead>
@@ -37,6 +38,13 @@
                             <tr wire:key="row-{{ $tipo->id_tipo_maquinaria }}">
                                 <td><x-ui.badge variant="neutral">{{ $tipo->id_tipo_maquinaria }}</x-ui.badge></td>
                                 <td class="font-medium text-tinta">{{ $tipo->nombre }}</td>
+                                <td>
+                                    @if($tipo->categoria)
+                                        <x-ui.badge variant="info">{{ \App\Enums\CapacidadCuadrilla::etiqueta($tipo->categoria) }}</x-ui.badge>
+                                    @else
+                                        <x-ui.badge variant="neutral">Sin definir</x-ui.badge>
+                                    @endif
+                                </td>
                                 <td class="text-right">
                                     <div class="flex gap-1 justify-end">
                                         @can('editar-tipos-maquinaria')
@@ -78,6 +86,19 @@
                         class="form-input @error('nombre') border-tierra bg-tierra-suave @enderror"
                         placeholder="Ej: Cosechadora, Tractor...">
                     @error('nombre') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="mt-4">
+                    <label for="categoria" class="mb-1.5 block text-sm font-semibold text-tinta">Capacidad en la cuadrilla</label>
+                    <select id="categoria" wire:model="categoria"
+                        class="form-input @error('categoria') border-tierra bg-tierra-suave @enderror">
+                        <option value="">Sin definir</option>
+                        @foreach (\App\Enums\CapacidadCuadrilla::cases() as $opcion)
+                            <option value="{{ $opcion->value }}">{{ $opcion->label() }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-tinta-suave">Define qué aporta esta máquina a la cuadrilla (no depende del nombre). El corte manual y el apoyo son solo de personas.</p>
+                    @error('categoria') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                 </div>
             </form>
 

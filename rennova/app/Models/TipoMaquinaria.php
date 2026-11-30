@@ -15,7 +15,7 @@ class TipoMaquinaria extends Model implements Auditable
 
     protected $primaryKey = 'id_tipo_maquinaria';
 
-    protected $fillable = ['nombre', 'umbral_toneladas'];
+    protected $fillable = ['nombre', 'categoria', 'umbral_toneladas'];
 
     public function maquinarias()
     {

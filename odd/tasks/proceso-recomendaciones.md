@@ -17,6 +17,7 @@ Rama: `fix/proceso-recomendaciones` · Entrega: `ask-on-risk` · Runner: `./vend
 - **S10 — El ranking usa las dos fuentes.** Si el histórico a nivel carga no alcanza, se completa con los registros a nivel parte diario, igual que ya hace el cálculo de estimaciones.
 - **S11 — Una máquina por tipo.** La selección cubre primero un tipo de cada uno (arrastre, corte, carga) y **nunca repite un tipo conocido**: la grúa carga al camión y el skidder saca los árboles del monte; dos grúas o dos skidders no aportan. Con una sola máquina manda la grúa (es la que carga).
 - **S12 — Insumos dados de baja no aparecen.**
+- **S15 — Capacidad compartida.** Tipos de maquinaria y roles laborales comparten el enum `CapacidadCuadrilla` (`extraccion`, `carga`, `corte_mecanico`, `corte_manual`, `transporte`, `apoyo`). Se declara en el catálogo, no se adivina por el nombre. **Corte mecánico ≠ corte manual**: procesadora + operario de corte contra motosierrista sin máquina; una máquina no puede declararse `corte_manual` ni `apoyo`. **Un operario por máquina**, con el rol de la misma capacidad (lo usa el parte diario).
 - **S14 — Defaults configurables.** Los valores sin histórico (equipo sugerido, máquinas sugeridas, persona-día/ha, máquina-día/ha, días/ha) se editan en *Parámetros de propuestas* (`configurar-propuestas`), igual que los parámetros climáticos, con valores de fábrica en `config/propuestas.php`. El proceso nunca genera "cero" por falta de configuración.
 - **S13 — Documentación alineada.** RF-19 y PA-03 declaran un disparador; se retiran `LoteObserver` y `ProcessAllocationProposal` de las referencias.
 
@@ -40,6 +41,7 @@ Rama: `fix/proceso-recomendaciones` · Entrega: `ask-on-risk` · Runner: `./vend
 | U14 | S5, S14 | inline | hecho | parámetros configurables + pantalla `configurar-propuestas` |
 | U15 | S9 | inline | hecho | ranking en toneladas por día |
 | U16 | S11 | inline | hecho | selección de una máquina por tipo |
+| U17 | S15 | inline | hecho | enum `CapacidadCuadrilla` + columna en tipo de maquinaria y rol laboral |
 
 ## Log
 
@@ -59,3 +61,12 @@ Rama: `fix/proceso-recomendaciones` · Entrega: `ask-on-risk` · Runner: `./vend
 - **L12** (2026-11-29). U14: `config/propuestas.php` + `PropuestasConfiguracionService` (mismo patrón que `ClimaConfiguracionService`) + pantalla `ConfiguracionPropuestas` con permiso `configurar-propuestas`, ruta, link en el sidebar y permiso en el seeder. Sin histórico las estimaciones usan los parámetros; el 0 queda reservado al dato real (tarea hecha a mano).
 - **L13** (2026-11-29). U15/U16: `rendimiento_kg_dia` pasa a `rendimiento_tn_dia` (la migración todavía no estaba desplegada, se renombró el archivo). El bonus de grúa/skid se elimina: la variedad de tipos la resuelve la selección (una por categoría, nunca repetida), y dentro de cada tipo el orden es tn/día.
 - **L14** (2026-11-29). Suite completa: 896 passed, 9 skipped.
+
+- **L15** (2026-11-29, verbatim): "pasa que el corte puede ser un motosierrista o una procesadora, si no tenes procesadora o ese trabajo no demanda de una se mandan procesadora. por eso considero que el tipo de rol laboral tambien deberia tener un comportamiento, porque hay operarios de maquinaria,  operario de carga, operario de transporte, operario de corte, operario de extraccion, operarrio de motosierra, peon general. que va en relacion de cada maquinaria. encima no es obligatorio lo de que sea excatamente la cuadrilla podes tener armados de 2 skidder y 1 grua. o mas de un motosierrista. nose como modelar eso. y que los dias objetivos sean globales"
+- **L16** (2026-11-29, verbatim): "no, la procesadora tiene un operario de corte. el motosierrista es el loco que solo usa una motosierra. es un operario por maquina si, es importante que esten igual porque despues uso sus datos para el parte diario."
+- **L17** (2026-11-29). Modelo acordado para la etapa 2: la cuadrilla es una **plantilla con cantidades** y su rendimiento (`dias_por_ha`) es propiedad de la plantilla, no del tipo de tarea. Líneas con capacidad, cantidad y provisión (máquina / persona / ambas, p. ej. corte = procesadora o motosierrista). Cuadrillas = `max(1, min(ceil(base / dias_objetivo_global), disponibles))`; disponibles = mínimo por capacidad requerida. Operarios derivados 1:1 por máquina. El sistema no sustituye el piso: si falta un tipo, avisa y decide la persona.
+- **L18** (2026-11-29). Etapa 1 implementada: `CapacidadCuadrilla`, columnas `tipo_maquinarias.categoria` y `roles_laborales.comportamiento`, selects y badges en ambos catálogos, validación `in:` y tests. No cambia todavía la selección de candidatos.
+- **L19** (2026-11-29). Suite: 899 passed, 9 skipped.
+
+- **L20** (2026-11-29, verbatim): "no hdp. hiciste mal. capacidad corte mecanico maquina procesadora persona operario corte. capacidad corte manual maquina - persona motosierrista"
+- **L21** (2026-11-29). Corrección sobre el commit `a7a3154` (enmendado): `corte` se separa en `corte_mecanico` (procesadora + operario de corte) y `corte_manual` (motosierrista, sin máquina). `CapacidadCuadrilla::admiteMaquina()` impide que un tipo de maquinaria declare `corte_manual` o `apoyo`; el select y la validación usan esa lista. Las plantillas de la etapa 2 declaran la capacidad exacta y, si falta la procesadora, el respaldo es una línea `corte_manual`.
