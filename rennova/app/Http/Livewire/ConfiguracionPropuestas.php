@@ -108,7 +108,9 @@ class ConfiguracionPropuestas extends Component
         'hora_regeneracion.date_format' => 'La hora tiene que tener el formato HH:MM.',
         'plantillas.*.dias_por_ha.required' => 'Cada tarea necesita su rendimiento.',
         'plantillas.*.dias_por_ha.min' => 'El rendimiento tiene que ser mayor a 0.',
-        'plantillas.*.lineas.required' => 'Cada plantilla necesita al menos una línea.',
+        'plantillas.*.lineas.required' => 'Cada tarea necesita al menos una línea.',
+        'plantillas.*.lineas.*.capacidad.in' => 'Elegí una capacidad válida en la línea.',
+        'plantillas.*.lineas.*.provision.in' => 'Elegí si la línea se cubre con máquina o con persona.',
         'plantillas.*.lineas.*.cantidad.min' => 'La cantidad tiene que ser al menos 1.',
         'plantillas.*.lineas.*.cantidad.max' => 'Más de 20 unidades por cuadrilla no es razonable.',
     ];
@@ -134,12 +136,17 @@ class ConfiguracionPropuestas extends Component
     public function guardar(): void
     {
         $this->authorize('configurar-propuestas');
+
+        // Se limpia y completa ANTES de validar: el formulario manda selects
+        // vacíos ("Sin respaldo") y plantillas que nunca se tocaron, y eso no
+        // debe bloquear el guardado.
+        $this->plantillas = $this->normalizarPlantillas($this->plantillas ?? []);
         $this->validate();
 
         try {
             $servicio = app(PropuestasConfiguracionService::class);
             $servicio->guardar($this->valoresFormulario());
-            $servicio->guardarPlantillas($this->normalizarPlantillas($this->plantillas ?? []));
+            $servicio->guardarPlantillas($this->plantillas);
             $servicio->guardarDestinatariosOrdenCompra($this->destinatarios ?? []);
             $this->cargar();
             session()->flash('message', 'Parámetros de propuestas guardados correctamente.');
@@ -171,6 +178,14 @@ class ConfiguracionPropuestas extends Component
     private function normalizarPlantillas(array $plantillas): array
     {
         $normalizadas = [];
+
+        // Toda tarea de la pantalla tiene que viajar completa, aunque el
+        // formulario no la haya incluido.
+        foreach (array_keys($this->tiposTarea) as $tipo) {
+            if (! isset($plantillas[$tipo]) || ! is_array($plantillas[$tipo])) {
+                $plantillas[$tipo] = config('propuestas.plantillas.'.$tipo, []);
+            }
+        }
 
         foreach ($plantillas as $tipo => $plantilla) {
             $lineas = [];

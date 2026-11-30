@@ -117,6 +117,45 @@ test('agrega y quita lineas de la plantilla', function () {
     expect(count($componente->get('plantillas')['limpieza']['lineas']))->toBe($antes);
 });
 
+test('guarda aunque el formulario mande respaldos vacios y plantillas sin tocar', function () {
+    // Es lo que manda el form real: cada linea con su select de respaldo vacio.
+    $componente = Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
+        ->test(ConfiguracionPropuestas::class);
+
+    $plantillas = $componente->get('plantillas');
+    foreach ($plantillas as $tipo => $p) {
+        foreach ($p['lineas'] as $i => $linea) {
+            $plantillas[$tipo]['lineas'][$i]['respaldo'] = ['capacidad' => ''];
+        }
+    }
+
+    $componente
+        ->set('plantillas', $plantillas)
+        ->set('objetivo_dias', 45)
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    PropuestasConfiguracionService::limpiarCache();
+
+    expect((int) app(PropuestasConfiguracionService::class)->valor('objetivo_dias'))->toBe(45)
+        ->and(app(PropuestasConfiguracionService::class)->plantillas())->toHaveKeys(['tala_rasa', 'raleo', 'poda', 'limpieza']);
+});
+
+test('completa las plantillas que el formulario no manda', function () {
+    Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
+        ->test(ConfiguracionPropuestas::class)
+        ->set('plantillas', ['tala_rasa' => ['dias_por_ha' => 4, 'lineas' => [
+            ['capacidad' => 'extraccion', 'cantidad' => 1, 'provision' => 'maquina'],
+        ]]])
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    PropuestasConfiguracionService::limpiarCache();
+
+    expect((float) app(PropuestasConfiguracionService::class)->plantillas()['tala_rasa']['dias_por_ha'])->toBe(4.0)
+        ->and(app(PropuestasConfiguracionService::class)->plantillas())->toHaveKeys(['raleo', 'poda', 'limpieza']);
+});
+
 test('rechaza una plantilla invalida', function () {
     Livewire::actingAs(usuarioConPermisos(['configurar-propuestas']))
         ->test(ConfiguracionPropuestas::class)
