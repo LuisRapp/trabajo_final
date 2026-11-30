@@ -65,6 +65,20 @@
   No se carga a mano.
 - La orden compara con el **stock**: informa cuánto hay, cuánto comprar y avisa
   cuando alcanza con retirar del depósito. El costo es solo de lo que se compra.
+
+## Órdenes de compra
+
+- La orden es un **documento**: número, proveedor (opcional), fecha de envío y
+  fecha de cierre. Se genera al confirmar la propuesta con lo que falta comprar.
+- **Estado, cantidades recibidas y totales se derivan** de los ítems y de los
+  movimientos de stock imputados: no se guardan y no pueden desincronizarse.
+- **Precio real = promedio ponderado** por cantidad de todas las recepciones.
+  El último precio miente cuando la entrega final es un saldo chico.
+- Se puede recibir en **varias entregas**; cada una crea el ingreso de stock con
+  `id_orden_compra` y su precio.
+- **Cierre manual**: la orden no se cierra sola. Cerrada, no acepta recepciones.
+- Un ingreso **sin orden** está permitido (compra urgente) y queda con
+  `id_orden_compra` nulo para poder auditarlo.
 - **Se mide la aceptación**: al generar se guarda `meta.seleccion_inicial` (qué
   propuso el sistema) y al confirmar `meta.aplicacion` (qué se aplicó y si hubo
   cambios). El listado de propuestas muestra el porcentaje confirmado sin

@@ -27,6 +27,7 @@ class MovimientoStock extends Model implements Auditable
         'id_lote_inventario',
         'costo_total_movimiento',
         'id_parte_diario',
+        'id_orden_compra',
     ];
 
     protected $casts = [
@@ -45,6 +46,11 @@ class MovimientoStock extends Model implements Auditable
     public function loteInventario()
     {
         return $this->belongsTo(LoteInventario::class, 'id_lote_inventario');
+    }
+
+    public function ordenCompra()
+    {
+        return $this->belongsTo(OrdenCompra::class, 'id_orden_compra', 'id');
     }
 
     public function parteDiario()

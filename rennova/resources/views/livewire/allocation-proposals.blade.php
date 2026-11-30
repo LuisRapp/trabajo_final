@@ -287,6 +287,14 @@
                             </x-ui.card>
                         </div>
 
+                        @if (! empty($selectedProposal->meta['orden_compra']['numero']))
+                            <p class="mb-4 text-xs text-tinta-suave">
+                                Orden de compra generada:
+                                <strong class="text-tinta">{{ $selectedProposal->meta['orden_compra']['numero'] }}</strong>
+                                · el costo real queda al registrar el ingreso en <a class="underline" href="{{ route('ordenes-compra.index') }}">Órdenes de compra</a>.
+                            </p>
+                        @endif
+
                         @if (! empty($selectedProposal->meta['review_required']))
                             <x-ui.alert variant="warning" class="mb-4" dismissible="false">
                                 <strong>Estimación por defecto.</strong>
@@ -410,7 +418,7 @@
                                                             @endif
 
                                                             @if(!is_null($row->costo_estimado_semana_1))
-                                                                · costo de compra: <strong>${{ rtrim(rtrim(number_format((float) $row->costo_estimado_semana_1, 2, ',', '.'), '0'), ',') }}</strong>
+                                                                · costo estimado: <strong>${{ rtrim(rtrim(number_format((float) $row->costo_estimado_semana_1, 2, ',', '.'), '0'), ',') }}</strong>
                                                             @endif
                                                         </div>
                                                     </label>

@@ -93,13 +93,25 @@ class PropuestaAsignacionService
             'proposedInsumos.insumo.unidadMedida',
         ]);
 
+        // La orden es el documento que respalda la compra: se crea aunque nadie
+        // tenga el email configurado. Es idempotente por propuesta.
+        $orden = app(OrdenCompraService::class)->crearDesdePropuesta($proposal);
+
+        $meta['orden_compra'] = [
+            'id' => $orden?->id,
+            'numero' => $orden?->numero,
+        ];
+
         $emails = self::resolverDestinatariosOrdenCompra($proposal);
         if (empty($emails)) {
+            $proposal->meta = $meta;
+            $proposal->save();
+
             return;
         }
 
         foreach ($emails as $email) {
-            Notification::route('mail', $email)->notify(new OrdenCompraPropuestaNotification($proposal));
+            Notification::route('mail', $email)->notify(new OrdenCompraPropuestaNotification($proposal, $orden));
         }
 
         $meta['purchase_order'] = [

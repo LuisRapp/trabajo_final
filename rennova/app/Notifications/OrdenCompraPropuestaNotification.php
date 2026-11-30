@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\OrdenCompra;
 use App\Models\PropuestaAsignacion;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -11,7 +12,10 @@ class OrdenCompraPropuestaNotification extends Notification
 {
     use Queueable;
 
-    public function __construct(private readonly PropuestaAsignacion $proposal) {}
+    public function __construct(
+        private readonly PropuestaAsignacion $proposal,
+        private readonly ?OrdenCompra $orden = null
+    ) {}
 
     public function via(object $notifiable): array
     {
@@ -34,8 +38,15 @@ class OrdenCompraPropuestaNotification extends Notification
             ->line('• Lote: #'.$p->id_lote)
             ->line('• Tarea: '.(string) ($p->tipo_tarea ?? '-'))
             ->line('• Especie: '.(string) ($p->especie ?? '-'))
-            ->line('• Superficie: '.(string) ($p->superficie_ha ?? '-').' ha')
-            ->line('');
+            ->line('• Superficie: '.(string) ($p->superficie_ha ?? '-').' ha');
+
+        if ($this->orden !== null) {
+            $message
+                ->line('• Orden de compra: **'.$this->orden->numero.'**')
+                ->line('• Los importes son estimados: el costo real queda al registrar el ingreso de stock.');
+        }
+
+        $message->line('');
 
         $empleados = $p->proposedEmployees
             ?->where('selected', true)

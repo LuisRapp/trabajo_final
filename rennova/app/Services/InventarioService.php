@@ -143,6 +143,8 @@ class InventarioService
                 'precio_unitario' => $precioUnitario,
                 'id_lote_inventario' => $lote->id_lote_inventario,
                 'costo_total_movimiento' => $cantidad * $precioUnitario,
+                // Nulo = compra sin orden (urgente o sin aviso). Queda visible para auditar.
+                'id_orden_compra' => $metadata['id_orden_compra'] ?? null,
             ]);
 
             DB::commit();

@@ -732,6 +732,41 @@ test('el detalle avisa cuando un insumo no tiene consumo historico', function ()
         ->assertSee('sin consumo histórico');
 });
 
+test('confirmar genera la orden de compra con lo que falta', function () {
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    $propuesta = PropuestaAsignacion::factory()->for($lote, 'lote')->create(['status' => 'draft']);
+    $empleado = Empleado::factory()->create();
+
+    PropuestaAsignacionEmpleado::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_empleado' => $empleado->id_empleado,
+        'selected' => true,
+    ]);
+
+    $insumo = \App\Models\Insumo::factory()->create(['nombre' => 'Aceite de cadena']);
+    \App\Models\PropuestaAsignacionInsumo::factory()->create([
+        'id_allocation_proposal' => $propuesta->id_allocation_proposal,
+        'id_insumo' => $insumo->id_insumo,
+        'cantidad_semana_1' => 10,
+        'stock_disponible' => 2,
+        'cantidad_a_comprar' => 8,
+        'selected' => true,
+    ]);
+
+    $this->mock(AutomaticAllocationService::class)->shouldIgnoreMissing();
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->call('confirmar');
+
+    $orden = \App\Models\OrdenCompra::with('items')->first();
+
+    expect($orden)->not->toBeNull()
+        ->and($orden->items)->toHaveCount(1)
+        ->and((float) $orden->items->first()->cantidad_pedida)->toBe(8.0)
+        ->and($propuesta->refresh()->meta['orden_compra']['numero'])->toBe($orden->numero);
+});
+
 test('no confirma una propuesta sin recursos seleccionados', function () {
     // Antes decia "Propuesta confirmada y aplicada" aunque no hubiera nada tildado
     // y el lote quedaba igual: exito falso.
