@@ -87,7 +87,9 @@
   nada que decidir). El cierre manual queda solo para las **parciales**: es la
   decisión de no esperar más mercadería. Cerrada o completa, no acepta más
   recepciones; la mercadería extra se registra sin orden.
-- La recepción se carga en **Stock → Registrar movimiento**, eligiendo la orden.
+- La recepción se carga en **Stock → Registrar movimiento**. La orden se elige
+  con un **buscador** (por número o proveedor); si se elige, se precargan sus
+  pendientes y el ingreso se imputa a ella.
   Los insumos se agregan con un **buscador** (no un select); cada línea pide
   cantidad y precio, sin valores precargados. Una compra puede traer varias
   líneas (un movimiento por insumo, en una transacción) o una sola. La pestaña

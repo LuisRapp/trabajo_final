@@ -268,18 +268,41 @@
                         @else
                             <div>
                                 <label class="mb-1.5 block text-xs font-semibold text-tinta">Orden de compra</label>
-                                <select class="form-input @error('id_orden_compra') border-tierra bg-tierra-suave @enderror"
-                                    wire:model.live="id_orden_compra">
-                                    <option value="">Sin orden (compra directa)</option>
-                                    @foreach ($ordenesAbiertas as $orden)
-                                        <option value="{{ $orden->id }}" wire:key="orden-entrada-{{ $orden->id }}">
-                                            {{ $orden->numero }} · {{ $orden->proveedor->nombre ?? 'sin proveedor' }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <p class="mt-1 text-xs text-tinta-suave">
-                                    Si elegís una orden se cargan sus pendientes y el ingreso se imputa a ella.
-                                </p>
+
+                                @if ($ordenSeleccionadaEntrada)
+                                    <div class="flex items-center justify-between rounded-sm border border-pino/30 bg-pino-suave px-3 py-2">
+                                        <span class="text-sm text-tinta">
+                                            <strong>{{ $ordenSeleccionadaEntrada->numero }}</strong>
+                                            · {{ $ordenSeleccionadaEntrada->proveedor->nombre ?? 'sin proveedor' }}
+                                        </span>
+                                        <button type="button" class="text-xs text-tierra" wire:click="quitarOrden" title="Quitar orden">
+                                            ✕
+                                        </button>
+                                    </div>
+                                @else
+                                    <input autocomplete="off" type="text" class="form-input"
+                                        placeholder="Buscar por número o proveedor..."
+                                        wire:model.live.debounce.300ms="busquedaOrden">
+
+                                    @if ($resultadosOrdenes->isNotEmpty())
+                                        <div class="mt-1 max-h-40 overflow-y-auto rounded-sm border border-arena bg-white shadow-sm">
+                                            @foreach ($resultadosOrdenes as $orden)
+                                                <button type="button" wire:key="buscar-orden-{{ $orden->id }}"
+                                                    class="block w-full border-b border-arena px-3 py-2 text-left text-sm last:border-0 hover:bg-corteza-suave"
+                                                    wire:click="seleccionarOrden({{ $orden->id }})">
+                                                    {{ $orden->numero }}
+                                                    <span class="text-xs text-tinta-suave">· {{ $orden->proveedor->nombre ?? 'sin proveedor' }}</span>
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    @elseif (mb_strlen(trim($busquedaOrden)) >= 2)
+                                        <p class="mt-1 text-xs text-tinta-suave">Sin coincidencias.</p>
+                                    @endif
+
+                                    <p class="mt-1 text-xs text-tinta-suave">
+                                        Sin orden = compra directa. Si elegís una, se cargan sus pendientes y el ingreso se imputa a ella.
+                                    </p>
+                                @endif
                                 @error('id_orden_compra') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                             </div>
 

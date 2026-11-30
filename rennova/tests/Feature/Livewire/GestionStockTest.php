@@ -709,4 +709,33 @@ class GestionStockTest extends TestCase
         $this->assertSame('7.00', number_format((float) $component->get('lineas.0.cantidad'), 2));
         $this->assertSame('', $component->get('lineas.0.precio_unitario'));
     }
+
+    public function test_busca_y_elige_la_orden_desde_el_buscador(): void
+    {
+        $insumo = Insumo::factory()->create();
+
+        $orden = OrdenCompra::create(['origen_tipo' => 'manual', 'fecha_envio' => now()]);
+        $orden->update(['numero' => 'OC-000888']);
+        \App\Models\OrdenCompraItem::create([
+            'id_orden_compra' => $orden->id,
+            'id_insumo' => $insumo->id_insumo,
+            'cantidad_pedida' => 4,
+        ]);
+
+        $component = Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->call('abrirModal')
+            ->set('tipo_movimiento', 'compra')
+            ->set('busquedaOrden', 'OC-000888')
+            ->assertSee('OC-000888')
+            ->call('seleccionarOrden', $orden->id);
+
+        $this->assertSame((string) $orden->id, $component->get('id_orden_compra'));
+        $this->assertCount(1, $component->get('lineas'));
+
+        $component->call('quitarOrden');
+
+        $this->assertSame('', $component->get('id_orden_compra'));
+        $this->assertCount(0, $component->get('lineas'));
+    }
 }

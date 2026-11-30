@@ -45,6 +45,11 @@ class GestionStock extends Component
     public $busquedaInsumo = '';
 
     /**
+     * Texto del buscador de órdenes de compra.
+     */
+    public $busquedaOrden = '';
+
+    /**
      * Lineas de la entrada: una compra puede traer varios insumos.
      *
      * @var array<int, array{id_insumo: mixed, cantidad: mixed, precio_unitario: mixed}>
@@ -141,6 +146,26 @@ class GestionStock extends Component
             'precio_unitario' => '',
         ];
         $this->busquedaInsumo = '';
+    }
+
+    /**
+     * Elige la orden desde el buscador y precarga sus pendientes.
+     */
+    public function seleccionarOrden(int $idOrden): void
+    {
+        $this->id_orden_compra = (string) $idOrden;
+        $this->busquedaOrden = '';
+        $this->updatedIdOrdenCompra();
+    }
+
+    public function quitarOrden(): void
+    {
+        $this->id_orden_compra = '';
+        $this->lineas = [];
+        $this->busquedaInsumo = '';
+        $this->busquedaOrden = '';
+        $this->busquedaOrden = '';
+        $this->mensajePanel = null;
     }
 
     public function quitarLinea(int $indice): void
@@ -259,6 +284,25 @@ class GestionStock extends Component
                 ->values();
         }
 
+        // Buscador de órdenes: solo las que siguen abiertas.
+        $resultadosOrdenes = collect();
+        if (mb_strlen(trim($this->busquedaOrden)) >= 2) {
+            $texto = mb_strtolower(trim($this->busquedaOrden));
+
+            $resultadosOrdenes = $ordenesAbiertas
+                ->filter(function (\App\Models\OrdenCompra $orden) use ($texto) {
+                    return str_contains(mb_strtolower((string) $orden->numero), $texto)
+                        || str_contains(mb_strtolower((string) ($orden->proveedor->nombre ?? '')), $texto);
+                })
+                ->take(8)
+                ->values();
+        }
+
+        $ordenSeleccionadaEntrada = $this->id_orden_compra
+            ? $ordenesAbiertas->firstWhere('id', (int) $this->id_orden_compra)
+                ?? \App\Models\OrdenCompra::with('proveedor')->find($this->id_orden_compra)
+            : null;
+
         // Buscador de insumos para agregar a la entrada.
         $candidatos = $insumosOrden ?? $this->insumos;
         $resultadosInsumos = collect();
@@ -277,6 +321,8 @@ class GestionStock extends Component
             'insumos' => $this->insumos,
             'insumosPorId' => $this->insumos->keyBy('id_insumo'),
             'resultadosInsumos' => $resultadosInsumos,
+            'resultadosOrdenes' => $resultadosOrdenes,
+            'ordenSeleccionadaEntrada' => $ordenSeleccionadaEntrada,
             'proveedores' => $this->proveedores,
             'ordenesCompra' => $this->ordenes,
             'ordenesAbiertas' => $ordenesAbiertas,
@@ -351,6 +397,7 @@ class GestionStock extends Component
         $this->precio_unitario = '';
         $this->lineas = [];
         $this->busquedaInsumo = '';
+        $this->busquedaOrden = '';
         $this->numero_factura = '';
         $this->tipo_movimiento = 'compra';
         $this->observaciones = '';
