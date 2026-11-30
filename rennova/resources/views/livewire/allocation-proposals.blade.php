@@ -270,7 +270,7 @@
                                                     <label class="text-sm text-tinta" for="ape-{{ $row->id_allocation_proposal_employee }}">
                                                         {{ $row->empleado->apellido ?? '' }}, {{ $row->empleado->nombre ?? '' }}
                                                         <small class="text-tinta-suave">- {{ $row->rol_sugerido ?? ($row->empleado->rolLaboral->nombre ?? 'Sin rol') }}</small>
-                                                        <x-ui.historial-score :valor="$row->score" />
+                                                        <x-ui.historial-score :valor="$row->score" :rendimiento="$row->rendimiento_kg_dia" />
                                                     </label>
                                                 </div>
                                             @endforeach
@@ -304,7 +304,7 @@
                                                     <label class="text-sm text-tinta" for="apm-{{ $row->id_allocation_proposal_maquinaria }}">
                                                         {{ $row->maquinaria->modelo ?? '' }}
                                                         <small class="text-tinta-suave">- {{ $row->tipo_sugerido ?? ($row->maquinaria->tipoMaquinaria->nombre ?? 'N/A') }}</small>
-                                                        <x-ui.historial-score :valor="$row->score" />
+                                                        <x-ui.historial-score :valor="$row->score" :rendimiento="$row->rendimiento_kg_dia" />
                                                     </label>
                                                 </div>
                                             @endforeach

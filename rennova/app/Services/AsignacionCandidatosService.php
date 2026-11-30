@@ -62,6 +62,25 @@ class AsignacionCandidatosService
             ->filter(fn ($row) => ! in_array((int) $row->id_empleado, $busyEmployees, true))
             ->values();
 
+        // El calculo de estimaciones lee cargas y partes diarios; el ranking
+        // solo leia carga_empleado y quedaba vacio cuando la cuadrilla se
+        // registra a nivel parte diario.
+        if ($employees->count() < 10) {
+            $extras = collect($this->repo->topEmployeesFromParteDiarios(
+                taskType: $taskType->value,
+                species: $species,
+                since: $since,
+                limit: 10,
+                excluirIds: $employees->pluck('id_empleado')->map(fn ($v) => (int) $v)->all(),
+            ));
+
+            $extras = $this->descartarDadosDeBaja(Empleado::class, 'id_empleado', $extras)
+                ->filter(fn ($row) => ! in_array((int) $row->id_empleado, $busyEmployees, true))
+                ->values();
+
+            $employees = $employees->concat($extras)->values();
+        }
+
         $teamSize = $this->resolveTeamSize($proposal);
         $needsCorteWorkers = $this->taskNeedsCorte($taskType);
         $chainsawCount = $needsCorteWorkers ? max(1, (int) ceil($teamSize * 0.4)) : 0;
@@ -132,6 +151,7 @@ class AsignacionCandidatosService
                 'id_empleado' => (int) $row->id_empleado,
                 'rol_sugerido' => $row->rol_nombre ? (string) $row->rol_nombre : null,
                 'score' => isset($row->days_count) ? (float) $row->days_count : null,
+                'rendimiento_kg_dia' => isset($row->rendimiento_kg_dia) ? (float) $row->rendimiento_kg_dia : null,
                 'selected' => in_array((int) $row->id_empleado, $selectedEmployeeIds, true),
             ]);
         }
@@ -180,25 +200,24 @@ class AsignacionCandidatosService
         // Filtrar maquinarias ocupadas
         $maquinarias = $maquinarias->filter(fn ($row) => ! in_array((int) $row->id_maquinaria, $busyMaquinarias, true));
 
+        if ($maquinarias->count() < 10) {
+            $extras = collect($this->repo->topMaquinariasFromParteDiarios(
+                taskType: $taskType->value,
+                species: $species,
+                since: $since,
+                limit: 10,
+                excluirIds: $maquinarias->pluck('id_maquinaria')->map(fn ($v) => (int) $v)->all(),
+            ));
+
+            $extras = $this->descartarDadosDeBaja(Maquinaria::class, 'id_maquinaria', $extras)
+                ->filter(fn ($row) => ! in_array((int) $row->id_maquinaria, $busyMaquinarias, true))
+                ->values();
+
+            $maquinarias = $maquinarias->concat($extras)->values();
+        }
+
         // Priorización blanda por tipo (para acercarnos a grúa/skidder sin hardcode rígido)
-        $sortedMaquinarias = $maquinarias->sortByDesc(function ($row) {
-            $tipo = mb_strtolower((string) ($row->tipo_nombre ?? ''));
-            $modelo = mb_strtolower((string) ($row->modelo ?? ''));
-            $bonus = 0;
-            // Detectar grúa tanto en tipo como en modelo
-            if (str_contains($tipo, 'grua') || str_contains($tipo, 'grúa') ||
-                str_contains($modelo, 'grua') || str_contains($modelo, 'grúa') ||
-                str_contains($tipo, 'carga')) {
-                $bonus += 1000;
-            }
-            if (str_contains($tipo, 'skid') || str_contains($modelo, 'skid')) {
-                $bonus += 900;
-            }
-
-            $base = isset($row->days_count) ? (float) $row->days_count : 0.0;
-
-            return $bonus + $base;
-        })->values();
+        $sortedMaquinarias = $maquinarias->sortByDesc(fn ($row) => $this->puntajeMaquinaria($row))->values();
 
         $sortedMaquinarias = $sortedMaquinarias
             ->filter(fn ($row) => ! in_array((int) $row->id_maquinaria, $busyMaquinarias, true))
@@ -287,9 +306,40 @@ class AsignacionCandidatosService
                 'id_maquinaria' => (int) $row->id_maquinaria,
                 'tipo_sugerido' => $row->tipo_nombre ? (string) $row->tipo_nombre : null,
                 'score' => isset($row->days_count) ? (float) $row->days_count : null,
+                'rendimiento_kg_dia' => isset($row->rendimiento_kg_dia) ? (float) $row->rendimiento_kg_dia : null,
                 'selected' => in_array((int) $row->id_maquinaria, $selectedMachineryIds, true),
             ]);
         }
+    }
+
+    /**
+     * Puntaje de ordenamiento de una maquinaria.
+     *
+     * El historico (kg/dia, y dias como respaldo) manda; grúa y skidder solo
+     * desempatan algo por debajo de un dia equivalente. Antes el bonus era
+     * +1000 y cualquier grúa le ganaba a cualquier maquina con historial.
+     */
+    public function puntajeMaquinaria(object $row): float
+    {
+        $tipo = mb_strtolower((string) ($row->tipo_nombre ?? ''));
+        $modelo = mb_strtolower((string) ($row->modelo ?? ''));
+
+        $desempate = 0.0;
+
+        if (str_contains($tipo, 'grua') || str_contains($tipo, 'grúa') ||
+            str_contains($modelo, 'grua') || str_contains($modelo, 'grúa') ||
+            str_contains($tipo, 'carga')) {
+            $desempate += 0.5;
+        }
+
+        if (str_contains($tipo, 'skid') || str_contains($modelo, 'skid')) {
+            $desempate += 0.4;
+        }
+
+        $kg = isset($row->rendimiento_kg_dia) ? (float) $row->rendimiento_kg_dia : 0.0;
+        $dias = isset($row->days_count) ? (float) $row->days_count : 0.0;
+
+        return $kg + $dias + $desempate;
     }
 
     /**
