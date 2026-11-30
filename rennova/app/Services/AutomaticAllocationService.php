@@ -129,6 +129,9 @@ class AutomaticAllocationService
         $metrics = $this->metricasService->computeMetrics($runs);
 
         $superficie = (float) ($tarea->superficie_afectada_ha ?? $lote->superficie ?? 0);
+        // Sin superficie de la tarea se usa la del lote: la estimacion por
+        // hectarea deja de ser confiable, asi que la propuesta queda marcada.
+        $areaSource = $tarea->superficie_afectada_ha === null ? 'lote_total' : 'tarea';
         [$estimatedPersonDays, $estimatedMachineDays, $estimatedDurationDays, $useDefault] =
             $this->calculateEstimates($superficie, $metrics);
 
@@ -143,7 +146,7 @@ class AutomaticAllocationService
             'estimated_duration_days' => $estimatedDurationDays,
             'suggested_team_size' => $metrics['suggested_team_size'],
             'suggested_machinery_count' => $metrics['suggested_machinery_count'],
-            'meta' => $this->buildMeta($since, $minSamples, $gapDaysForRunSplit, $selected, $runs, $superficie, $metrics, $useDefault),
+            'meta' => $this->buildMeta($since, $minSamples, $gapDaysForRunSplit, $selected, $runs, $superficie, $metrics, $useDefault, $areaSource),
         ]);
 
         $this->candidatosService->populateProposalCandidates(
@@ -216,7 +219,9 @@ class AutomaticAllocationService
 
         if ($useDefault) {
             $pdphMedian = 5;
-            $mdphMedian = 5;
+            // Sin historico no se sugieren maquinas, asi que tampoco se estima
+            // maquina-dia: 5 maquina-dia con 0 maquinas era una contradiccion.
+            $mdphMedian = null;
             $dphMedian = 5;
         }
 
@@ -230,7 +235,7 @@ class AutomaticAllocationService
     /**
      * Construye el array de metadatos para la propuesta
      */
-    private function buildMeta(Carbon $since, int $minSamples, int $gapDaysForRunSplit, array $selected, $runs, float $superficie, array $metrics, bool $useDefault): array
+    private function buildMeta(Carbon $since, int $minSamples, int $gapDaysForRunSplit, array $selected, $runs, float $superficie, array $metrics, bool $useDefault, string $areaSource = 'lote'): array
     {
         return [
             'since' => $since->toDateString(),
@@ -241,12 +246,13 @@ class AutomaticAllocationService
                 'runs' => $runs->count(),
             ],
             'scaled_by_superficie_ha' => $superficie,
+            'area_source' => $areaSource,
             'kpi' => $metrics['kpi'],
             'confidence' => $useDefault ? 'low' : 'normal',
-            'review_required' => $useDefault,
+            'review_required' => $useDefault || $areaSource === 'lote_total',
             'default_rates' => $useDefault ? [
                 'person_days_per_ha' => 5,
-                'machine_days_per_ha' => 5,
+                'machine_days_per_ha' => null,
                 'days_per_ha' => 5,
                 'reason' => 'sin_historico',
             ] : null,

@@ -552,6 +552,26 @@ test('un fallo al enviar la orden de compra no convierte el confirmar en error',
     expect($lote->refresh()->estado)->toBe('en_proceso');
 });
 
+test('una propuesta de baja confianza muestra que la estimacion es por defecto', function () {
+    // S6: la baja confianza se aplicaba en silencio. El operario veia los
+    // mismos numeros que una propuesta con historico real.
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    PropuestaAsignacion::factory()->lowConfidence()->for($lote, 'lote')->create([
+        'status' => 'draft',
+        'meta' => [
+            'confidence' => 'low',
+            'review_required' => true,
+            'fallback_used' => 'global',
+            'default_rates' => ['reason' => 'sin_historico'],
+        ],
+    ]);
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->assertSee('Estimación por defecto')
+        ->assertSee('global');
+});
+
 test('no confirma una propuesta sin recursos seleccionados', function () {
     // Antes decia "Propuesta confirmada y aplicada" aunque no hubiera nada tildado
     // y el lote quedaba igual: exito falso.

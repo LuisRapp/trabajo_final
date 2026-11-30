@@ -146,6 +146,12 @@ class AsignacionCandidatosService
         ?string $species,
         \Carbon\Carbon $since
     ): void {
+        $targetMachines = max(0, (int) ($proposal->suggested_machinery_count ?? 0));
+        // Sin maquinas sugeridas no hay candidatos: la tarea se hace a mano.
+        if ($targetMachines === 0) {
+            return;
+        }
+
         $maquinarias = collect($this->repo->topMaquinariasForTaskAndSpecies(
             taskType: $taskType->value,
             species: $species,
@@ -171,7 +177,6 @@ class AsignacionCandidatosService
                 ])
                 ->get());
         }
-
         // Filtrar maquinarias ocupadas
         $maquinarias = $maquinarias->filter(fn ($row) => ! in_array((int) $row->id_maquinaria, $busyMaquinarias, true));
 
@@ -220,8 +225,6 @@ class AsignacionCandidatosService
         // 2. Pareja arrastre + carga
         // 3. Pareja corte + carga
         // 4. Si no hay suficientes, usar lo que haya disponible
-
-        $targetMachines = max(1, (int) ($proposal->suggested_machinery_count ?? 1));
 
         // Intentar formar trío completo si hay disponibilidad y la tarea lo amerita
         if ($needsCorte && $targetMachines >= 3 &&
@@ -305,7 +308,9 @@ class AsignacionCandidatosService
                 'id_insumo' => (int) $row->id_insumo,
                 'cantidad_semana_1' => null,
                 'costo_estimado_semana_1' => null,
-                'selected' => true,
+                // Son candidatos: el usuario elige. Tildarlos por defecto inflaba
+                // la orden de compra con insumos que el lote no necesariamente usa.
+                'selected' => false,
             ]);
         }
     }

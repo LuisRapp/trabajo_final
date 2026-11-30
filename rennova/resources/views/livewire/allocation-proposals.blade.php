@@ -235,6 +235,15 @@
                             </x-ui.card>
                         </div>
 
+                        @if (! empty($selectedProposal->meta['review_required']))
+                            <x-ui.alert variant="warning" class="mb-4" dismissible="false">
+                                <strong>Estimación por defecto.</strong>
+                                No hay histórico suficiente para estimar este lote y tarea
+                                (fallback: {{ $selectedProposal->meta['fallback_used'] ?? 'N/A' }}).
+                                Revisá cantidades y recursos antes de confirmar.
+                            </x-ui.alert>
+                        @endif
+
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <x-ui.card class="overflow-hidden border-arena">
                                 <div class="bg-tinta text-blanco px-6 py-4 flex justify-between items-center">
