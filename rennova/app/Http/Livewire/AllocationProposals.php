@@ -102,10 +102,11 @@ class AllocationProposals extends Component
         }
     }
 
-    public function generarAhora()
+    public function generarAhora($loteId = null)
     {
         $this->authorize('crear-propuestas-asignacion');
-        $loteId = $this->loteId ?: (int) $this->filter_lote_id;
+        // El lote puede venir del detalle (regenerar una propuesta abierta).
+        $loteId = (int) ($loteId ?: ($this->loteId ?: $this->filter_lote_id));
         if (! $loteId) {
             session()->flash('error', 'Seleccione un lote para generar propuestas.');
 
@@ -128,9 +129,11 @@ class AllocationProposals extends Component
             // La generacion cierra los borradores anteriores: si la seleccion no se
             // mueve a la propuesta nueva, la pantalla sigue mostrando la vieja (ya
             // cerrada) con sus datos y parece que no se encontro nada.
-            $masReciente = $this->proposals->first()?->id_allocation_proposal;
+            // La nueva propuesta del lote, aunque el listado no esté filtrado.
+            $masReciente = $this->proposals->firstWhere('id_lote', $loteId)?->id_allocation_proposal
+                ?? $this->proposals->first()?->id_allocation_proposal;
 
-            if ($this->loteId && $masReciente) {
+            if ($masReciente) {
                 $this->seleccionar((int) $masReciente);
             } elseif ($this->selected_proposal_id) {
                 $this->loadSelectedProposal();

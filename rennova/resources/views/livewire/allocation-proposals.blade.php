@@ -172,6 +172,16 @@
             <x-ui.card class="overflow-hidden">
                 <x-ui.card-header title="Detalle de Propuesta" icon="clipboard-document-list">
                     <x-slot:actions>
+                        @if ($selectedProposal?->status === 'draft')
+                            @canany(['crear-propuestas-asignacion', 'editar-propuestas-asignacion'])
+                                <x-ui.button variant="ghost" size="sm" icon="arrow-path"
+                                    wire:click="generarAhora({{ $selectedProposal->id_lote }})"
+                                    :disabled="$guardando"
+                                    title="Vuelve a calcular la sugerencia con los recursos libres de ahora">
+                                    Volver a generar
+                                </x-ui.button>
+                            @endcanany
+                        @endif
                         @if(empty($loteId))
                             <x-ui.button variant="secondary" icon="arrow-left" wire:click="volver">
                                 Volver
@@ -205,6 +215,7 @@
                                     <div>
                                         <div class="font-semibold text-tinta">Propuesta #{{ $selectedProposal->id_allocation_proposal }}</div>
                                         <div class="text-tinta-suave text-xs">Lote #{{ $selectedProposal->id_lote }} - {{ $selectedProposal->lote->ubicacion ?? '' }}</div>
+                                        <div class="text-tinta-suave text-xs">Generada el {{ $selectedProposal->created_at?->format('d/m/Y H:i') }}</div>
                                     </div>
                                     <div>
                                         @php

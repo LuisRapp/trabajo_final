@@ -767,6 +767,49 @@ test('confirmar genera la orden de compra con lo que falta', function () {
         ->and($propuesta->refresh()->meta['orden_compra']['numero'])->toBe($orden->numero);
 });
 
+test('se puede volver a generar desde el detalle de una propuesta abierta', function () {
+    // Una propuesta es una foto: si se liberaron recursos hay que regenerarla.
+    $lote = Lote::factory()->create([
+        'estado' => 'activo',
+        'main_task_type' => TaskType::TALA_RASA->value,
+    ]);
+    $tarea = LoteTarea::factory()->create([
+        'id_lote' => $lote->id_lote,
+        'tipo_tarea' => TaskType::TALA_RASA->value,
+        'estado' => 'planificada',
+    ]);
+
+    $vieja = PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+        'id_lote_tarea' => $tarea->id_lote_tarea,
+        'tipo_tarea' => $tarea->tipo_tarea,
+        'status' => 'draft',
+    ]);
+
+    $nueva = null;
+    $this->mock(AutomaticAllocationService::class)
+        ->shouldIgnoreMissing()
+        ->shouldReceive('proposeForLoteTarea')
+        ->once()
+        ->andReturnUsing(function () use ($lote, $tarea, &$nueva) {
+            $nueva = PropuestaAsignacion::factory()->for($lote, 'lote')->create([
+                'id_lote_tarea' => $tarea->id_lote_tarea,
+                'tipo_tarea' => $tarea->tipo_tarea,
+                'status' => 'draft',
+            ]);
+
+            return $nueva;
+        });
+
+    Livewire::actingAs($this->usuario)
+        ->test(AllocationProposals::class, ['loteId' => $lote->id_lote])
+        ->assertSee('Volver a generar')
+        ->assertSee('Generada el')
+        ->call('generarAhora', $lote->id_lote)
+        ->assertSet('selected_proposal_id', $nueva->id_allocation_proposal);
+
+    expect($vieja->refresh()->status)->toBe('closed');
+});
+
 test('no confirma una propuesta sin recursos seleccionados', function () {
     // Antes decia "Propuesta confirmada y aplicada" aunque no hubiera nada tildado
     // y el lote quedaba igual: exito falso.
