@@ -1,6 +1,6 @@
 # Estrategia de Tests
 
-Última medición: 30 de noviembre de 2026, sobre `rennova/`.
+Última medición: 14 de diciembre de 2026, sobre `rennova/`.
 
 Este documento describe qué tests existen, cómo están escritos, qué cubren y
 qué queda afuera. Los números son observados, no estimados: salen de correr la
@@ -13,13 +13,13 @@ suite completa.
 | Métrica | SQLite (default) | PostgreSQL |
 |---|---:|---:|
 | Framework de tests | Pest 3.8 sobre PHPUnit 11 | igual |
-| Archivos de test | 106 | igual |
-| Tests totales | 988 | 988 |
-| Pasan | 979 | **981** |
+| Archivos de test | 114 | igual |
+| Tests totales | 1013 | 1013 |
+| Pasan | 1004 | **1006** |
 | Salteados | 9 | **7** |
-| Assertions | 2.301 | 2.304 |
-| Duración | ~163 s | ~216 s |
-| Cobertura de `app/` | **73,6 % statements** (8.228/11.177) | — |
+| Assertions | 2.348 | 2.351 |
+| Duración | ~273 s | ~374 s |
+| Cobertura de `app/` | **75,6 % statements** (8.449/11.177) | — |
 | CI | GitHub Actions en `push` y `pull_request` a `develop`/`main` | igual |
 
 La diferencia entre motores son los 2 tests de `ILIKE`, que solo corren en
@@ -96,6 +96,12 @@ php artisan test
 
 # Formato de código (gate del CI)
 vendor/bin/pint --test
+
+# Capas complementarias (ver §12)
+npm run test:e2e                                   # E2E de navegador (Playwright)
+npm run test:load                                  # carga autenticada (ab)
+bash tests/Concurrency/run.sh                      # concurrencia real (PostgreSQL + pcntl)
+XDEBUG_MODE=coverage ./vendor/bin/pest --mutate --class='App\Services\InsumoService' --min=0
 ```
 
 Pest trae `paratest` instalado como dependencia. El proyecto **no** lo usa: la
@@ -373,15 +379,17 @@ negocio nombra. Ese es el límite.
 - Cada **ruta con `ver-*`**: la matriz sin permiso y con permiso.
 - Cada **bug corregido**: su test de regresión.
 - La suite verde en **SQLite y PostgreSQL**, y Pint sin cambios.
+- **E2E**: los flujos críticos (login, panel, navegación) en un navegador real.
+- **Carga**: una corrida autenticada sobre `/dashboard` con métricas de latencia.
+- **Concurrencia**: los invariantes de stock bajo procesos paralelos.
+- **Mutación**: acotada a los servicios con plata o estado, para medir si los
+  tests detectan cambios.
 
 ### No entra (fuera de alcance)
 
-- **100 % de cobertura.** Se apunta a ~75 % de statements; perseguir el resto
+- **100 % de cobertura.** Se apunta a ~76 % de statements; perseguir el resto
   llena la suite de tests de getters y CRUD sin regla.
-- **E2E de navegador** (Dusk, Playwright). La interacción se prueba a nivel
-  Livewire.
-- **Carga, concurrencia real y mutación.** No aportan a la cátedra y cuestan
-  mucho.
+- **Mutación de todo el código.** Es lenta; se corre acotada por clase.
 - **Análisis estático** (Larastan). Es otra herramienta, no tests.
 
 ### Criterio de "terminado" por feature
@@ -398,13 +406,90 @@ el resto esté verde.
 
 ### Estado actual frente a ese alcance
 
-- 988 tests, verdes en ambos motores.
-- 73,6 % de statements.
+- 1013 tests, verdes en ambos motores.
+- 75,6 % de statements.
+- 3 flujos E2E, prueba de carga, prueba de concurrencia (5 corridas) y mutación
+  acotada (ver §12).
 - 21 de 53 servicios sin test directo: casi todos CRUD finos cubiertos vía
   Livewire. El hueco real de regla es
   `MaquinariaService::recalcularPartesDeMaquina`.
 
 ---
 
-_Medición final: SQLite 979 passed / 9 skipped / 2.301 assertions / ~163 s;
-PostgreSQL 981 passed / 7 skipped / 2.304 assertions / ~216 s._
+## 12. Capas complementarias
+
+Estas capas no suben la cobertura PHP: cubren riesgos que un test unitario no
+ve.
+
+### 12.1 E2E de navegador (Playwright)
+
+`playwright.config.js` + `e2e/smoke.spec.js`. Levanta el servidor con
+`e2e/serve.sh` (SQLite descartable, migrada y con admin), abre Chromium y
+recorre:
+
+1. login y panel de control,
+2. navegación a `/lotes` con la sesión iniciada,
+3. credenciales inválidas: no deja entrar y muestra el error.
+
+```bash
+npm run test:e2e
+```
+
+Se eligió Playwright (y no Dusk) porque descarga su propio Chromium y no
+requiere Chrome ni sudo en la máquina. En CI el job `e2e` corre lo mismo.
+
+### 12.2 Carga (ApacheBench)
+
+`load/run.sh` arranca el servidor, inicia sesión por HTTP (Fortify POST `/login`
+con CSRF) y mide `/dashboard` autenticado con `ab`:
+
+```bash
+LOAD_REQUESTS=200 LOAD_CONCURRENCY=10 npm run test:load
+```
+
+Salida: requests por segundo, latencia media/p99, non-2xx y errores. La corrida
+local con 60 requests y 5 concurrentes dio 0 fallos y ~4 req/s; ese número es
+del servidor de desarrollo (`php artisan serve`, un solo proceso), no del
+despliegue con php-fpm. Sirve como línea base y para detectar regresiones
+groseras.
+
+### 12.3 Concurrencia real (PostgreSQL + pcntl)
+
+`tests/Concurrency/stock_concurrente.php` crea una base PostgreSQL descartable,
+carga un insumo con stock 10 y lanza 5 procesos (`pcntl_fork`) que intentan
+consumir 3 unidades cada uno. Al terminar verifica:
+
+- que solo 3 salidas hayan tenido éxito,
+- que el stock final nunca sea negativo.
+
+```bash
+bash tests/Concurrency/run.sh
+```
+
+Corrido 5 veces seguidas: 3 salidas exitosas y stock final 1 en todas. El job
+`concurrency` de CI lo repite contra PostgreSQL 15.
+
+### 12.4 Mutación (Pest `--mutate`)
+
+Pest incluye el plugin `pest-plugin-mutate`. Se corre acotado a una clase para
+que sea viable:
+
+```bash
+XDEBUG_MODE=coverage ./vendor/bin/pest --mutate \
+  --class='App\Services\InsumoService' --min=0
+```
+
+Genera mutantes del código (operadores, condiciones, retornos) y cuenta cuántos
+detectan los tests (MSI). Es lento: al correr sobre una clase ejecuta la suite
+con cobertura; por eso queda como job manual (`workflow_dispatch`) y no en cada
+PR. El comando con `--min` permite fijar un piso si se quiere gate.
+
+La corrida local sobre una clase tarda varios minutos porque primero ejecuta la
+suite con cobertura; el job manual de CI (`mutation`) publica el score en su
+log.
+
+---
+
+_Medición final: SQLite 1004 passed / 9 skipped / 2.348 assertions / ~273 s;
+PostgreSQL 1006 passed / 7 skipped / 2.351 assertions / ~374 s; cobertura
+75,59 % de statements._

@@ -143,10 +143,21 @@ vendor/bin/pint --test
 ```
 
 La suite corre contra SQLite en memoria (configurada en `phpunit.xml`). Estado
-actual: **988 tests**. En SQLite pasan 979 (9 salteados con motivo, 2.301
-assertions); contra PostgreSQL, el motor de producción, pasan 981 (7 salteados,
-2.304 assertions). El CI corre ambos motores. El detalle de qué se prueba, cómo
-y qué falta está en
+actual: **1013 tests** y **75,6 % de cobertura** de `app/`. En SQLite pasan 1004
+(9 salteados con motivo, 2.348 assertions); contra PostgreSQL, el motor de
+producción, pasan 1006 (7 salteados, 2.351 assertions). El CI corre ambos
+motores.
+
+Capas complementarias:
+
+```bash
+cd rennova
+npm run test:e2e          # E2E de navegador (Playwright)
+npm run test:load         # carga autenticada (ab)
+bash tests/Concurrency/run.sh   # concurrencia real (PostgreSQL + pcntl)
+```
+
+El detalle de cada capa, metodología y alcance está en
 [`rennova/Documentacion/ESTRATEGIA_DE_TESTS.md`](rennova/Documentacion/ESTRATEGIA_DE_TESTS.md).
 
 ## Documentación
