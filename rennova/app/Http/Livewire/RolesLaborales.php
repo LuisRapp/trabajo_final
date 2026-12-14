@@ -35,6 +35,7 @@ class RolesLaborales extends Component
     protected $messages = [
         'nombre.required' => 'El nombre es obligatorio.',
         'nombre.min' => 'El nombre debe tener al menos 3 caracteres.',
+        'nombre.max' => 'El nombre no puede superar los 50 caracteres.',
         'nombre.unique' => 'Este nombre ya existe.',
     ];
 

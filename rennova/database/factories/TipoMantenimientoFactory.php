@@ -30,7 +30,7 @@ class TipoMantenimientoFactory extends Factory
     public function correctivo(): static
     {
         return $this->state(fn () => [
-            'nombre' => 'Correctivo '.$this->faker->randomElement(['Motor', 'Frenos', 'Hidraulico']),
+            'nombre' => 'Correctivo '.$this->faker->randomElement(['Motor', 'Frenos', 'Hidraul.']),
             'comportamiento' => 'correctivo',
         ]);
     }

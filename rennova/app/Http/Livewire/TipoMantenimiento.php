@@ -35,6 +35,7 @@ class TipoMantenimiento extends Component
     protected $messages = [
         'nombre.required' => 'El nombre es obligatorio.',
         'nombre.min' => 'El nombre debe tener al menos 3 caracteres.',
+        'nombre.max' => 'El nombre no puede superar los 20 caracteres.',
         'nombre.unique' => 'Este nombre ya existe.',
         'comportamiento.required' => 'El comportamiento es obligatorio.',
         'comportamiento.in' => 'El comportamiento seleccionado no es válido.',

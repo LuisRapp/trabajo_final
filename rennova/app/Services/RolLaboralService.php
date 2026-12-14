@@ -25,8 +25,8 @@ class RolLaboralService
     {
         return [
             'nombre' => $id
-                ? 'required|min:3|unique:roles_laborales,nombre,'.$id.',id_rol_laboral'
-                : 'required|min:3|unique:roles_laborales,nombre',
+                ? 'required|min:3|max:50|unique:roles_laborales,nombre,'.$id.',id_rol_laboral'
+                : 'required|min:3|max:50|unique:roles_laborales,nombre',
             'comportamiento' => 'nullable|in:'.implode(',', CapacidadCuadrilla::values()),
         ];
     }

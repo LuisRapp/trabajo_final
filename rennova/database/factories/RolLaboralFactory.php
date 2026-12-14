@@ -12,7 +12,15 @@ class RolLaboralFactory extends Factory
     public function definition(): array
     {
         return [
-            'nombre' => $this->faker->jobTitle(),
+            'nombre' => $this->faker->randomElement([
+                'Chofer',
+                'Capataz',
+                'Motosierrista',
+                'Peón general',
+                'Operario de carga',
+                'Operario de extracción',
+                'Operario de corte',
+            ]),
             'costo_diario' => 1500.00,
         ];
     }

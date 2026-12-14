@@ -507,6 +507,8 @@ class SystemWhiteBoxTest extends TestCase
             'cantidad' => 5,
             'motivo' => 'Compra inicial',
             'fecha' => now(),
+            'precio_unitario' => 150,
+            'costo_total_movimiento' => 750,
         ]);
 
         $mantenimiento = Mantenimiento::create([
@@ -569,6 +571,8 @@ class SystemWhiteBoxTest extends TestCase
             'cantidad' => 10,
             'motivo' => 'Compra',
             'fecha' => now(),
+            'precio_unitario' => 500,
+            'costo_total_movimiento' => 5000,
         ]);
 
         $mantenimiento = Mantenimiento::create([

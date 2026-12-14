@@ -10,16 +10,22 @@ class MovimientoStockFactory extends Factory
 {
     protected $model = MovimientoStock::class;
 
+    // shortcut: costo_total_movimiento se calcula con la cantidad y el precio
+    // generados; si un test sobrescribe cantidad o precio_unitario, debe
+    // recalcularlo porque PostgreSQL valida chk_costo_calculado.
     public function definition(): array
     {
+        $cantidad = $this->faker->randomFloat(2, 1, 100);
+        $precio = $this->faker->randomFloat(2, 10, 500);
+
         return [
             'id_insumo' => Insumo::factory(),
             'tipo' => $this->faker->randomElement(['entrada', 'salida']),
-            'cantidad' => $this->faker->randomFloat(2, 1, 100),
+            'cantidad' => $cantidad,
             'fecha' => $this->faker->dateTimeBetween('-1 month', 'now')->format('Y-m-d'),
             'motivo' => $this->faker->randomElement(['Compra', 'Ajuste', 'Devolución', 'Mantenimiento']),
-            'precio_unitario' => $this->faker->randomFloat(2, 10, 500),
-            'costo_total_movimiento' => null,
+            'precio_unitario' => $precio,
+            'costo_total_movimiento' => round($cantidad * $precio, 2),
         ];
     }
 

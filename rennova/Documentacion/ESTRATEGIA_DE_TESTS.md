@@ -1,0 +1,358 @@
+# Estrategia de Tests
+
+Última medición: 30 de noviembre de 2026, sobre `rennova/`.
+
+Este documento describe qué tests existen, cómo están escritos, qué cubren y
+qué queda afuera. Los números son observados, no estimados: salen de correr la
+suite completa.
+
+---
+
+## 1. Resumen ejecutivo
+
+| Métrica | SQLite (default) | PostgreSQL |
+|---|---:|---:|
+| Framework de tests | Pest 3.8 sobre PHPUnit 11 | igual |
+| Archivos de test | 103 | igual |
+| Tests totales | 980 | 980 |
+| Pasan | 971 | **973** |
+| Salteados | 9 | **7** |
+| Assertions | 2.286 | 2.289 |
+| Duración | ~133 s | ~171 s |
+| CI | GitHub Actions en `push` y `pull_request` a `develop`/`main` | igual |
+
+La diferencia entre motores son los 2 tests de `ILIKE`, que solo corren en
+PostgreSQL. La suite es la misma; cambia el motor contra el que se ejecuta.
+
+Comando principal:
+
+```bash
+cd rennova
+php artisan test
+```
+
+Contra PostgreSQL (lo que corre en CI):
+
+```bash
+DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 \
+DB_DATABASE=rennova_test DB_USERNAME=postgres DB_PASSWORD=postgres \
+php artisan test
+```
+
+La suite creció con el proyecto: al cierre de F8 el mismo documento de deuda
+técnica registraba **711 passed, 9 skipped**; hoy son **971 passed**. La
+diferencia son los tests agregados en las fases posteriores (compras, stock,
+propuestas, reportes).
+
+---
+
+## 2. Stack y configuración
+
+- **Runner**: Pest 3 (`pestphp/pest` + `pest-plugin-laravel`). Pest corre sobre
+  PHPUnit, así que conviven los dos estilos de test (ver §4).
+- **Entorno**: `phpunit.xml` fija un entorno aislado para toda la suite:
+
+  | Variable | Valor | Efecto |
+  |---|---|---|
+  | `APP_ENV` | `testing` | Configuración de testing |
+  | `DB_CONNECTION` | `sqlite` | Base liviana y descartable |
+  | `DB_DATABASE` | `:memory:` | Cada proceso arranca con base vacía |
+  | `CACHE_STORE` | `array` | Sin cache persistente entre tests |
+  | `QUEUE_CONNECTION` | `sync` | Las colas se ejecutan en el acto |
+  | `MAIL_MAILER` | `array` | Los mails no salen, se inspeccionan |
+  | `SESSION_DRIVER` | `array` | Sesión en memoria |
+  | `BCRYPT_ROUNDS` | `4` | Hashing rápido para tests |
+
+- **Aislamiento**: `tests/Pest.php` aplica `RefreshDatabase` a todo
+  `tests/Feature`. Cada test corre sobre una base migrada y limpia. Los tests
+  de clase (PHPUnit) declaran el trait explícitamente.
+- **Fixtures**: 30 factories en `database/factories`. Los tests crean datos con
+  `factory()` (~900 usos) en lugar de insertar filas a mano.
+- **Autenticación**: `actingAs()` (~630 usos) y `Livewire::actingAs()`.
+- **Helper propio**: `usuarioConPermisos(array $permisos)` en `tests/Pest.php`
+  crea un usuario y le asigna permisos Spatie, limpiando el cache de permisos
+  antes de asignar. Es la base de todos los tests de autorización.
+
+---
+
+## 3. Cómo se corre
+
+```bash
+cd rennova
+
+# Suite completa (recomendado: limpia config antes)
+php artisan test
+# o, equivalente
+./vendor/bin/pest
+
+# Un área
+./vendor/bin/pest tests/Feature/Services
+./vendor/bin/pest tests/Feature/Livewire
+
+# Un archivo o un test puntual
+./vendor/bin/pest tests/Feature/Services/InventarioServiceFifoTest.php
+./vendor/bin/pest --filter=Inventario
+
+# Formato de código (gate del CI)
+vendor/bin/pint --test
+```
+
+Pest trae `paratest` instalado como dependencia. El proyecto **no** lo usa: la
+suite corre en un solo proceso, tanto local como en CI.
+
+### CI (GitHub Actions)
+
+| Workflow | Qué hace |
+|---|---|
+| `tests.yml` → job `ci` | PHP 8.4 + Node 22, `npm run build`, `composer install`, `pest --coverage` y sube el clover como artefacto |
+| `tests.yml` → job `pgsql` | La misma suite contra PostgreSQL 15 (el motor de producción) |
+| `lint.yml` | `composer audit` (advisories en el lock) y `vendor/bin/pint --test` |
+| `docker.yml` | Construye la imagen de producción y valida que contenga código, vendor y assets |
+
+Los tres corren en `push`/`pull_request` contra `develop` y `main`. Un PR no se
+considera verde si la suite o Pint fallan. El job `pgsql` es el que detecta lo
+que SQLite oculta (ver §10).
+
+> Nota de entorno: el CI usa PHP 8.4; el entorno local medido corre PHP 8.2.36.
+> `composer.json` acepta ambos rangos, pero conviene alinear la versión local
+> con el CI para evitar diferencias difíciles de reproducir.
+
+---
+
+## 4. Organización de la suite
+
+La suite está separada por **tipo de pieza**, no por módulo de negocio. Cada
+archivo cubre una pieza (un servicio, un componente Livewire).
+
+| Carpeta | Tests | Assertions | Qué cubre |
+|---|---:|---:|---|
+| `tests/Unit` | 12 | 33 | Lógica pura sin base de datos y mensajes de error |
+| `tests/Feature/Services` | 115 | 301 | Reglas de negocio de los servicios, con base real |
+| `tests/Feature/Livewire` | 599 | 1.446 | Componentes Livewire: render, acciones, validación, permisos |
+| `tests/Feature/Ui` | 30 | 148 | Componentes de UI reutilizables (combobox, diálogos, pestañas) |
+| `tests/Feature/Auth` | 18 | 36 | Login, registro, verificación, reset, 2FA |
+| `tests/Feature/Settings` | 11 | 21 | Perfil, password y 2FA |
+| `tests/Feature/Seeders` | 8 | 18 | Roles/permisos y catálogo de cuadrillas |
+| `tests/Feature` (raíz) | 187 | 283 | Comandos, controladores, smoke de pantallas, esquema, PDFs, reportes |
+| **Total** | **980** | **2.286** | |
+
+Los tests de `Feature` (raíz) incluyen piezas transversales:
+
+- `PantallasSmokeTest`: cada ruta principal responde 200 con un admin.
+- `VerPermisoRutasTest`: matriz de 26 rutas × permiso `ver-*`; bloquea sin
+  permiso y permite con permiso (dataset).
+- `CheckMantenimientoUmbralesTest` / `CheckMantenimientosProgramadosTest`:
+  comandos Artisan del scheduler.
+- `CargasSchemaMigrationTest`: invariantes del esquema y la migración.
+- `ReciboPdfTest` / `VentaComprobanteTest`: generación de comprobantes.
+- `SystemWhiteBoxTest`: reglas de negocio de punta a punta a nivel servicio
+  (lote, mantenimiento, pagos, clima, estadísticas).
+- `AuditoriasTest`, `EstadoProcesosTest`, `CarbonLocaleTest`: trazabilidad,
+  estado de procesos y locale.
+
+---
+
+## 5. Metodología
+
+No hay una práctica TDD estricta registrada en el repositorio. Lo que sí es
+observable y consistente es un enfoque de **red de seguridad por feature**: a
+medida que se implementa cada módulo, se agrega el test que fija su
+comportamiento. Los patrones concretos:
+
+### 5.1 Dos estilos conviviendo
+
+- **Pest funcional** (87 archivos): `it('...', function () { ... })` o
+  `test('...', function () { ... })`. Es el estilo de servicios, comandos y
+  tests transversales. Usa `expect()` y `assertDatabaseHas()`.
+- **PHPUnit clásico** (16 archivos): `class XTest extends TestCase` con
+  `public function test_...`. Es el estilo heredado del starter kit y se
+  mantiene en Livewire, Auth y Settings. Usa `$this->assert...`.
+
+La convivencia es intencional: no se reescribieron los tests heredados.
+
+### 5.2 Servicios
+
+Se llama al servicio directamente y se verifican **tres cosas**:
+
+1. El valor de retorno (`expect($resultado['lote'])->toBeInstanceOf(...)`).
+2. El efecto en base de datos (`$this->assertDatabaseHas('lotes_inventario', ...)`).
+3. Los casos borde (sin stock, recurso ya asignado, tope de adelantos, etc.).
+
+Ejemplo: `InventarioServiceFifoTest` prueba entrada de stock, cálculo de
+disponible y consumo FIFO. En SQLite usa el fallback manual de costo FIFO; la
+función PostgreSQL se usa en producción.
+
+### 5.3 Componentes Livewire
+
+Se usa `Livewire::test(Componente::class)` con `Livewire::actingAs($usuario)`
+y se ejercita el componente como lo haría el usuario:
+
+- `->assertStatus(200)` y `->assertSee(...)` para render.
+- `->set('campo', ...)` + `->call('accion')` para interacción.
+- `->assertHasErrors(...)` para validación.
+- `Queue::fake()` / `Mail::fake()` / `Notification::fake()` para aislar efectos
+  externos.
+
+Los tests de Livewire son la mayor parte de la suite porque los componentes son
+la superficie real de la aplicación: cada pantalla y cada modal tiene su archivo.
+
+### 5.4 Autorización
+
+Patrón repetido en todos los módulos:
+
+```php
+$usuario = usuarioConPermisos(['crear-lotes', 'editar-lotes']);
+Livewire::actingAs($usuario)->test(Lotes::class)->call('guardar');
+```
+
+Se prueba el usuario sin permiso (403 / acción bloqueada) y con permiso (flujo
+completo). A nivel ruta, `VerPermisoRutasTest` centraliza la matriz.
+
+### 5.5 Datasets
+
+Pest permite parametrizar un test con una tabla de casos. Se usa para matrices
+que crecerían en copia-pega:
+
+- Rutas × permiso (`VerPermisoRutasTest`).
+- Estados de lote (`AsignacionLoteServiceTest`).
+- Pantallas con panel/wizard (`Ui/PestanasTest`).
+
+### 5.6 Comandos y scheduler
+
+Los comandos se invocan con `$this->artisan('mantenimiento:check-umbrales')` y
+se verifica la orden generada, el stock descontado y la notificación. Esto cubre
+los tres procesos automatizados del sistema (mantenimiento por umbral, clima y
+propuestas).
+
+### 5.7 Smoke tests
+
+`PantallasSmokeTest` recorre las rutas principales y exige un 200. No valida
+reglas, pero detecta rápido un error de arranque (vista rota, ruta mal
+registrada, seeder faltante) en cada PR.
+
+---
+
+## 6. Tests salteados (9 en SQLite, 7 en PostgreSQL)
+
+Todos tienen motivo explícito y no son fallas:
+
+| Motivo | Cantidad | Detalle |
+|---|---:|---|
+| 2FA no habilitado | 7 | `Features::canManageTwoFactorAuthentication()` es `false` en el starter kit; los tests de desafío/gestión 2FA se saltean solos |
+| `ILIKE` no soportado en SQLite | 2 | `MantenimientosTest` busca por texto con `ILIKE` (PostgreSQL). En SQLite se saltea; en PostgreSQL corre y pasa |
+
+Si se habilitara 2FA, esos tests pasarían a ejecutarse sin cambios. Los 2 de
+`ILIKE` ya se ejecutan en el job `pgsql`.
+
+---
+
+## 7. Cobertura y límites
+
+### Lo que la suite cubre bien
+
+- Reglas de negocio de los servicios con test dedicado (inventario/FIFO,
+  mantenimiento, propuestas, órdenes de compra, estadísticas, pagos).
+- Todos los componentes Livewire con pantalla propia (46 de 50 archivos bajo el
+  namespace `Livewire`; los otros 4 son 3 traits y `Logout`, sin test directo).
+- Autorización por componente y por ruta.
+- Los tres procesos automatizados y sus comandos.
+- Smoke de todas las pantallas principales.
+
+### Lo que no está cubierto
+
+- **No hay umbral de cobertura.** El job `ci` corre con `--coverage` y sube el
+  clover como artefacto, pero no hay `--min` ni gate. Primero se mide; el umbral
+  queda como decisión pendiente.
+- **No hay tests E2E de navegador** (Dusk, Playwright). La interacción se prueba
+  a nivel Livewire, no en un navegador real.
+- **No hay análisis estático** (PHPStan/Larastan) en CI. El gate de calidad es
+  Pint (formato) + `composer audit` (dependencias).
+- **24 de 53 servicios no tienen referencia directa en tests.** Muchos quedan
+  cubiertos de forma indirecta a través de los tests de Livewire, pero sin un
+  test propio de sus casos borde. Los principales:
+  `ClienteService`, `ProveedorService`, `InsumoService`, `MaquinariaService`,
+  `EmpleadoService`, `VentaService`, `ReciboService`, `ListaPrecioService`,
+  `NotificacionService`, `MailMantenimientoService`,
+  `KitMantenimientoPreventivoService`, `TipoMantenimientoService`,
+  `HistoricoCostosMaquinariaService`, `HistoricoRolLaboralService`.
+- **SQLite ≠ PostgreSQL (cubierto en CI).** El job `pgsql` corre la misma suite
+  contra PostgreSQL 15, el motor de producción. Ahí sí se ejercitan
+  `calcular_costo_fifo`, `obtener_precio_promedio` e `ILIKE`. Localmente, correr
+  con las variables `DB_*` de §1 reproduce ese entorno.
+- **Sin pruebas de concurrencia real.** `lockForUpdate` y las carreras entre
+  asignaciones no se ejercitan con transacciones concurrentes.
+
+---
+
+## 8. Convenciones para agregar tests
+
+1. **Ubicación**: el test va junto al tipo de pieza.
+   - Servicio → `tests/Feature/Services/<Servicio>Test.php`.
+   - Componente Livewire → `tests/Feature/Livewire/<Componente>Test.php`.
+   - Lógica sin base de datos → `tests/Unit/`.
+   - Comando → `tests/Feature/<Comando>Test.php`.
+2. **Nombre**: en español, describiendo la regla, no el método.
+   `it('no permite adelantar más del 50% del promedio de liquidaciones')`.
+3. **Datos**: siempre con factories. No insertar filas a mano salvo que se esté
+   probando el esquema.
+4. **Permisos**: crear el usuario con `usuarioConPermisos([...])`; probar el
+   caso sin permiso además del caso con permiso.
+5. **Efectos externos**: `Queue::fake()`, `Mail::fake()`,
+   `Notification::fake()`, `Http::fake()`.
+6. **Matrices**: si el mismo test se repite por valores, usar `->with([...])`.
+7. **Cada test nuevo debe poder correr solo**: no depende del orden ni de datos
+   que dejó otro test.
+
+---
+
+## 9. Comandos de referencia
+
+```bash
+cd rennova
+
+php artisan test                                   # suite completa
+php artisan test --filter=Propuesta                # por nombre
+./vendor/bin/pest tests/Feature/Services            # por carpeta
+./vendor/bin/pest --display-skipped                 # ver los salteados y su motivo
+vendor/bin/pint --test                             # formato (gate de CI)
+composer audit                                     # advisories de dependencias
+```
+
+---
+
+## 10. Anexo: hallazgos al correr contra PostgreSQL
+
+La primera corrida contra PostgreSQL (15.20) dio **14 tests en rojo** que en
+SQLite pasaban. No eran 14 bugs de producción: eran 2 bugs reales y 12 tests no
+portables. Se corrigieron todos.
+
+### Bugs reales de producción
+
+| Hallazgo | Por qué | Corrección |
+|---|---|---|
+| `TipoMantenimientoService` no validaba `max` | La columna es `varchar(20)`; sin `max`, un nombre de 21+ caracteres en PostgreSQL lanzaba un 500 en vez de un error de validación. SQLite no impone el largo y lo ocultaba. | `max:20` en las reglas + mensaje en el componente |
+| `RolLaboralService` no validaba `max` | Igual que el anterior, con `varchar(50)`. | `max:50` en las reglas + mensaje |
+| `InventarioService::precioPromedio()` | La función PostgreSQL devuelve `numeric`, que llega como string; el fallback de SQLite devuelve float. El tipo de retorno cambiaba según el motor. | Cast explícito a `float` |
+
+### Tests no portables
+
+| Test | Causa | Corrección |
+|---|---|---|
+| `CargasSchemaMigrationTest` (3) | Usaba `PRAGMA table_info` (solo SQLite) | `Schema::getColumnListing` / `Schema::getColumns` (portable) |
+| `TipoMantenimientoFactory::correctivo()` | Generaba "Correctivo Hidraulico" (21) y la columna es `varchar(20)` | Nombre de 19 caracteres |
+| `RolLaboralFactory` | `faker->jobTitle()` supera los 50 caracteres | Lista corta de roles reales |
+| `MovimientoStockFactory` | Dejaba `costo_total_movimiento` en `null`; PostgreSQL tiene `NOT NULL` y `CHECK` | Se calcula en `definition()` como `cantidad × precio` |
+| `SystemWhiteBoxTest` (2) | Creaba `MovimientoStock` directo sin precio ni costo | Se agregaron los campos |
+| `SugerenciaInsumosTest` (2) | Sobrescribía `cantidad` después del factory y el costo quedaba desfasado (viola `chk_costo_calculado`) | El helper recalcula el costo |
+| `PartesDiariosTest` | `DB::table('cargas')->insertGetId([...])` sin nombre de PK; PostgreSQL hace `returning "id"` | Se pasa `'id_carga'` como segundo argumento |
+
+### Lección
+
+SQLite en memoria es rápido y aísla bien, pero **no impone `NOT NULL` con
+largo, `CHECK`, `varchar(n)` ni funciones del motor**. Por eso el job `pgsql`
+existe: un verde solo en SQLite no prueba que la app funcione en producción.
+
+---
+
+_Medición final: SQLite 971 passed / 9 skipped / 2.286 assertions / ~133 s;
+PostgreSQL 973 passed / 7 skipped / 2.289 assertions / ~171 s._

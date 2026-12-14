@@ -25,8 +25,8 @@ class TipoMantenimientoService
     {
         return [
             'nombre' => $id
-                ? 'required|min:3|unique:tipo_mantenimientos,nombre,'.$id.',id_tipo_mantenimiento'
-                : 'required|min:3|unique:tipo_mantenimientos,nombre',
+                ? 'required|min:3|max:20|unique:tipo_mantenimientos,nombre,'.$id.',id_tipo_mantenimiento'
+                : 'required|min:3|max:20|unique:tipo_mantenimientos,nombre',
             'comportamiento' => 'required|in:'.implode(',', ComportamientoMantenimiento::values()),
         ];
     }

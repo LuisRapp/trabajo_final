@@ -4,31 +4,25 @@ use App\Models\Carga;
 use App\Models\Cliente;
 use App\Models\Lote;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 // =========================================================================
 // Schema verification (post-migration state)
 // =========================================================================
 
 test('cargas table has id_cliente column', function () {
-    $columns = DB::select("PRAGMA table_info('cargas')");
-    $columnNames = collect($columns)->pluck('name')->toArray();
-
-    expect($columnNames)->toContain('id_cliente');
+    expect(Schema::getColumnListing('cargas'))->toContain('id_cliente');
 });
 
 test('cargas table no longer has destino column', function () {
-    $columns = DB::select("PRAGMA table_info('cargas')");
-    $columnNames = collect($columns)->pluck('name')->toArray();
-
-    expect($columnNames)->not->toContain('destino');
+    expect(Schema::getColumnListing('cargas'))->not->toContain('destino');
 });
 
 test('id_cliente is NOT NULL after migration', function () {
-    $columns = DB::select("PRAGMA table_info('cargas')");
-    $idClienteCol = collect($columns)->firstWhere('name', 'id_cliente');
+    $columna = collect(Schema::getColumns('cargas'))->firstWhere('name', 'id_cliente');
 
-    expect($idClienteCol)->not->toBeNull();
-    expect($idClienteCol->notnull)->toBe(1);
+    expect($columna)->not->toBeNull();
+    expect($columna['nullable'])->toBeFalse();
 });
 
 // =========================================================================

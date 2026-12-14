@@ -312,7 +312,7 @@ class InventarioService
                 [$idInsumo]
             );
 
-            return $resultado->precio ?? 0;
+            return (float) ($resultado->precio ?? 0);
         }
 
         return self::calcularPrecioPromedio($idInsumo);

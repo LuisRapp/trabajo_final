@@ -29,6 +29,8 @@ function consumoEnParte(Lote $lote, LoteTarea $tarea, Insumo $insumo, string $fe
         'id_parte_diario' => $pd->id_parte_diario,
         'fecha' => $fecha,
         'cantidad' => $cantidad,
+        'precio_unitario' => 100,
+        'costo_total_movimiento' => round($cantidad * 100, 2),
     ]);
 }
 

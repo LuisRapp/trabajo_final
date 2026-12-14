@@ -581,7 +581,7 @@ class PartesDiariosTest extends TestCase
             'fecha_carga' => Carbon::today()->toDateString(),
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
+        ], 'id_carga');
 
         \DB::table('carga_empleado')->insert([
             'id_carga' => $cargaId,
