@@ -13,12 +13,12 @@ suite completa.
 | Métrica | SQLite (default) | PostgreSQL |
 |---|---:|---:|
 | Framework de tests | Pest 3.8 sobre PHPUnit 11 | igual |
-| Archivos de test | 103 | igual |
-| Tests totales | 980 | 980 |
-| Pasan | 971 | **973** |
+| Archivos de test | 106 | igual |
+| Tests totales | 988 | 988 |
+| Pasan | 979 | **981** |
 | Salteados | 9 | **7** |
-| Assertions | 2.286 | 2.289 |
-| Duración | ~133 s | ~171 s |
+| Assertions | 2.301 | 2.304 |
+| Duración | ~163 s | ~216 s |
 | CI | GitHub Actions en `push` y `pull_request` a `develop`/`main` | igual |
 
 La diferencia entre motores son los 2 tests de `ILIKE`, que solo corren en
@@ -127,14 +127,14 @@ archivo cubre una pieza (un servicio, un componente Livewire).
 | Carpeta | Tests | Assertions | Qué cubre |
 |---|---:|---:|---|
 | `tests/Unit` | 12 | 33 | Lógica pura sin base de datos y mensajes de error |
-| `tests/Feature/Services` | 115 | 301 | Reglas de negocio de los servicios, con base real |
+| `tests/Feature/Services` | 123 | 316 | Reglas de negocio de los servicios, con base real |
 | `tests/Feature/Livewire` | 599 | 1.446 | Componentes Livewire: render, acciones, validación, permisos |
 | `tests/Feature/Ui` | 30 | 148 | Componentes de UI reutilizables (combobox, diálogos, pestañas) |
 | `tests/Feature/Auth` | 18 | 36 | Login, registro, verificación, reset, 2FA |
 | `tests/Feature/Settings` | 11 | 21 | Perfil, password y 2FA |
 | `tests/Feature/Seeders` | 8 | 18 | Roles/permisos y catálogo de cuadrillas |
 | `tests/Feature` (raíz) | 187 | 283 | Comandos, controladores, smoke de pantallas, esquema, PDFs, reportes |
-| **Total** | **980** | **2.286** | |
+| **Total** | **988** | **2.301** | |
 
 Los tests de `Feature` (raíz) incluyen piezas transversales:
 
@@ -252,6 +252,9 @@ Si se habilitara 2FA, esos tests pasarían a ejecutarse sin cambios. Los 2 de
 
 - Reglas de negocio de los servicios con test dedicado (inventario/FIFO,
   mantenimiento, propuestas, órdenes de compra, estadísticas, pagos).
+- Integridad de la venta (pivot `venta_cargas` y paso de la carga a
+  `facturada`), liberación de cargas/jornales al dar de baja un recibo y
+  validación de proveedor en insumos.
 - Todos los componentes Livewire con pantalla propia (46 de 50 archivos bajo el
   namespace `Livewire`; los otros 4 son 3 traits y `Logout`, sin test directo).
 - Autorización por componente y por ruta.
@@ -267,11 +270,11 @@ Si se habilitara 2FA, esos tests pasarían a ejecutarse sin cambios. Los 2 de
   a nivel Livewire, no en un navegador real.
 - **No hay análisis estático** (PHPStan/Larastan) en CI. El gate de calidad es
   Pint (formato) + `composer audit` (dependencias).
-- **24 de 53 servicios no tienen referencia directa en tests.** Muchos quedan
+- **21 de 53 servicios no tienen referencia directa en tests.** Muchos quedan
   cubiertos de forma indirecta a través de los tests de Livewire, pero sin un
   test propio de sus casos borde. Los principales:
-  `ClienteService`, `ProveedorService`, `InsumoService`, `MaquinariaService`,
-  `EmpleadoService`, `VentaService`, `ReciboService`, `ListaPrecioService`,
+  `ClienteService`, `ProveedorService`, `MaquinariaService`,
+  `EmpleadoService`, `ListaPrecioService`,
   `NotificacionService`, `MailMantenimientoService`,
   `KitMantenimientoPreventivoService`, `TipoMantenimientoService`,
   `HistoricoCostosMaquinariaService`, `HistoricoRolLaboralService`.
@@ -354,5 +357,5 @@ existe: un verde solo en SQLite no prueba que la app funcione en producción.
 
 ---
 
-_Medición final: SQLite 971 passed / 9 skipped / 2.286 assertions / ~133 s;
-PostgreSQL 973 passed / 7 skipped / 2.289 assertions / ~171 s._
+_Medición final: SQLite 979 passed / 9 skipped / 2.301 assertions / ~163 s;
+PostgreSQL 981 passed / 7 skipped / 2.304 assertions / ~216 s._
