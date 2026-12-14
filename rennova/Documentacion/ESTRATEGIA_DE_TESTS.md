@@ -19,6 +19,7 @@ suite completa.
 | Salteados | 9 | **7** |
 | Assertions | 2.301 | 2.304 |
 | Duración | ~163 s | ~216 s |
+| Cobertura de `app/` | **73,6 % statements** (8.228/11.177) | — |
 | CI | GitHub Actions en `push` y `pull_request` a `develop`/`main` | igual |
 
 La diferencia entre motores son los 2 tests de `ILIKE`, que solo corren en
@@ -263,9 +264,9 @@ Si se habilitara 2FA, esos tests pasarían a ejecutarse sin cambios. Los 2 de
 
 ### Lo que no está cubierto
 
-- **No hay umbral de cobertura.** El job `ci` corre con `--coverage` y sube el
-  clover como artefacto, pero no hay `--min` ni gate. Primero se mide; el umbral
-  queda como decisión pendiente.
+- **Cobertura medida, sin umbral.** El job `ci` corre con `--coverage` y sube el
+  clover: hoy **73,6 % de statements** (8.228/11.177) y 71,8 % de elements. No
+  hay `--min` ni gate: el número informa, no bloquea el build.
 - **No hay tests E2E de navegador** (Dusk, Playwright). La interacción se prueba
   a nivel Livewire, no en un navegador real.
 - **No hay análisis estático** (PHPStan/Larastan) en CI. El gate de calidad es
@@ -354,6 +355,54 @@ portables. Se corrigieron todos.
 SQLite en memoria es rápido y aísla bien, pero **no impone `NOT NULL` con
 largo, `CHECK`, `varchar(n)` ni funciones del motor**. Por eso el job `pgsql`
 existe: un verde solo en SQLite no prueba que la app funcione en producción.
+
+---
+
+## 11. Alcance: hasta dónde tienen que ir los tests
+
+El objetivo no es 100 %. Es cubrir **cada regla observable** y cada borde que el
+negocio nombra. Ese es el límite.
+
+### Entra (obligatorio)
+
+- Cada **servicio con regla de negocio**: camino feliz + los bordes que la regla
+  nombra (topes, estados, validaciones).
+- Cada **componente Livewire con acciones**: render, acción principal,
+  validación y permiso.
+- Cada **comando del scheduler**: el efecto en los datos.
+- Cada **ruta con `ver-*`**: la matriz sin permiso y con permiso.
+- Cada **bug corregido**: su test de regresión.
+- La suite verde en **SQLite y PostgreSQL**, y Pint sin cambios.
+
+### No entra (fuera de alcance)
+
+- **100 % de cobertura.** Se apunta a ~75 % de statements; perseguir el resto
+  llena la suite de tests de getters y CRUD sin regla.
+- **E2E de navegador** (Dusk, Playwright). La interacción se prueba a nivel
+  Livewire.
+- **Carga, concurrencia real y mutación.** No aportan a la cátedra y cuestan
+  mucho.
+- **Análisis estático** (Larastan). Es otra herramienta, no tests.
+
+### Criterio de "terminado" por feature
+
+Una feature está terminada cuando:
+
+1. el camino feliz está cubierto,
+2. los bordes que su regla nombra están cubiertos,
+3. el permiso y la validación están cubiertos,
+4. la suite pasa en ambos motores y Pint no cambia nada.
+
+Si falta un borde que la regla nombra, la feature **no** está terminada aunque
+el resto esté verde.
+
+### Estado actual frente a ese alcance
+
+- 988 tests, verdes en ambos motores.
+- 73,6 % de statements.
+- 21 de 53 servicios sin test directo: casi todos CRUD finos cubiertos vía
+  Livewire. El hueco real de regla es
+  `MaquinariaService::recalcularPartesDeMaquina`.
 
 ---
 
