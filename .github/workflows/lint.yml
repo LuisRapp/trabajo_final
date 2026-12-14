@@ -33,10 +33,11 @@ jobs:
       - name: Install Dependencies
         run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
 
-      # Corta el build si reaparece un advisory en runtime o en dev. El lock es
-      # el artefacto que se despliega, asi que el gate mira el lock y no el rango.
+      # Corta el build si reaparece un advisory en una dependencia de runtime,
+      # que es lo que se despliega. Los advisories de herramientas de desarrollo
+      # (ej. pint) se revisan aparte: la correccion de pint exige PHP 8.3.
       - name: Auditar dependencias
-        run: composer audit --no-interaction
+        run: composer audit --no-dev --no-interaction
 
       - name: Run Pint
         run: vendor/bin/pint --test

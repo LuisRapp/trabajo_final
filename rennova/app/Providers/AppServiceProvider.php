@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Events\CargaRegistrada;
 use App\Listeners\ActualizarOdometroMaquina;
-
 use App\Services\EjecucionAutomatizacionService;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;

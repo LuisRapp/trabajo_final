@@ -18,7 +18,7 @@ function registroParteDiario(string $fecha, int $empleados, int $maquinas, float
 }
 
 test('el cuantil interpola linealmente entre valores ordenados', function () {
-    $servicio = new AsignacionMetricasService();
+    $servicio = new AsignacionMetricasService;
 
     expect($servicio->quantile(collect([1, 2, 3, 4]), 0.5))->toBe(2.5)
         ->and($servicio->quantile(collect([10]), 0.5))->toBe(10.0)
@@ -26,7 +26,7 @@ test('el cuantil interpola linealmente entre valores ordenados', function () {
 });
 
 test('corta un run cuando el gap supera los dias configurados', function () {
-    $servicio = new AsignacionMetricasService();
+    $servicio = new AsignacionMetricasService;
 
     $records = collect([
         registroParteDiario('2026-01-01', 4, 0),
@@ -42,7 +42,7 @@ test('corta un run cuando el gap supera los dias configurados', function () {
 });
 
 test('un run sin maquinaria sugiere cero maquinas y al menos una persona', function () {
-    $servicio = new AsignacionMetricasService();
+    $servicio = new AsignacionMetricasService;
 
     $records = collect([
         registroParteDiario('2026-01-01', 6, 0),
@@ -57,7 +57,7 @@ test('un run sin maquinaria sugiere cero maquinas y al menos una persona', funct
 });
 
 test('un run con dos maquinas sugiere dos maquinas', function () {
-    $servicio = new AsignacionMetricasService();
+    $servicio = new AsignacionMetricasService;
 
     $records = collect([
         registroParteDiario('2026-01-01', 6, 2),
@@ -70,7 +70,7 @@ test('un run con dos maquinas sugiere dos maquinas', function () {
 });
 
 test('sin registros las metricas quedan en null', function () {
-    $servicio = new AsignacionMetricasService();
+    $servicio = new AsignacionMetricasService;
 
     $metricas = $servicio->computeMetrics(collect());
 
