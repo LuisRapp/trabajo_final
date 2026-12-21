@@ -20,6 +20,8 @@ Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test
 | T3 | S3 | inline | hecho | `056be4b` |
 | T4 | S4 | inline | hecho | `056be4b` |
 | T5 | S5 | inline | hecho | `b81c6f7` |
+| T6 | S2–S4 (diseño) | inline | hecho | — |
+| T7 | deuda (D8/D10/D13/SelectorLote) | inline | hecho | — |
 
 ## Log
 
@@ -32,3 +34,5 @@ Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test
 - **L7** (2026-12-21, verbatim): "hay algo, una maquina alquilada no representa costo en un dia caido porque el alquiler es por tn producida osea pago x plata por cada tn que produzco no es x plata por cada dia"
 - **L8** (2026-12-21). Corrección de S3 (L7): `calcularCostoEstructuralDiario` sumaba `meta_diaria × costo_por_tonelada` de maquinaria alquilada, pero el alquiler es por tonelada (0 tn en un día caído = $0). Se retira la maquinaria; el costo de un día caído queda = jornales. T3 (costo visible en la tarjeta) y T4 (fail-open claro: "SIN DATOS — se asume operativo" en vez de ocultar la tarjeta) implementados con tests (`ClimaMetaTest` reescrito, `SelectorLoteTest` +1 caso).
 - **L9** (2026-12-21). T5 (D13): `resolverFechaProgramadaPorClima` consume el `estado` de `mapearDiasInactivos()` (INACTIVO con `!isWeekend()`, para no confundir el no-laboral) en vez de re-derivar `UMBRAL_LLUVIA` + `str_contains($razon, 'lluvia')`. Además usa el umbral configurable vía el `estado` ya calculado. `CheckMantenimientoUmbralesTest` actualizado (assert fecha = día de lluvia). Verificado: 165 passed, 2 skipped en clima/mantenimiento/procesos.
+- **L10** (2026-12-21, verbatim): "necesito que lo que cambiaste en el front lo sometas a un analis de diseno, para mi solo agregaste cosas y no es asi, tiene que integrarse en el diseno. lo de la frecuencia dejalo como esta y lo de lo pendiente de la deduda tecnica solucionalo"
+- **L11** (2026-12-21). T6 (diseño): la precisión y el costo de un día caído pasaron de dos `<p>` sueltos bajo el header a un footer integrado (`rounded-lg border-arena` + `type-caption` + valor `text-sm font-medium text-tinta`), siguiendo `rediseno-front-uniforme`. T7 (deuda): D8 batcheado (un solo `whereIn` de jornales en `calcularCostoEstructuralDiario`); D10 (`AnalizarDecisionesClimaticas::handle` extraído a `analizarLote`); D13 completo (`obtenerTipoPreventivo` ya usaba `comportamiento`); `SelectorLote` → `SelectorLoteService`. La frecuencia de `clima:decisiones` queda como está (no regulable por el usuario).

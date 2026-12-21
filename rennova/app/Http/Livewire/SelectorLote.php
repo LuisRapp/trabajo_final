@@ -5,6 +5,7 @@ namespace App\Http\Livewire;
 use App\Models\Lote;
 use App\Services\ClimaAnalisisService;
 use App\Services\ClimaDecisionService;
+use App\Services\SelectorLoteService;
 use Carbon\Carbon;
 use Livewire\Component;
 
@@ -28,10 +29,7 @@ class SelectorLote extends Component
     public function mount(): void
     {
         // Cargar solo lotes activos
-        $this->lotes = Lote::whereIn('estado', ['activo', 'en_proceso'])
-            ->orderByDesc('created_at')
-            ->get()
-            ->toArray();
+        $this->lotes = app(SelectorLoteService::class)->lotesActivos();
 
         // Cargar el primer lote por defecto
         if (count($this->lotes) > 0) {
@@ -53,7 +51,7 @@ class SelectorLote extends Component
             return;
         }
 
-        $lote = Lote::where('id_lote', $this->loteSeleccionado)->first();
+        $lote = app(SelectorLoteService::class)->buscarLote($this->loteSeleccionado);
 
         if (! $lote) {
             $this->pronosticoData = null;

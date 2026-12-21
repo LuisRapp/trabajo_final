@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ClimaDiaLote;
+use App\Models\HistoricoRolLaboral;
 use App\Models\Lote;
 use App\Models\ParteDiario;
 use Carbon\Carbon;
@@ -289,14 +290,45 @@ class ClimaAnalisisService
      */
     public function calcularCostoEstructuralDiario(Lote $lote): float
     {
+        $empleados = $lote->empleados()->with('rolLaboral')->get();
+        $fecha = now()->toDateString();
+
+        $rolIds = $empleados
+            ->map(fn ($empleado) => $empleado->id_rol_laboral ?? $empleado->rolLaboral?->id_rol_laboral)
+            ->filter()
+            ->unique()
+            ->values();
+
+        $jornalesPorRol = [];
+        if ($rolIds->isNotEmpty()) {
+            // Un solo viaje a historico para todos los roles (evita N+1). El
+            // scope vigenteEnFecha ordena por fecha_inicio desc, asi que la
+            // primera ocurrencia de cada rol es la vigencia mas reciente.
+            HistoricoRolLaboral::query()
+                ->whereIn('rol_laboral_id', $rolIds)
+                ->vigenteEnFecha($fecha)
+                ->get(['rol_laboral_id', 'jornal_diario'])
+                ->each(function ($historico) use (&$jornalesPorRol) {
+                    $jornalesPorRol[$historico->rol_laboral_id] ??= (float) $historico->jornal_diario;
+                });
+        }
+
         $costo = 0.0;
 
-        foreach ($lote->empleados()->with('rolLaboral')->get() as $empleado) {
-            try {
-                $costo += EmpleadoPagoService::calcularCostoDia($empleado, now()->toDateString(), true, null);
-            } catch (\Exception $e) {
-                // Sin historico de rol: se omite ese empleado.
+        foreach ($empleados as $empleado) {
+            $rol = $empleado->rolLaboral;
+            $rolId = $empleado->id_rol_laboral ?? $rol?->id_rol_laboral;
+
+            if (! $rolId) {
+                continue;
             }
+
+            // Mismo fallback que EmpleadoPagoService::calcularCostoDia en dia
+            // caido: historico vigente -> jornal del rol -> costo diario.
+            $costo += (float) ($jornalesPorRol[$rolId]
+                ?? $rol?->jornal_diario
+                ?? $rol?->costo_diario
+                ?? 0);
         }
 
         return round($costo, 2);

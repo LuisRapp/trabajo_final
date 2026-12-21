@@ -77,42 +77,52 @@ class AnalizarDecisionesClimaticas extends Command
         ];
 
         foreach ($lotes as $lote) {
-            $this->line("🌲 <fg=cyan>{$lote->propietario}</> - {$lote->ubicacion}");
-            $this->newLine();
-
-            $resultado = $this->climaService->analizarYRecomendar($lote, true);
-
-            if (! $resultado['success']) {
-                $this->error("   ❌ {$resultado['error']}");
-                if (isset($resultado['sugerencia'])) {
-                    $this->line("   💡 {$resultado['sugerencia']}");
-                }
-                $resultados['errores']++;
-            } else {
-                // Mostrar recomendación
-                $this->renderRecomendacion($resultado);
-
-                $this->guardarDecision($lote, $resultado);
-
-                // Contabilizar estrategia
-                if (str_starts_with($resultado['estrategia'], 'ANTICIPACION')) {
-                    $resultados['anticipacion']++;
-                } elseif ($resultado['estrategia'] === 'REACCION') {
-                    $resultados['reaccion']++;
-                } else {
-                    $resultados['normal']++;
-                }
-            }
-
-            $this->newLine();
-            $this->line('───────────────────────────────────────────────────');
-            $this->newLine();
+            $this->analizarLote($lote, $resultados);
         }
 
         // Resumen final
         $this->renderResumen($resultados, $lotes->count());
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Analiza un lote, muestra y persiste su decision, y suma la estrategia al
+     * contador correspondiente.
+     *
+     * @param  array<string, int>  $resultados  Contadores por estrategia, por referencia.
+     */
+    private function analizarLote(Lote $lote, array &$resultados): void
+    {
+        $this->line("🌲 <fg=cyan>{$lote->propietario}</> - {$lote->ubicacion}");
+        $this->newLine();
+
+        $resultado = $this->climaService->analizarYRecomendar($lote, true);
+
+        if (! $resultado['success']) {
+            $this->error("   ❌ {$resultado['error']}");
+            if (isset($resultado['sugerencia'])) {
+                $this->line("   💡 {$resultado['sugerencia']}");
+            }
+            $resultados['errores']++;
+
+            return;
+        }
+
+        $this->renderRecomendacion($resultado);
+        $this->guardarDecision($lote, $resultado);
+
+        if (str_starts_with($resultado['estrategia'], 'ANTICIPACION')) {
+            $resultados['anticipacion']++;
+        } elseif ($resultado['estrategia'] === 'REACCION') {
+            $resultados['reaccion']++;
+        } else {
+            $resultados['normal']++;
+        }
+
+        $this->newLine();
+        $this->line('───────────────────────────────────────────────────');
+        $this->newLine();
     }
 
     /**

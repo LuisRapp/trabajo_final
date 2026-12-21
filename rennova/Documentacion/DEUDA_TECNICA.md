@@ -59,7 +59,6 @@ Estado del trabajo validado al cierre de F8: `php artisan test` = **711 passed, 
 `InventarioService` (registrarSalida/registrarEntrada), `EmpleadoPagoService` (generarRecibo/liquidarTodos), `PartesDiariosService::guardar`, `VentaService` (registrarVenta/darDeBaja/editarVenta). ~1 h mecanico.
 
 ### D8. N+1 y colecciones en memoria
-- `ClimaAnalisisService::calcularCostoEstructuralDiario`: por lote carga TODOS los empleados activos.
 - `EmpleadoPagoService::calcularPagoRango`: `exists()` por cada parte diario del rango.
 - `MantenimientoService::obtenerInsumosParaCierre`: 2 consultas por insumo.
 - `PartesDiariosService::buscarJornalVigente`: consulta por empleado dentro del bucle. ~2-3 h.
@@ -68,17 +67,16 @@ Estado del trabajo validado al cierre de F8: `php artisan test` = **711 passed, 
 Se retiro el comando `AnalizarRiesgoClimatico` redundante; la constante `UMBRAL_LLUVIA` duplicada desaparecio con el. El umbral canonico queda en `ClimaAnalisisService` + `config/clima.php` (`umbral_lluvia_mm`).
 
 ### D10. Tamanos/metodos > 80 lineas y servicios con multiples responsabilidades
-- `AnalizarDecisionesClimaticas::handle`, `EmpleadoPagoService::calcularPagoRango` (~90).
+- `EmpleadoPagoService::calcularPagoRango` (~90).
 - `MantenimientoService` (~600 lineas): candidato a `MantenimientoCierreService` / `MantenimientoConsultaService`. Refactor estructural futuro; no urgente.
 
 ### D11. Menores
 - `LoteService::listar` usa `ILIKE` directo (tolerable en PostgreSQL-only; alinear a `whereLike`).
 - `LoteInventario::estaProximoAgotar()` deprecated: eliminar cuando se migren los usos.
 
-### D13. Reglas de clima y "tipo preventivo" duplicadas (MEDIA)
-- **Donde:** `obtenerTipoPreventivo()` re-implementa `whereLike('nombre','%preventivo%')` en vez de `MantenimientoService::esTipoPreventivo()`.
-- **Resuelto (fix/proceso-clima):** `resolverFechaProgramadaPorClima` ya consume el `estado` de `mapearDiasInactivos()` (INACTIVO con fin de semana excluido) en vez de re-derivar con `UMBRAL_LLUVIA` + `str_contains($razon,'lluvia')`.
-- **Fix restante:** `obtenerTipoPreventivo()` → `MantenimientoService::esTipoPreventivo()`. **Esfuerzo:** ~1 h.
+### D13. Reglas de clima y "tipo preventivo" duplicadas — RESUELTA (fix/proceso-clima)
+- `resolverFechaProgramadaPorClima` consume el `estado` de `mapearDiasInactivos()` (INACTIVO con fin de semana excluido) en vez de re-derivar con `UMBRAL_LLUVIA` + `str_contains($razon,'lluvia')`.
+- `obtenerTipoPreventivo()` ya resolvía por `comportamiento = PREVENTIVO` (el enum canónico), no por nombre.
 
 ### D14. Identificadores en ingles y dedup en memoria (BAJA)
 - `$fallbackDate`, `$fechaRaw`, `$keyword`, `$correoAdmin`; `->get()->unique('mantenimiento_id')->values()`.
@@ -97,7 +95,7 @@ Se retiro el comando `AnalizarRiesgoClimatico` redundante; la constante `UMBRAL_
 
 ## Deuda nueva — detectada en el Gate de entrega (2026-11-23)
 
-- **`SelectorLote` consulta la base directamente desde el componente Livewire** (`::where()`, `::find()`), lo que viola la prohibicion arquitectonica de AGENTS.md. El hook `gga run` la marco al tocar el archivo para corregir el bug del snapshot del dashboard. Es deuda **preexistente**, no introducida en el gate. **Fix:** extraer `SelectorLoteService` y dejar el componente con interaccion + validacion solamente. **Esfuerzo:** ~1 h.
+- **`SelectorLote` consulta la base directamente desde el componente Livewire** (`::where()`, `::find()`). **Resuelta (fix/proceso-clima):** extraído `SelectorLoteService` (`lotesActivos`/`buscarLote`); el componente ya no hace consultas directas.
 - **`LiquidacionPagos` consulta la base desde el componente Livewire** (`Empleado::with()->whereNull()`, `Empleado::find()`, `Adelanto::where()->whereBetween()`), lo que viola la prohibicion arquitectonica de AGENTS.md. Detectado por el hook al tocar el archivo en el Bloque 7; es **preexistente**. **Fix:** mover las consultas a `EmpleadoPagoService` (empleados activos, adelantos pendientes) y dejar el componente con interaccion y validacion. **Esfuerzo:** ~1 h.
 - **`ConfiguracionKits`**: resuelta en el gate. El acceso a datos se movio a `KitMantenimientoPreventivoService`, `eliminarKit()` corre dentro de `DB::transaction()` y se elimino el historial de bajas de la vista (el metodo `restaurar()` queda sin UI, cubierto por tests).
 
