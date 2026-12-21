@@ -146,6 +146,13 @@
             <p class="type-caption">Días no operativos</p>
             <p class="type-metric mt-1">{{ $analisisImpacto['diasPerdidos'] ?? 0 }}</p>
             <p class="text-xs text-tinta-suave">Lluvia o barro · fines de semana excluidos</p>
+            @if ($costoDiaCaido > 0)
+                <p class="mt-2 border-t border-arena pt-2 text-xs text-tinta-suave">
+                    Costo de un día caído:
+                    <span class="font-semibold text-tinta tabular-nums">${{ number_format($costoDiaCaido, 0, ',', '.') }}</span>
+                    en jornales
+                </p>
+            @endif
         </div>
 
         {{-- Producción en riesgo --}}
@@ -171,7 +178,18 @@
     {{-- Pronóstico de 7 días --}}
     <div class="rounded-lg border border-arena bg-white">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-arena px-4 py-3">
-            <h3 class="type-caption">Pronóstico operativo (7 días)</h3>
+            <div class="min-w-0">
+                <h3 class="type-caption">Pronóstico operativo (7 días)</h3>
+                <p class="mt-0.5 text-xs text-tinta-suave">
+                    @if ($precision !== null)
+                        Precisión del pronóstico (30 días):
+                        <span class="font-semibold text-tinta tabular-nums">{{ $precision }}%</span>
+                        · {{ $precisionTotal }} {{ $precisionTotal === 1 ? 'día comparado' : 'días comparados' }}
+                    @else
+                        Precisión del pronóstico (30 días): sin muestra todavía
+                    @endif
+                </p>
+            </div>
             <div class="flex flex-wrap items-center gap-3 text-xs text-tinta-suave">
                 <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-musgo"></span> Operativo</span>
                 <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-resina"></span> Operativo cond.</span>
@@ -231,24 +249,4 @@
         </div>
     @endif
 
-    {{-- Contexto secundario: precision del pronostico y costo de un dia caido --}}
-    @if ($precision !== null || $costoDiaCaido > 0)
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            @if ($precision !== null)
-                <div class="rounded-lg border border-arena bg-white p-4">
-                    <p class="type-caption">Precisión del pronóstico</p>
-                    <p class="mt-1 text-sm font-medium text-tinta">{{ $precision }}%</p>
-                    <p class="text-xs text-tinta-suave">Sobre los últimos {{ $precisionTotal }} días comparados</p>
-                </div>
-            @endif
-
-            @if ($costoDiaCaido > 0)
-                <div class="rounded-lg border border-arena bg-white p-4">
-                    <p class="type-caption">Costo de un día caído</p>
-                    <p class="mt-1 text-sm font-medium text-tinta">${{ number_format($costoDiaCaido, 0, ',', '.') }}</p>
-                    <p class="text-xs text-tinta-suave">Solo mano de obra (jornales)</p>
-                </div>
-            @endif
-        </div>
-    @endif
 </div>

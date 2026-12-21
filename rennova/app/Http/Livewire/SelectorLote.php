@@ -66,6 +66,11 @@ class SelectorLote extends Component
             return;
         }
 
+        // El costo de un dia caido y la precision historica no dependen del
+        // pronostico de hoy: se calculan igual en exito o en fallback.
+        $costoDiaCaido = app(ClimaAnalisisService::class)->calcularCostoEstructuralDiario($lote);
+        $precision = app(ClimaAnalisisService::class)->tasaAcierto($lote);
+
         // Obtener pronóstico (mock si es lote demo con lluvia)
         if ($this->esLoteDemoLluvia($lote)) {
             $climaData = $this->mockPronosticoLluvia($lote);
@@ -153,9 +158,6 @@ class SelectorLote extends Component
             $recuperable = round((float) ($datos['volumen_recuperable'] ?? 0), 0);
             $metaFuente = $datos['meta_fuente'] ?? 'sin_datos';
             $mantenimiento = $datos['maquinarias_mantenimiento'] ?? [];
-            $precision = app(ClimaAnalisisService::class)->tasaAcierto($lote);
-            $costoDiaCaido = app(ClimaAnalisisService::class)->calcularCostoEstructuralDiario($lote);
-
             $tipoAlerta = match (true) {
                 $estrategia === 'SIN_HISTORIAL' => 'SIN HISTORIAL',
                 $nivelUrgencia === 'CRITICA' && $accionRecomendada === 'MANTENIMIENTO_PREVENTIVO' => 'MANTENIMIENTO',
@@ -233,9 +235,9 @@ class SelectorLote extends Component
                     'recuperable' => 0,
                     'mantenimiento' => [],
                     'metaFuente' => 'sin_datos',
-                    'precision' => null,
-                    'precisionTotal' => 0,
-                    'costoDiaCaido' => 0,
+                    'precision' => $precision['porcentaje'],
+                    'precisionTotal' => $precision['total'],
+                    'costoDiaCaido' => $costoDiaCaido,
                 ],
                 'loteNombre' => $lote->nombre ?? $lote->propietario ?? ('Lote #'.$lote->id_lote),
                 'recomendacionDetallada' => null,

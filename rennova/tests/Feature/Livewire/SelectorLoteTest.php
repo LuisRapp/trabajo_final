@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Livewire\SelectorLote;
+use App\Models\ClimaDiaLote;
+use App\Models\Empleado;
+use App\Models\HistoricoRolLaboral;
 use App\Models\Lote;
+use App\Models\RolLaboral;
 use App\Models\Usuario;
 use Livewire\Livewire;
 
@@ -46,6 +50,49 @@ test('cuando la api falla la tarjeta muestra sin datos en vez de ocultarse', fun
     expect($datos)->not->toBeNull()
         ->and($datos['alerta'])->toBe('SIN DATOS')
         ->and($datos['pronostico'])->toBe([]);
+});
+
+test('la tarjeta muestra el costo de un dia caido y la precision integrados en sus secciones', function () {
+    $lote = Lote::factory()->create([
+        'estado' => 'activo',
+        'latitud' => -34.6,
+        'longitud' => -58.4,
+    ]);
+
+    $rol = RolLaboral::factory()->create();
+    HistoricoRolLaboral::create([
+        'rol_laboral_id' => $rol->id_rol_laboral,
+        'jornal_diario' => 1000,
+        'precio_tonelada' => 0,
+        'fecha_inicio' => '2026-01-01',
+    ]);
+    $empleado = Empleado::factory()->create(['id_rol_laboral' => $rol->id_rol_laboral]);
+    $lote->empleados()->attach($empleado->id_empleado);
+
+    ClimaDiaLote::create([
+        'id_lote' => $lote->id_lote,
+        'fecha' => now()->subWeek()->startOfWeek()->addDay()->toDateString(),
+        'estado_operativo' => 'OPERATIVO',
+        'estado_pronostico' => 'OPERATIVO',
+        'estado_real' => 'OPERATIVO',
+    ]);
+
+    $this->mock(\App\Services\ClimaDecisionService::class, function ($mock) {
+        $mock->shouldReceive('analizarYRecomendar')->andReturn([
+            'success' => true,
+            'nivel_urgencia' => 'BAJA',
+            'recomendacion' => 'Sin lluvia en la ventana.',
+            'dias_detalle' => [],
+            'datos_calculados' => ['volumen_riesgo' => 0, 'aumento_necesario_pct' => 0],
+        ]);
+    });
+
+    Livewire::actingAs(Usuario::factory()->create())
+        ->test(SelectorLote::class)
+        ->assertSee('Costo de un día caído')
+        ->assertSee('$1.000')
+        ->assertSee('Precisión del pronóstico (30 días)')
+        ->assertSee('100%');
 });
 
 test('un pronóstico con días acentuados produce un snapshot serializable', function () {
