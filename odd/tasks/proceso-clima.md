@@ -17,9 +17,9 @@ Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test
 |---|---|---|---|---|
 | T1 | S1 | inline | hecho | `724ea41` |
 | T2 | S2 | inline | hecho | `178046d` |
-| T3 | S3 | inline | hecho | — |
-| T4 | S4 | inline | hecho | — |
-| T5 | S5 | inline | pendiente | — |
+| T3 | S3 | inline | hecho | `056be4b` |
+| T4 | S4 | inline | hecho | `056be4b` |
+| T5 | S5 | inline | hecho | — |
 
 ## Log
 
@@ -31,3 +31,4 @@ Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test
 - **L6** (2026-12-21). T2: `ClimaAnalisisService::tasaAcierto($lote, $dias = 30)` compara `estado_pronostico` vs `estado_real` normalizando a trabajable/no trabajable y excluyendo fines de semana. La tarjeta muestra "Precisión del pronóstico (30 días): X%" solo con muestra. Test `ClimaPrecisionTest` (4 casos). Verificado: 40 passed en filter `Clima`.
 - **L7** (2026-12-21, verbatim): "hay algo, una maquina alquilada no representa costo en un dia caido porque el alquiler es por tn producida osea pago x plata por cada tn que produzco no es x plata por cada dia"
 - **L8** (2026-12-21). Corrección de S3 (L7): `calcularCostoEstructuralDiario` sumaba `meta_diaria × costo_por_tonelada` de maquinaria alquilada, pero el alquiler es por tonelada (0 tn en un día caído = $0). Se retira la maquinaria; el costo de un día caído queda = jornales. T3 (costo visible en la tarjeta) y T4 (fail-open claro: "SIN DATOS — se asume operativo" en vez de ocultar la tarjeta) implementados con tests (`ClimaMetaTest` reescrito, `SelectorLoteTest` +1 caso).
+- **L9** (2026-12-21). T5 (D13): `resolverFechaProgramadaPorClima` consume el `estado` de `mapearDiasInactivos()` (INACTIVO con `!isWeekend()`, para no confundir el no-laboral) en vez de re-derivar `UMBRAL_LLUVIA` + `str_contains($razon, 'lluvia')`. Además usa el umbral configurable vía el `estado` ya calculado. `CheckMantenimientoUmbralesTest` actualizado (assert fecha = día de lluvia). Verificado: 165 passed, 2 skipped en clima/mantenimiento/procesos.

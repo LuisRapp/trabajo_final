@@ -76,8 +76,9 @@ Se retiro el comando `AnalizarRiesgoClimatico` redundante; la constante `UMBRAL_
 - `LoteInventario::estaProximoAgotar()` deprecated: eliminar cuando se migren los usos.
 
 ### D13. Reglas de clima y "tipo preventivo" duplicadas (MEDIA)
-- **Donde:** `obtenerTipoPreventivo()` re-implementa `whereLike('nombre','%preventivo%')` en vez de `MantenimientoService::esTipoPreventivo()`. `resolverFechaProgramadaPorClima` re-deriva la decision de lluvia (`UMBRAL_LLUVIA` + `str_contains($razon,'lluvia')`) en vez de consumir `ClimaAnalisisService::mapearDiasInactivos()`.
-- **Fix:** delegar en los metodos canonicos. **Esfuerzo:** ~2 h.
+- **Donde:** `obtenerTipoPreventivo()` re-implementa `whereLike('nombre','%preventivo%')` en vez de `MantenimientoService::esTipoPreventivo()`.
+- **Resuelto (fix/proceso-clima):** `resolverFechaProgramadaPorClima` ya consume el `estado` de `mapearDiasInactivos()` (INACTIVO con fin de semana excluido) en vez de re-derivar con `UMBRAL_LLUVIA` + `str_contains($razon,'lluvia')`.
+- **Fix restante:** `obtenerTipoPreventivo()` → `MantenimientoService::esTipoPreventivo()`. **Esfuerzo:** ~1 h.
 
 ### D14. Identificadores en ingles y dedup en memoria (BAJA)
 - `$fallbackDate`, `$fechaRaw`, `$keyword`, `$correoAdmin`; `->get()->unique('mantenimiento_id')->values()`.

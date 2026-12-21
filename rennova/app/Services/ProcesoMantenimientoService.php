@@ -359,13 +359,16 @@ class ProcesoMantenimientoService
             $fechaRaw = $dia['fecha'] ?? null;
             $fecha = $fechaRaw instanceof Carbon ? $fechaRaw->copy() : Carbon::parse((string) $fechaRaw);
             $mm = (float) ($dia['precipitacion_mm'] ?? 0);
-            $razon = mb_strtolower((string) ($dia['razon'] ?? ''));
+            $estado = strtoupper((string) ($dia['estado'] ?? ''));
 
             if ($fecha->lt(now()->startOfDay()) || $fecha->gt($limite)) {
                 continue;
             }
 
-            if ($mm >= ClimaAnalisisService::UMBRAL_LLUVIA || str_contains($razon, 'lluvia')) {
+            // INACTIVO por clima (lluvia/barro): se consume la decision ya
+            // calculada por mapearDiasInactivos, no se re-deriva el umbral.
+            // El fin de semana es INACTIVO "no laboral": no es un dia de lluvia.
+            if ($estado === 'INACTIVO' && ! $fecha->isWeekend()) {
                 return [
                     'fecha_programada' => $fecha->startOfDay(),
                     'fuente' => 'clima',

@@ -176,16 +176,23 @@ test('check-umbrales programa la orden por clima cuando hay lluvia en la ventana
 
     $lote->maquinarias()->attach($maquinaria->id_maquinaria);
 
-    $this->mock(ClimaDecisionService::class, function ($mock) {
+    // Dia de lluvia garantizado como dia laboral (no fin de semana).
+    $diaLluvia = now()->addDay()->startOfDay();
+    while ($diaLluvia->isWeekend()) {
+        $diaLluvia->addDay();
+    }
+
+    $this->mock(ClimaDecisionService::class, function ($mock) use ($diaLluvia) {
         $mock->shouldReceive('analizarYRecomendar')
             ->once()
             ->andReturn([
                 'success' => true,
                 'dias_detalle' => [
                     [
-                        'fecha' => now()->addDay()->toDateString(),
+                        'fecha' => $diaLluvia,
                         'precipitacion_mm' => 15,
-                        'razon' => 'lluvia',
+                        'estado' => 'INACTIVO',
+                        'razon' => 'Lluvia diurna activa',
                     ],
                 ],
             ]);
@@ -198,8 +205,9 @@ test('check-umbrales programa la orden por clima cuando hay lluvia en la ventana
         ->first();
 
     expect($orden)->not->toBeNull()
-        ->and($orden->estado)->toBe('programado')
-        ->and($orden->fecha_programada)->not->toBeNull();
+        ->and($orden->estado)->toBe('programado');
+
+    expect(\Carbon\Carbon::parse($orden->fecha_programada)->toDateString())->toBe($diaLluvia->toDateString());
 });
 
 test('check-umbrales falla cuando no hay tipo preventivo en el catalogo', function () {
