@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ClimaDiaLote;
 use App\Models\HistoricoCostosMaquinaria;
 use App\Models\Lote;
 use App\Models\Maquinaria;
@@ -319,5 +320,60 @@ class ClimaAnalisisService
     public function extraerDiasInactivos(array $diasDetalle): array
     {
         return array_filter($diasDetalle, fn ($dia) => $dia['estado'] === 'INACTIVO');
+    }
+
+    /**
+     * Tasa de acierto del pronostico: compara lo pronosticado contra lo real
+     * ya persistido por lote/dia, normalizando a "trabajable" vs "no
+     * trabajable" y excluyendo fines de semana (no laborales: no son fallos
+     * del pronostico, sino dias sin operacion).
+     *
+     * @return array{aciertos: int, total: int, porcentaje: ?int}
+     */
+    public function tasaAcierto(Lote $lote, int $dias = 30): array
+    {
+        $desde = Carbon::now()->subDays($dias);
+
+        $registros = ClimaDiaLote::query()
+            ->where('id_lote', $lote->id_lote)
+            ->whereDate('fecha', '>=', $desde)
+            ->whereNotNull('estado_pronostico')
+            ->whereNotNull('estado_real')
+            ->orderBy('fecha')
+            ->get(['fecha', 'estado_pronostico', 'estado_real']);
+
+        $aciertos = 0;
+        $total = 0;
+
+        foreach ($registros as $registro) {
+            if ($registro->fecha->isWeekend()) {
+                continue;
+            }
+
+            $total++;
+
+            if ($this->esEstadoOperativo($registro->estado_pronostico) === $this->esEstadoOperativo($registro->estado_real)) {
+                $aciertos++;
+            }
+        }
+
+        if ($total === 0) {
+            return ['aciertos' => 0, 'total' => 0, 'porcentaje' => null];
+        }
+
+        return [
+            'aciertos' => $aciertos,
+            'total' => $total,
+            'porcentaje' => (int) round($aciertos / $total * 100),
+        ];
+    }
+
+    /**
+     * Un estado es trabajable si es operativo pleno o condicional (lluvia
+     * nocturna); INACTIVO (lluvia/barro) es no trabajable.
+     */
+    private function esEstadoOperativo(string $estado): bool
+    {
+        return in_array(strtoupper($estado), ['OPERATIVO', 'OPERATIVO_CONDICIONAL'], true);
     }
 }

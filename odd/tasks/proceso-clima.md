@@ -16,7 +16,7 @@ Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test
 | ID | Specs | Ruta | Estado | Evidencia |
 |---|---|---|---|---|
 | T1 | S1 | inline | hecho | `724ea41` |
-| T2 | S2 | inline | pendiente | — |
+| T2 | S2 | inline | hecho | — |
 | T3 | S3 | inline | pendiente | — |
 | T4 | S4 | inline | pendiente | — |
 | T5 | S5 | inline | pendiente | — |
@@ -28,3 +28,4 @@ Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test
 - **L3** (2026-12-21, verbatim): "Mandale, hagamos ese plan"
 - **L4** (2026-12-21). Plan acordado en 4 bloques, orden 1→2→3→4: (1) retirar `clima:analizar` + D9; (2) métrica de acierto (solo por estado, datos ya guardados); (3) costo estructural visible + fail-open claro; (4) D13 (mantenimiento consume la regla canónica de clima). Postergado: botones de acción, snapshot por lead-time, rate-limit/backoff. La frecuencia de `clima:decisiones` queda como decisión pendiente, no se toca.
 - **L5** (2026-12-21). T1: retirado `AnalizarRiesgoClimatico` (comando + 4 tests), registro en `routes/console.php` y fila en `EstadoProcesosService::procesos()`. `EjecucionAutomatizacionTest` reusó `clima:decisiones --lote=1` como ejemplo. Docs alineados (`TAREAS_PROGRAMADAS_SCHEDULER.md`, `DEUDA_TECNICA.md` D9 resuelta/D8/D10, `GUIA_DESPLIEGUE_PRODUCCION.md`). Los docs de diseño congelados (`2.-Análisis`, `3.-Diseño`) quedan sin tocar por ser entregables históricos. Verificado: 153 passed, 2 skipped en clima/mantenimiento/procesos.
+- **L6** (2026-12-21). T2: `ClimaAnalisisService::tasaAcierto($lote, $dias = 30)` compara `estado_pronostico` vs `estado_real` normalizando a trabajable/no trabajable y excluyendo fines de semana. La tarjeta muestra "Precisión del pronóstico (30 días): X%" solo con muestra. Test `ClimaPrecisionTest` (4 casos). Verificado: 40 passed en filter `Clima`.

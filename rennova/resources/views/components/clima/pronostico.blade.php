@@ -14,6 +14,8 @@
         'recuperable' => 0,
         'mantenimiento' => [],
         'metaFuente' => 'sin_datos',
+        'precision' => null,
+        'precisionTotal' => 0,
     ],
     'recomendacionDetallada' => null,
     'generadoEn' => null,
@@ -111,6 +113,10 @@
             <span class="text-xs text-tinta-suave">Actualizado {{ $generadoEn }}</span>
         @endif
     </div>
+
+    @if (($analisisImpacto['precision'] ?? null) !== null)
+        <p class="px-1 text-xs text-tinta-suave">Precisión del pronóstico (30 días): {{ $analisisImpacto['precision'] }}%</p>
+    @endif
 
     {{-- Indicadores --}}
     <div class="grid grid-cols-1 gap-2 md:grid-cols-4">

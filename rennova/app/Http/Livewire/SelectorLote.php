@@ -3,6 +3,7 @@
 namespace App\Http\Livewire;
 
 use App\Models\Lote;
+use App\Services\ClimaAnalisisService;
 use App\Services\ClimaDecisionService;
 use Carbon\Carbon;
 use Livewire\Component;
@@ -154,6 +155,7 @@ class SelectorLote extends Component
             $recuperable = round((float) ($datos['volumen_recuperable'] ?? 0), 0);
             $metaFuente = $datos['meta_fuente'] ?? 'sin_datos';
             $mantenimiento = $datos['maquinarias_mantenimiento'] ?? [];
+            $precision = app(ClimaAnalisisService::class)->tasaAcierto($lote);
 
             $tipoAlerta = match (true) {
                 $estrategia === 'SIN_HISTORIAL' => 'SIN HISTORIAL',
@@ -206,6 +208,8 @@ class SelectorLote extends Component
                     'recuperable' => $recuperable,
                     'mantenimiento' => $mantenimiento,
                     'metaFuente' => $metaFuente,
+                    'precision' => $precision['porcentaje'],
+                    'precisionTotal' => $precision['total'],
                 ],
                 'loteNombre' => $lote->nombre ?? $lote->propietario ?? ('Lote #'.$lote->id_lote),
                 'recomendacionDetallada' => $recomendacion,
