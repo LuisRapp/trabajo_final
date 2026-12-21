@@ -17,7 +17,7 @@ suite completa.
 | Tests totales | 1013 | 1013 |
 | Pasan | 1004 | **1006** |
 | Salteados | 9 | **7** |
-| Assertions | 2.350 | 2.351 |
+| Assertions | 2.350 | 2.353 |
 | Duración | ~273 s | ~374 s |
 | Cobertura de `app/` | **75,6 % statements** (8.449/11.177) | — |
 | CI | GitHub Actions en `push` y `pull_request` a `develop`/`main` | igual |
@@ -40,8 +40,11 @@ DB_DATABASE=rennova_test DB_USERNAME=postgres DB_PASSWORD=postgres \
 php artisan test
 ```
 
+> Local: usá la contraseña de tu `.env` (no `postgres`). El valor `postgres` es
+> el que define el contenedor de PostgreSQL en CI.
+
 La suite creció con el proyecto: al cierre de F8 el mismo documento de deuda
-técnica registraba **711 passed, 9 skipped**; hoy son **971 passed**. La
+técnica registraba **711 passed, 9 skipped**; hoy son **1004 passed**. La
 diferencia son los tests agregados en las fases posteriores (compras, stock,
 propuestas, reportes).
 
@@ -512,5 +515,5 @@ log.
 ---
 
 _Medición final: SQLite 1004 passed / 9 skipped / 2.350 assertions / ~273 s;
-PostgreSQL 1006 passed / 7 skipped / 2.351 assertions / ~374 s; cobertura
+PostgreSQL 1006 passed / 7 skipped / 2.353 assertions / ~374 s; cobertura
 75,59 % de statements._
