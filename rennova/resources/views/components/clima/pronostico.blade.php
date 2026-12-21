@@ -70,6 +70,9 @@
     $mantenimiento = $analisisImpacto['mantenimiento'] ?? [];
     $cantidadMantenimiento = count($mantenimiento);
     $metaFuente = $analisisImpacto['metaFuente'] ?? 'sin_datos';
+    $precision = $analisisImpacto['precision'] ?? null;
+    $precisionTotal = (int) ($analisisImpacto['precisionTotal'] ?? 0);
+    $costoDiaCaido = (float) ($analisisImpacto['costoDiaCaido'] ?? 0);
 
     $primerOperativoCorto = $analisisImpacto['primerOperativo']
         ? preg_replace('/ \((\d{2}\/\d{2})\/\d{4}\)/', ' $1', $analisisImpacto['primerOperativo'])
@@ -125,14 +128,6 @@
             <span class="text-xs text-tinta-suave">Actualizado {{ $generadoEn }}</span>
         @endif
     </div>
-
-    @if (($analisisImpacto['precision'] ?? null) !== null)
-        <p class="px-1 text-xs text-tinta-suave">Precisión del pronóstico (30 días): {{ $analisisImpacto['precision'] }}%</p>
-    @endif
-
-    @if (($analisisImpacto['costoDiaCaido'] ?? 0) > 0)
-        <p class="px-1 text-xs text-tinta-suave">Costo de un día caído: ${{ number_format((float) $analisisImpacto['costoDiaCaido'], 0, ',', '.') }}</p>
-    @endif
 
     {{-- Indicadores --}}
     <div class="grid grid-cols-1 gap-2 md:grid-cols-4">
@@ -233,6 +228,27 @@
                     @endif
                 </div>
             </div>
+        </div>
+    @endif
+
+    {{-- Contexto secundario: precision del pronostico y costo de un dia caido --}}
+    @if ($precision !== null || $costoDiaCaido > 0)
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            @if ($precision !== null)
+                <div class="rounded-lg border border-arena bg-white p-4">
+                    <p class="type-caption">Precisión del pronóstico</p>
+                    <p class="mt-1 text-sm font-medium text-tinta">{{ $precision }}%</p>
+                    <p class="text-xs text-tinta-suave">Sobre los últimos {{ $precisionTotal }} días comparados</p>
+                </div>
+            @endif
+
+            @if ($costoDiaCaido > 0)
+                <div class="rounded-lg border border-arena bg-white p-4">
+                    <p class="type-caption">Costo de un día caído</p>
+                    <p class="mt-1 text-sm font-medium text-tinta">${{ number_format($costoDiaCaido, 0, ',', '.') }}</p>
+                    <p class="text-xs text-tinta-suave">Solo mano de obra (jornales)</p>
+                </div>
+            @endif
         </div>
     @endif
 </div>
