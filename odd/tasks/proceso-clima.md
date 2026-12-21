@@ -19,7 +19,7 @@ Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test
 | T2 | S2 | inline | hecho | `178046d` |
 | T3 | S3 | inline | hecho | `056be4b` |
 | T4 | S4 | inline | hecho | `056be4b` |
-| T5 | S5 | inline | hecho | — |
+| T5 | S5 | inline | hecho | `b81c6f7` |
 
 ## Log
 
