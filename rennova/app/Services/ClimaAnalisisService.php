@@ -3,9 +3,7 @@
 namespace App\Services;
 
 use App\Models\ClimaDiaLote;
-use App\Models\HistoricoCostosMaquinaria;
 use App\Models\Lote;
-use App\Models\Maquinaria;
 use App\Models\ParteDiario;
 use Carbon\Carbon;
 
@@ -284,31 +282,21 @@ class ClimaAnalisisService
     }
 
     /**
-     * Calcula costo estructural diario (mano de obra + maquinaria)
+     * Calcula el costo estructural de un dia caido: solo la mano de obra
+     * (jornales), que se paga igual aunque no se trabaje. La maquinaria
+     * alquilada no cuenta: se paga por tonelada producida y en un dia
+     * caido no hay produccion.
      */
     public function calcularCostoEstructuralDiario(Lote $lote): float
     {
         $costo = 0.0;
 
-        // Mano de obra: solo los empleados asignados al lote (jornal del dia).
         foreach ($lote->empleados()->with('rolLaboral')->get() as $empleado) {
             try {
                 $costo += EmpleadoPagoService::calcularCostoDia($empleado, now()->toDateString(), true, null);
             } catch (\Exception $e) {
                 // Sin historico de rol: se omite ese empleado.
             }
-        }
-
-        // Alquiler: la produccion diaria esperada del lote por el costo por tonelada.
-        $metaDiaria = $this->calcularMetaDiaria($lote)['valor'];
-
-        foreach ($lote->maquinarias()->where('es_alquilada', true)->get() as $maquinaria) {
-            $precio = (float) (HistoricoCostosMaquinaria::query()
-                ->where('id_maquinaria', $maquinaria->id_maquinaria)
-                ->vigenteEnFecha(now())
-                ->value('costo_por_tonelada') ?? 0);
-
-            $costo += $metaDiaria * $precio;
         }
 
         return round($costo, 2);

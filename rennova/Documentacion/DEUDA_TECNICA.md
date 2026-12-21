@@ -59,7 +59,7 @@ Estado del trabajo validado al cierre de F8: `php artisan test` = **711 passed, 
 `InventarioService` (registrarSalida/registrarEntrada), `EmpleadoPagoService` (generarRecibo/liquidarTodos), `PartesDiariosService::guardar`, `VentaService` (registrarVenta/darDeBaja/editarVenta). ~1 h mecanico.
 
 ### D8. N+1 y colecciones en memoria
-- `ClimaAnalisisService::calcularCostoEstructuralDiario`: por lote carga TODOS los empleados activos y maquinarias alquiladas.
+- `ClimaAnalisisService::calcularCostoEstructuralDiario`: por lote carga TODOS los empleados activos.
 - `EmpleadoPagoService::calcularPagoRango`: `exists()` por cada parte diario del rango.
 - `MantenimientoService::obtenerInsumosParaCierre`: 2 consultas por insumo.
 - `PartesDiariosService::buscarJornalVigente`: consulta por empleado dentro del bucle. ~2-3 h.

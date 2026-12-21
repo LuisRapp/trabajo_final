@@ -16,6 +16,7 @@
         'metaFuente' => 'sin_datos',
         'precision' => null,
         'precisionTotal' => 0,
+        'costoDiaCaido' => 0,
     ],
     'recomendacionDetallada' => null,
     'generadoEn' => null,
@@ -29,6 +30,7 @@
         'REPROGRAMAR' => ['bg' => 'bg-corteza-suave/70', 'text' => 'text-tinta', 'dot' => 'bg-tierra', 'label' => 'REPROGRAMAR'],
         'SIN HISTORIAL' => ['bg' => 'bg-hueso', 'text' => 'text-tinta-suave', 'dot' => 'bg-arena-oscura', 'label' => 'SIN HISTORIAL'],
         'NORMAL' => ['bg' => 'bg-musgo-suave/50', 'text' => 'text-musgo', 'dot' => 'bg-musgo', 'label' => 'OPERATIVO'],
+        'SIN DATOS' => ['bg' => 'bg-hueso', 'text' => 'text-tinta-suave', 'dot' => 'bg-arena-oscura', 'label' => 'SIN DATOS'],
     ];
 
     $currentAlert = $alertConfig[$alerta] ?? $alertConfig['NORMAL'];
@@ -57,6 +59,11 @@
         }
     }
     $diaCritico ??= 'Sin días no operativos';
+
+    if ($alerta === 'SIN DATOS') {
+        $diaCritico = 'Sin datos de clima';
+        $ventana = 'Se asume jornada operativa';
+    }
 
     $porcentaje = (int) ($analisisImpacto['accionPorcentaje'] ?? 0);
     $residual = (float) ($analisisImpacto['residual'] ?? 0);
@@ -94,6 +101,11 @@
             'sub' => 'Sin producción previa',
             'color' => 'text-tinta-suave',
         ],
+        'SIN DATOS' => [
+            'text' => 'Verificar',
+            'sub' => 'Se asume operativo',
+            'color' => 'text-tinta-suave',
+        ],
         default => [
             'text' => 'Ritmo normal',
             'sub' => 'Sin cambios',
@@ -116,6 +128,10 @@
 
     @if (($analisisImpacto['precision'] ?? null) !== null)
         <p class="px-1 text-xs text-tinta-suave">Precisión del pronóstico (30 días): {{ $analisisImpacto['precision'] }}%</p>
+    @endif
+
+    @if (($analisisImpacto['costoDiaCaido'] ?? 0) > 0)
+        <p class="px-1 text-xs text-tinta-suave">Costo de un día caído: ${{ number_format((float) $analisisImpacto['costoDiaCaido'], 0, ',', '.') }}</p>
     @endif
 
     {{-- Indicadores --}}

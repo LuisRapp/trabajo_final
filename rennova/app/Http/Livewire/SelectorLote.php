@@ -156,6 +156,7 @@ class SelectorLote extends Component
             $metaFuente = $datos['meta_fuente'] ?? 'sin_datos';
             $mantenimiento = $datos['maquinarias_mantenimiento'] ?? [];
             $precision = app(ClimaAnalisisService::class)->tasaAcierto($lote);
+            $costoDiaCaido = app(ClimaAnalisisService::class)->calcularCostoEstructuralDiario($lote);
 
             $tipoAlerta = match (true) {
                 $estrategia === 'SIN_HISTORIAL' => 'SIN HISTORIAL',
@@ -210,13 +211,38 @@ class SelectorLote extends Component
                     'metaFuente' => $metaFuente,
                     'precision' => $precision['porcentaje'],
                     'precisionTotal' => $precision['total'],
+                    'costoDiaCaido' => $costoDiaCaido,
                 ],
                 'loteNombre' => $lote->nombre ?? $lote->propietario ?? ('Lote #'.$lote->id_lote),
                 'recomendacionDetallada' => $recomendacion,
                 'generadoEn' => isset($climaData['generado_en']) ? Carbon::parse($climaData['generado_en'])->format('H:i') : Carbon::now()->format('H:i'),
             ];
         } else {
-            $this->pronosticoData = null;
+            // Fallo de API o error interno: no ocultar la tarjeta. Avisar que
+            // se asume jornada operativa (fallo-open explicito, no silencioso).
+            $this->pronosticoData = [
+                'alerta' => 'SIN DATOS',
+                'pronostico' => [],
+                'analisisImpacto' => [
+                    'diasPerdidos' => 0,
+                    'deficitTn' => 0,
+                    'accionPorcentaje' => 0,
+                    'diasOperativos' => 0,
+                    'primerOperativo' => null,
+                    'diasCriticos' => [],
+                    'nuevaMetaDiaria' => null,
+                    'residual' => 0,
+                    'recuperable' => 0,
+                    'mantenimiento' => [],
+                    'metaFuente' => 'sin_datos',
+                    'precision' => null,
+                    'precisionTotal' => 0,
+                    'costoDiaCaido' => 0,
+                ],
+                'loteNombre' => $lote->nombre ?? $lote->propietario ?? ('Lote #'.$lote->id_lote),
+                'recomendacionDetallada' => null,
+                'generadoEn' => null,
+            ];
         }
     }
 

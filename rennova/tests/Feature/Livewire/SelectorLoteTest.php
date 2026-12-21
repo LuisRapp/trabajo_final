@@ -23,6 +23,31 @@ test('sin coordenadas no carga pronóstico', function () {
         ->assertSet('pronosticoData', null);
 });
 
+test('cuando la api falla la tarjeta muestra sin datos en vez de ocultarse', function () {
+    Lote::factory()->create([
+        'estado' => 'activo',
+        'latitud' => -34.6,
+        'longitud' => -58.4,
+    ]);
+
+    $this->mock(\App\Services\ClimaDecisionService::class, function ($mock) {
+        $mock->shouldReceive('analizarYRecomendar')->andReturn([
+            'success' => false,
+            'error' => 'No se pudo obtener el pronóstico climático.',
+            'sugerencia' => 'Verifique la conexión.',
+        ]);
+    });
+
+    $componente = Livewire::actingAs(Usuario::factory()->create())->test(SelectorLote::class);
+    $datos = $componente->get('pronosticoData');
+
+    $componente->assertSee('SIN DATOS')->assertSee('Se asume jornada operativa');
+
+    expect($datos)->not->toBeNull()
+        ->and($datos['alerta'])->toBe('SIN DATOS')
+        ->and($datos['pronostico'])->toBe([]);
+});
+
 test('un pronóstico con días acentuados produce un snapshot serializable', function () {
     // Regresión: con substr() en vez de mb_substr() el recorte de "miércoles"
     // partía el byte de la "é", json_encode() devolvía false y el snapshot del
