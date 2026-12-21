@@ -210,6 +210,19 @@ class ProcesoMantenimientoService
     }
 
     /**
+     * Órdenes ya vencidas, pendientes de reprogramar o completar.
+     *
+     * @return Collection<int, Mantenimiento>
+     */
+    public function obtenerVencidos(): Collection
+    {
+        return Mantenimiento::with(['maquinaria', 'tipoMantenimiento'])
+            ->where('estado', 'vencido')
+            ->orderBy('fecha_programada')
+            ->get();
+    }
+
+    /**
      * Notificaciones de umbral pendientes de programar con fecha límite cercana.
      *
      * @param  string  $limiteAviso  Fecha límite máxima para el aviso
@@ -275,18 +288,33 @@ class ProcesoMantenimientoService
     }
 
     /**
-     * Envía el recordatorio de mantenimientos de hoy y pendientes de programar
-     * por email a los usuarios configurados (con reintentos).
+     * Re-aviso diario de las órdenes ya vencidas (notificación interna),
+     * hasta que se reprogramen o completen. Best-effort por orden.
+     *
+     * @param  Collection<int, Mantenimiento>  $vencidos
+     */
+    public function reavisarVencidos(Collection $vencidos): void
+    {
+        foreach ($vencidos as $mantenimiento) {
+            $this->crearNotificacionVencido($mantenimiento);
+        }
+    }
+
+    /**
+     * Envía el recordatorio de mantenimientos de hoy, pendientes de programar
+     * y vencidas por email a los usuarios configurados (con reintentos).
      *
      * @param  Collection<int, Mantenimiento>  $mantenimientosHoy
      * @param  Collection<int, NotificacionSistema>|null  $pendientesProgramar
+     * @param  Collection<int, Mantenimiento>|null  $vencidos
      */
-    public function enviarRecordatorioProgramados(Collection $mantenimientosHoy, ?Collection $pendientesProgramar = null): void
+    public function enviarRecordatorioProgramados(Collection $mantenimientosHoy, ?Collection $pendientesProgramar = null, ?Collection $vencidos = null): void
     {
         try {
             $pendientesProgramar = $pendientesProgramar ?? collect();
+            $vencidos = $vencidos ?? collect();
 
-            if ($mantenimientosHoy->isEmpty() && $pendientesProgramar->isEmpty()) {
+            if ($mantenimientosHoy->isEmpty() && $pendientesProgramar->isEmpty() && $vencidos->isEmpty()) {
                 return;
             }
 
@@ -294,9 +322,9 @@ class ProcesoMantenimientoService
 
             if (empty($idsUsuarios)) {
                 $correoAdmin = config('mail.admin_email', 'admin@example.com');
-                $this->mailService->enviar(function () use ($correoAdmin, $mantenimientosHoy, $pendientesProgramar) {
+                $this->mailService->enviar(function () use ($correoAdmin, $mantenimientosHoy, $pendientesProgramar, $vencidos) {
                     Notification::route('mail', $correoAdmin)
-                        ->notify(new MantenimientoProgramadoRecordatorio($mantenimientosHoy, $pendientesProgramar));
+                        ->notify(new MantenimientoProgramadoRecordatorio($mantenimientosHoy, $pendientesProgramar, $vencidos));
                 });
                 Log::info("Recordatorio de mantenimientos enviado a {$correoAdmin} (fallback)");
 
@@ -306,8 +334,8 @@ class ProcesoMantenimientoService
             $usuarios = Usuario::whereIn('id', $idsUsuarios)->get();
 
             foreach ($usuarios as $usuario) {
-                $this->mailService->enviar(function () use ($usuario, $mantenimientosHoy, $pendientesProgramar) {
-                    $usuario->notify(new MantenimientoProgramadoRecordatorio($mantenimientosHoy, $pendientesProgramar));
+                $this->mailService->enviar(function () use ($usuario, $mantenimientosHoy, $pendientesProgramar, $vencidos) {
+                    $usuario->notify(new MantenimientoProgramadoRecordatorio($mantenimientosHoy, $pendientesProgramar, $vencidos));
                 });
             }
 

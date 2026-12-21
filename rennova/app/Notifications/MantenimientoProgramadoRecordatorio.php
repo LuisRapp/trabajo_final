@@ -14,10 +14,13 @@ class MantenimientoProgramadoRecordatorio extends Notification
 
     protected $pendientesProgramar;
 
-    public function __construct($mantenimientos, $pendientesProgramar = null)
+    protected $vencidos;
+
+    public function __construct($mantenimientos, $pendientesProgramar = null, $vencidos = null)
     {
         $this->mantenimientos = $mantenimientos;
         $this->pendientesProgramar = $pendientesProgramar ?? collect();
+        $this->vencidos = $vencidos ?? collect();
     }
 
     public function via(object $notifiable): array
@@ -29,9 +32,12 @@ class MantenimientoProgramadoRecordatorio extends Notification
     {
         $hayProgramados = $this->mantenimientos && $this->mantenimientos->count() > 0;
         $hayPendientes = $this->pendientesProgramar && $this->pendientesProgramar->count() > 0;
+        $hayVencidos = $this->vencidos && $this->vencidos->count() > 0;
 
         $subject = 'Recordatorio de Mantenimientos';
-        if ($hayProgramados && $hayPendientes) {
+        if (! $hayProgramados && ! $hayPendientes && $hayVencidos) {
+            $subject = 'Recordatorio: Mantenimientos Vencidos';
+        } elseif ($hayProgramados && $hayPendientes) {
             $subject = 'Recordatorio: Mantenimientos de hoy y pendientes';
         } elseif ($hayProgramados) {
             $subject = 'Recordatorio: Mantenimientos Programados para Hoy';
@@ -81,6 +87,21 @@ class MantenimientoProgramadoRecordatorio extends Notification
 
         if ($hayPendientes) {
             $message->line('Por favor, programe la fecha de inicio antes de la fecha limite.');
+        }
+
+        if ($hayVencidos) {
+            $message->line('Los siguientes mantenimientos estan VENCIDOS y requieren reprogramacion:')
+                ->line('');
+
+            foreach ($this->vencidos as $mant) {
+                $message->line("**Orden #{$mant->id_mantenimiento}**")
+                    ->line("  - Maquinaria: {$mant->maquinaria->modelo}")
+                    ->line("  - Tipo: {$mant->tipoMantenimiento->nombre}")
+                    ->line("  - Fecha programada: {$mant->fecha_programada}")
+                    ->line('');
+            }
+
+            $message->line('Reprograme o complete estas ordenes para detener este aviso.');
         }
 
         $message->action('Ir a Mantenimientos', url('/mantenimientos'));
