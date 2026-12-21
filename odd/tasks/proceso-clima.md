@@ -15,7 +15,7 @@ Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test
 
 | ID | Specs | Ruta | Estado | Evidencia |
 |---|---|---|---|---|
-| T1 | S1 | inline | hecho | — |
+| T1 | S1 | inline | hecho | `724ea41` |
 | T2 | S2 | inline | pendiente | — |
 | T3 | S3 | inline | pendiente | — |
 | T4 | S4 | inline | pendiente | — |
