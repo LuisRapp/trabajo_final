@@ -22,5 +22,8 @@ return [
 
     // Ventana de pronostico y sugerencia de mantenimiento.
     'forecast_dias' => (int) env('CLIMA_FORECAST_DIAS', 7),
-    'mantenimiento_umbral_pct' => (float) env('CLIMA_MANTENIMIENTO_UMBRAL_PCT', 80),
+    'mantenimiento_umbral_pct' => (float) env('CLIMA_MANTENIMIENTO_UMBRAL_PCT', 90),
+    // Tope de lluvia diaria para considerar un dia apto para mantenimiento
+    // (mas alla es "una locura" y no se puede mantener a la intemperie).
+    'mantenimiento_lluvia_max_mm' => (float) env('CLIMA_MANTENIMIENTO_LLUVIA_MAX_MM', 25),
 ];

@@ -35,7 +35,7 @@ class ClimaEstrategiaService
         $metaFuente = $analisisDias['meta_fuente'] ?? 'sin_datos';
         $diaCeroIndex = $analisisDias['dia_cero_index'] ?? null;
 
-        $mantenimiento = $diasPerdidos > 0 ? $this->buscarMaquinariasParaMantenimiento($lote) : [];
+        $mantenimiento = $this->candidatasParaMantenimiento($lote, $analisisDias);
 
         // CASO 1: No hay días perdidos por lluvia → Operación normal
         if ($diasPerdidos === 0) {
@@ -324,7 +324,7 @@ class ClimaEstrategiaService
         $accion_recomendada = '';
 
         // Buscar maquinarias asignadas al lote con alto desgaste
-        $maquinariasMantenimiento = $this->buscarMaquinariasParaMantenimiento($lote);
+        $maquinariasMantenimiento = $this->candidatasParaMantenimiento($lote, $analisisDias);
 
         if (! empty($maquinariasMantenimiento)) {
             // OPCIÓN 1: Mantenimiento Preventivo Adelantado
@@ -392,18 +392,44 @@ class ClimaEstrategiaService
     }
 
     /**
-     * Busca maquinarias asignadas al lote con desgaste > 80%
+     * Regla unificada de candidatas a mantenimiento.
+     *
+     * Solo hay candidatas cuando en la ventana hay al menos 2 dias no
+     * operativos y al menos 1 de ellos es apto para mantenimiento. Es la unica
+     * fuente de verdad: alimenta la tarjeta de clima, la decision REACCION y la
+     * notificacion de mantenimiento sugerido.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function candidatasParaMantenimiento(Lote $lote, array $analisisDias): array
+    {
+        $diasPerdidos = (int) ($analisisDias['total_dias_perdidos'] ?? 0);
+        $diasAptos = (int) ($analisisDias['total_dias_aptos_mantenimiento'] ?? 0);
+
+        if ($diasPerdidos < 2 || $diasAptos < 1) {
+            return [];
+        }
+
+        return $this->buscarMaquinariasParaMantenimiento($lote);
+    }
+
+    /**
+     * Maquinarias del lote sin orden abierta y con desgaste >= 90% del umbral.
      */
     private function buscarMaquinariasParaMantenimiento(Lote $lote): array
     {
         $resultado = [];
+        $umbralPct = (float) app(ClimaConfiguracionService::class)->valor('mantenimiento_umbral_pct', 90);
 
         foreach ($lote->maquinarias()->get() as $maquinaria) {
-            $orden = Mantenimiento::query()
+            $tieneOrdenAbierta = Mantenimiento::query()
                 ->where('id_maquinaria', $maquinaria->id_maquinaria)
                 ->whereIn('estado', ['programado', 'en curso'])
-                ->orderByDesc('id_mantenimiento')
-                ->first();
+                ->exists();
+
+            if ($tieneOrdenAbierta) {
+                continue;
+            }
 
             $ultimo = Mantenimiento::query()
                 ->where('id_maquinaria', $maquinaria->id_maquinaria)
@@ -414,29 +440,25 @@ class ClimaEstrategiaService
 
             $toneladas = (float) $maquinaria->toneladas_acumuladas - (float) ($ultimo->toneladas_snapshot ?? 0);
             $umbral = (float) $maquinaria->umbral_toneladas;
-            $porcentaje = $umbral > 0 ? (int) round(min(100, $toneladas / $umbral * 100)) : 0;
 
-            if ($orden) {
-                $resultado[] = [
-                    'nombre' => $maquinaria->modelo,
-                    'porcentaje' => $porcentaje,
-                    'orden' => $orden->id_mantenimiento,
-                    'estado_orden' => $orden->estado,
-                    'motivo' => "orden #{$orden->id_mantenimiento} ({$orden->estado})",
-                ];
-
+            if ($umbral <= 0) {
                 continue;
             }
 
-            if ($porcentaje >= (float) app(ClimaConfiguracionService::class)->valor('mantenimiento_umbral_pct', 80)) {
-                $resultado[] = [
-                    'nombre' => $maquinaria->modelo,
-                    'porcentaje' => $porcentaje,
-                    'orden' => null,
-                    'estado_orden' => null,
-                    'motivo' => "{$porcentaje}% del umbral de mantenimiento",
-                ];
+            $porcentaje = (int) round(min(100, $toneladas / $umbral * 100));
+
+            if ($porcentaje < $umbralPct) {
+                continue;
             }
+
+            $resultado[] = [
+                'id_maquinaria' => $maquinaria->id_maquinaria,
+                'nombre' => $maquinaria->modelo,
+                'porcentaje' => $porcentaje,
+                'orden' => null,
+                'estado_orden' => null,
+                'motivo' => "{$porcentaje}% del umbral de mantenimiento",
+            ];
         }
 
         return $resultado;

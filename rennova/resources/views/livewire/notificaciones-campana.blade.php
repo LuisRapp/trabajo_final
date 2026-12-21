@@ -45,6 +45,8 @@
                             <div class="mr-2 mt-1 shrink-0">
                                 @if($notificacion->tipo === 'umbral_alcanzado')
                                     <flux:icon.exclamation-triangle class="size-4 text-resina" />
+                                @elseif($notificacion->tipo === 'mantenimiento_sugerido')
+                                    <flux:icon.wrench-screwdriver class="size-4 text-pino" />
                                 @elseif($notificacion->tipo === 'stock_insuficiente')
                                     <flux:icon.cube class="size-4 text-tierra" />
                                 @elseif($notificacion->tipo === 'recordatorio_programado')

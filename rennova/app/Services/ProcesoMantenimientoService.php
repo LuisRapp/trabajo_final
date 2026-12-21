@@ -101,7 +101,30 @@ class ProcesoMantenimientoService
             return ['generada' => false, 'motivo' => 'orden_abierta'];
         }
 
-        $programacion = $this->resolverFechaProgramadaPorClima($maquinaria);
+        return $this->crearOrdenPreventiva($maquinaria, $tipoPreventivo);
+    }
+
+    /**
+     * Crea una orden preventiva completa reusando el flujo automatico: fecha
+     * (por clima o la pasada por parametro), asignacion de personal,
+     * verificacion de stock del kit, propuesta de compra y avisos.
+     *
+     * @param  Carbon|null  $fecha  Fecha explicita (dia apto); si es null se resuelve por clima.
+     * @return array{generada: bool, mantenimiento?: Mantenimiento, programacion?: array, falta_stock?: bool, insumos?: array}
+     */
+    public function crearOrdenPreventiva(Maquinaria $maquinaria, TipoMantenimiento $tipoPreventivo, ?Carbon $fecha = null): array
+    {
+        $toneladasDesdeUltimo = $this->obtenerToneladasDesdeUltimoMantenimiento($maquinaria);
+
+        $programacion = $fecha
+            ? [
+                'fecha_programada' => $fecha->copy()->startOfDay(),
+                'fuente' => 'clima_dia_apto',
+                'motivo' => 'dia_apto',
+                'lote_id' => null,
+                'lluvia_mm' => null,
+            ]
+            : $this->resolverFechaProgramadaPorClima($maquinaria);
 
         [$faltaStock, $insumosConProblema, $propuesta, $mantenimiento, $asignacion] = DB::transaction(function () use ($maquinaria, $tipoPreventivo, $programacion) {
             $mantenimiento = $this->mantenimientoService->crearMantenimiento([
@@ -146,6 +169,31 @@ class ProcesoMantenimientoService
             'falta_stock' => $faltaStock,
             'insumos' => $insumosConProblema,
         ];
+    }
+
+    /**
+     * Crea la orden preventiva sugerida por clima para una maquinaria, usando
+     * el dia apto como fecha programada. Es la entrada del boton de la pantalla
+     * de sugerencias.
+     *
+     * @return array{generada: bool, motivo?: string, mantenimiento?: Mantenimiento, programacion?: array, falta_stock?: bool, insumos?: array}
+     */
+    public function crearOrdenSugerida(int $maquinariaId, ?string $fechaApta): array
+    {
+        $maquinaria = Maquinaria::findOrFail($maquinariaId);
+
+        $tipoPreventivo = $this->obtenerTipoPreventivo();
+        if (! $tipoPreventivo) {
+            return ['generada' => false, 'motivo' => 'sin_tipo_preventivo'];
+        }
+
+        if ($this->tieneOrdenAbierta($maquinaria)) {
+            return ['generada' => false, 'motivo' => 'orden_abierta'];
+        }
+
+        $fecha = $fechaApta ? Carbon::parse($fechaApta)->startOfDay() : null;
+
+        return $this->crearOrdenPreventiva($maquinaria, $tipoPreventivo, $fecha);
     }
 
     /**

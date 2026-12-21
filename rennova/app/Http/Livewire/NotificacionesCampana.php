@@ -79,6 +79,10 @@ class NotificacionesCampana extends Component
     {
         $notificacion = NotificacionSistema::find($notificacionId);
 
+        if ($notificacion && $notificacion->tipo === 'mantenimiento_sugerido') {
+            return redirect()->route('sugerencias-mantenimiento', ['notificacionId' => $notificacionId]);
+        }
+
         if ($notificacion && $notificacion->mantenimiento_id) {
             // Redirigir a la vista de programar mantenimiento
             return redirect()->route('programar-mantenimiento', ['notificacionId' => $notificacionId]);

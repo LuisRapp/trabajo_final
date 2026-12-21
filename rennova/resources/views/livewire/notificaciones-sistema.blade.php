@@ -47,6 +47,7 @@
                         class="form-input">
                         <option value="todas">Todas</option>
                         <option value="umbral_alcanzado">Umbral Alcanzado</option>
+                        <option value="mantenimiento_sugerido">Mantenimiento Sugerido</option>
                         <option value="stock_insuficiente">Stock Insuficiente</option>
                         <option value="recordatorio_programado">Recordatorio Programado</option>
                         <option value="mantenimiento_vencido">Mantenimiento Vencido</option>
@@ -87,6 +88,8 @@
                                         <!-- Icono según tipo -->
                                         @if($notificacion->tipo === 'umbral_alcanzado')
                                             <flux:icon.exclamation-triangle class="size-5 text-resina" />
+                                        @elseif($notificacion->tipo === 'mantenimiento_sugerido')
+                                            <flux:icon.wrench-screwdriver class="size-5 text-pino" />
                                         @elseif($notificacion->tipo === 'stock_insuficiente')
                                             <flux:icon.cube class="size-5 text-tierra" />
                                         @elseif($notificacion->tipo === 'recordatorio_programado')
@@ -147,6 +150,17 @@
 
                                             <!-- Acciones -->
                                             <div class="flex flex-col gap-2 ml-3">
+                                                @if($notificacion->tipo === 'mantenimiento_sugerido')
+                                                    @can('ver-mantenimientos')
+                                                        <a
+                                                            href="{{ route('sugerencias-mantenimiento', ['notificacionId' => $notificacion->id]) }}"
+                                                            class="inline-flex items-center justify-center gap-1 rounded-sm bg-pino px-3 py-1.5 text-xs font-semibold text-white hover:bg-pino-oscuro"
+                                                        >
+                                                            Ver máquinas
+                                                        </a>
+                                                    @endcan
+                                                @endif
+
                                                 @if(!$notificacion->leida)
                                                     <x-ui.button
                                                         variant="secondary"

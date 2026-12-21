@@ -114,6 +114,13 @@
                     <p class="mt-1 text-xs text-tinta-suave">Porcentaje del umbral de toneladas para sugerir la máquina.</p>
                     @error('mantenimiento_umbral_pct') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                 </div>
+                <div>
+                    <label for="mantenimiento_lluvia_max_mm" class="mb-1.5 block text-sm font-semibold text-tinta">Lluvia máxima para mantenimiento (mm)</label>
+                    <input autocomplete="off" type="number" id="mantenimiento_lluvia_max_mm" wire:model="mantenimiento_lluvia_max_mm" step="0.1" min="0"
+                        class="form-input @error('mantenimiento_lluvia_max_mm') border-tierra bg-tierra-suave @enderror">
+                    <p class="mt-1 text-xs text-tinta-suave">Un día de lluvia es apto para mantener solo por debajo de este tope (y sin tormenta).</p>
+                    @error('mantenimiento_lluvia_max_mm') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                </div>
             </div>
         </x-ui.card>
 

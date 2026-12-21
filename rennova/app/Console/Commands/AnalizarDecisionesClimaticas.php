@@ -7,6 +7,7 @@ use App\Models\Lote;
 use App\Models\NotificacionSistema;
 use App\Services\ClimaDecisionService;
 use App\Services\NotificacionService;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -111,6 +112,7 @@ class AnalizarDecisionesClimaticas extends Command
 
         $this->renderRecomendacion($resultado);
         $this->guardarDecision($lote, $resultado);
+        $this->gestionarSugerenciaMantenimiento($lote, $resultado);
 
         if (str_starts_with($resultado['estrategia'], 'ANTICIPACION')) {
             $resultados['anticipacion']++;
@@ -202,6 +204,110 @@ class AnalizarDecisionesClimaticas extends Command
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Gestiona la notificacion de mantenimiento sugerido segun la regla
+     * unificada: si hay candidatas avisa (con dedupe), si no, resuelve las
+     * sugerencias pendientes del lote.
+     */
+    private function gestionarSugerenciaMantenimiento(Lote $lote, array $resultado): void
+    {
+        $maquinarias = $resultado['datos_calculados']['maquinarias_mantenimiento'] ?? [];
+
+        if (empty($maquinarias)) {
+            $this->resolverSugerenciasMantenimiento($lote);
+
+            return;
+        }
+
+        $this->notificarSugerenciaMantenimiento($lote, $maquinarias, $resultado);
+    }
+
+    /**
+     * Avisa a los usuarios configurados para umbral que hay maquinarias para
+     * mantenimiento, una sola notificacion pendiente por usuario y lote.
+     */
+    private function notificarSugerenciaMantenimiento(Lote $lote, array $maquinarias, array $resultado): void
+    {
+        try {
+            $idsUsuarios = app(NotificacionService::class)->cargarConfiguracionMantenimiento()['umbral'];
+
+            if (empty($idsUsuarios)) {
+                return;
+            }
+
+            $diaApto = $this->primerDiaApto($resultado['pronostico'] ?? $resultado['dias_detalle'] ?? []);
+            $nombreLote = $lote->nombre ?? $lote->propietario ?? ('Lote #'.$lote->id_lote);
+
+            foreach ($idsUsuarios as $idUsuario) {
+                $existente = NotificacionSistema::query()
+                    ->where('user_id', $idUsuario)
+                    ->where('lote_id', $lote->id_lote)
+                    ->where('tipo', 'mantenimiento_sugerido')
+                    ->where('accionada', false)
+                    ->exists();
+
+                if ($existente) {
+                    continue;
+                }
+
+                NotificacionSistema::create([
+                    'user_id' => $idUsuario,
+                    'lote_id' => $lote->id_lote,
+                    'tipo' => 'mantenimiento_sugerido',
+                    'titulo' => "Clima: mantenimiento sugerido en {$nombreLote}",
+                    'mensaje' => count($maquinarias).' máquina(s) al 90% o más del umbral.'
+                        .($diaApto ? ' Día apto: '.$diaApto->format('d/m/Y').'.' : '')
+                        .' Creá la orden para aprovechar el día no operativo.',
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::error('No se pudo notificar la sugerencia de mantenimiento', [
+                'lote_id' => $lote->id_lote,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Resuelve (accionada) las sugerencias pendientes del lote cuando la
+     * condicion ya no se cumple: la lista queda vacia o paso la ventana.
+     */
+    private function resolverSugerenciasMantenimiento(Lote $lote): void
+    {
+        NotificacionSistema::query()
+            ->where('lote_id', $lote->id_lote)
+            ->where('tipo', 'mantenimiento_sugerido')
+            ->where('accionada', false)
+            ->update([
+                'accionada' => true,
+                'accionada_at' => now(),
+            ]);
+    }
+
+    /**
+     * Primer dia apto para mantenimiento del detalle del pronostico.
+     */
+    private function primerDiaApto(array $dias): ?Carbon
+    {
+        foreach ($dias as $dia) {
+            if (empty($dia['apto_mantenimiento'])) {
+                continue;
+            }
+
+            $fecha = $dia['fecha'] ?? null;
+
+            if ($fecha instanceof Carbon) {
+                return $fecha->copy();
+            }
+
+            if ($fecha) {
+                return Carbon::parse((string) $fecha);
+            }
+        }
+
+        return null;
     }
 
     /**

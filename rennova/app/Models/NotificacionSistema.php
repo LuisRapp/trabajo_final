@@ -16,6 +16,7 @@ class NotificacionSistema extends Model
     protected $fillable = [
         'user_id',
         'mantenimiento_id',
+        'lote_id',
         'tipo',
         'titulo',
         'mensaje',
@@ -43,6 +44,11 @@ class NotificacionSistema extends Model
     public function mantenimiento(): BelongsTo
     {
         return $this->belongsTo(Mantenimiento::class, 'mantenimiento_id', 'id_mantenimiento');
+    }
+
+    public function lote(): BelongsTo
+    {
+        return $this->belongsTo(Lote::class, 'lote_id', 'id_lote');
     }
 
     // Scopes

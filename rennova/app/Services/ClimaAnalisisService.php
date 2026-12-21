@@ -20,6 +20,12 @@ class ClimaAnalisisService
     const UMBRAL_NUBOSIDAD = 60; // %
 
     /**
+     * Códigos WMO de Open-Meteo que indican tormenta: un día con estos códigos
+     * no es apto para mantenimiento aunque llueva poco.
+     */
+    const CODIGOS_TORMENTA = [95, 96, 97, 99];
+
+    /**
      * Mapeo de Días Inactivos
      *
      * Reglas clave para reducir falsos positivos:
@@ -47,6 +53,7 @@ class ClimaAnalisisService
             ?? [];
         $vientosMax = $pronostico['daily']['wind_speed_10m_max'] ?? [];
         $et0s = $pronostico['daily']['et0_fao_evapotranspiration'] ?? [];
+        $weatherCodes = $pronostico['daily']['weather_code'] ?? [];
 
         $climaConfig = app(ClimaConfiguracionService::class);
         $umbralLluvia = (float) $climaConfig->valor('umbral_lluvia_mm', self::UMBRAL_LLUVIA);
@@ -56,6 +63,7 @@ class ClimaAnalisisService
         $secadoEt0 = (float) $climaConfig->valor('secado_et0_mm', 4);
         $umbralMadrugada = (float) $climaConfig->valor('lluvia_madrugada_mm', 2);
         $umbralDiurna = (float) $climaConfig->valor('lluvia_diurna_mm', 5);
+        $mantenimientoLluviaMax = (float) $climaConfig->valor('mantenimiento_lluvia_max_mm', 25);
 
         $horas = $pronostico['hourly']['time'] ?? [];
         $precipitacionHoraria = $pronostico['hourly']['precipitation'] ?? [];
@@ -63,6 +71,8 @@ class ClimaAnalisisService
         $diasDetalle = [];
         $diaCeroIndex = null;
         $totalDiasPerdidos = 0;
+        $totalDiasAptos = 0;
+        $diaApto = null;
 
         // Pre-procesar lluvia por franjas para evitar O(n^2)
         $lluviaPorFecha = [];
@@ -134,11 +144,13 @@ class ClimaAnalisisService
             // Analizar estado del día
             $estado = 'OPERATIVO';
             $razon = null;
+            $origenInactivo = null;
 
             // 0. Verificar si es fin de semana (NO cuenta como día perdido, solo es no laboral)
             if ($esFinDeSemana && ! $ignorarFinDeSemana) {
                 $estado = 'INACTIVO';
                 $razon = 'Fin de semana (no laboral)';
+                $origenInactivo = 'no_laboral';
                 // NO incrementar totalDiasPerdidos - los fines de semana no generan déficit
             }
             // 1. Lluvia real en ventana operativa
@@ -147,6 +159,7 @@ class ClimaAnalisisService
                 $razon = ($madrugada > 2)
                     ? "Barro por lluvia de madrugada ({$madrugada} mm)"
                     : 'Lluvia diurna activa';
+                $origenInactivo = 'lluvia';
 
                 if ($diaCeroIndex === null) {
                     $diaCeroIndex = $posicion;
@@ -163,12 +176,30 @@ class ClimaAnalisisService
                 elseif ($saturacionAlta && $cloudCover > $umbralNubosidad && ! $secadoActivo && $lluviaRealAyer) {
                     $estado = 'INACTIVO';
                     $razon = 'Saturación alta + nubosidad + poco viento';
+                    $origenInactivo = 'barro';
 
                     if ($diaCeroIndex === null) {
                         $diaCeroIndex = $posicion;
                     }
 
                     $totalDiasPerdidos++;
+                }
+            }
+
+            // Día apto para mantenimiento: barro (sin lluvia fuerte ese día) o
+            // lluvia moderada (bajo el tope y sin tormenta). El fin de semana
+            // no cuenta.
+            $esTormenta = in_array((int) ($weatherCodes[$index] ?? 0), self::CODIGOS_TORMENTA, true);
+            $aptoMantenimiento = false;
+            if ($estado === 'INACTIVO' && $origenInactivo !== 'no_laboral') {
+                $aptoMantenimiento = $origenInactivo === 'barro'
+                    || ($origenInactivo === 'lluvia' && $mm < $mantenimientoLluviaMax && ! $esTormenta);
+            }
+
+            if ($aptoMantenimiento) {
+                $totalDiasAptos++;
+                if ($diaApto === null) {
+                    $diaApto = $fecha->copy();
                 }
             }
 
@@ -187,6 +218,8 @@ class ClimaAnalisisService
                 'saturacion_index' => round($saturacionIndex, 2),
                 'estado' => $estado,
                 'razon' => $razon,
+                'weather_code' => $weatherCodes[$index] ?? null,
+                'apto_mantenimiento' => $aptoMantenimiento,
                 'index' => $posicion,
             ];
         }
@@ -227,6 +260,8 @@ class ClimaAnalisisService
         return [
             'dias_detalle' => $diasDetalle,
             'total_dias_perdidos' => $totalDiasPerdidos,
+            'total_dias_aptos_mantenimiento' => $totalDiasAptos,
+            'dia_apto_mantenimiento' => $diaApto,
             'volumen_riesgo' => round($volumenRiesgo, 2),
             'meta_diaria' => $metaDiaria,
             'meta_fuente' => $meta['fuente'],

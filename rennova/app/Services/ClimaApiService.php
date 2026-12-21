@@ -28,7 +28,7 @@ class ClimaApiService
         $params = [
             'latitude' => $lote->latitud,
             'longitude' => $lote->longitud,
-            'daily' => 'precipitation_sum,cloudcover_mean,wind_speed_10m_max,et0_fao_evapotranspiration',
+            'daily' => 'precipitation_sum,cloudcover_mean,wind_speed_10m_max,et0_fao_evapotranspiration,weather_code',
             'hourly' => 'precipitation',
             'timezone' => self::TIMEZONE,
             // El dia anterior es necesario para calcular la saturacion y el
@@ -66,7 +66,7 @@ class ClimaApiService
         $params = [
             'latitude' => $lote->latitud,
             'longitude' => $lote->longitud,
-            'daily' => 'precipitation_sum,cloud_cover_mean,wind_speed_10m_max,et0_fao_evapotranspiration',
+            'daily' => 'precipitation_sum,cloud_cover_mean,wind_speed_10m_max,et0_fao_evapotranspiration,weather_code',
             'hourly' => 'precipitation',
             'timezone' => self::TIMEZONE,
             'start_date' => $startDate,
@@ -101,7 +101,7 @@ class ClimaApiService
         $params = [
             'latitude' => $lote->latitud,
             'longitude' => $lote->longitud,
-            'daily' => 'precipitation_sum,cloudcover_mean,wind_speed_10m_max,et0_fao_evapotranspiration',
+            'daily' => 'precipitation_sum,cloudcover_mean,wind_speed_10m_max,et0_fao_evapotranspiration,weather_code',
             'hourly' => 'precipitation',
             'timezone' => self::TIMEZONE,
             'past_days' => $pastDays,

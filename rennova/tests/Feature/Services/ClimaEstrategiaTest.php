@@ -10,6 +10,7 @@ function analisisConLluviaHoy(int $diasOperativos, float $riesgo, int $diasPerdi
     return [
         'volumen_riesgo' => $riesgo,
         'total_dias_perdidos' => $diasPerdidos,
+        'total_dias_aptos_mantenimiento' => 1,
         'dias_operativos_previos' => 0,
         'dias_operativos_posterior' => $diasOperativos,
         'total_dias_operativos' => $diasOperativos,
@@ -70,7 +71,7 @@ it('recomienda mantenimiento en un dia sin ventana cuando hay una maquina cerca 
         ->and($estrategia['datos_calculados']['maquinarias_mantenimiento'][0]['nombre'])->toBe($maquina->modelo);
 });
 
-it('incluye las maquinas con orden abierta en el plan de recuperacion', function () {
+it('no incluye las maquinas con orden abierta en el plan de recuperacion', function () {
     $lote = Lote::factory()->create();
     $maquina = Maquinaria::factory()->create(['toneladas_acumuladas' => 100, 'umbral_toneladas' => 1000]);
     $lote->maquinarias()->attach($maquina->id_maquinaria);
@@ -79,8 +80,7 @@ it('incluye las maquinas con orden abierta en el plan de recuperacion', function
 
     $estrategia = app(ClimaEstrategiaService::class)->determinarEstrategia($lote, analisisConLluviaHoy(4, 300));
 
-    expect($estrategia['datos_calculados']['maquinarias_mantenimiento'])->toHaveCount(1)
-        ->and($estrategia['datos_calculados']['maquinarias_mantenimiento'][0]['motivo'])->toContain('orden');
+    expect($estrategia['datos_calculados']['maquinarias_mantenimiento'])->toBe([]);
 });
 
 it('no sugiere mantenimiento si el ultimo cierre del mismo dia ya tiene el odometro actual', function () {
@@ -103,6 +103,35 @@ it('no sugiere mantenimiento si el ultimo cierre del mismo dia ya tiene el odome
     ]);
 
     $estrategia = app(ClimaEstrategiaService::class)->determinarEstrategia($lote, analisisConLluviaHoy(4, 300));
+
+    expect($estrategia['datos_calculados']['maquinarias_mantenimiento'])->toBe([]);
+});
+
+it('no sugiere mantenimiento con un solo dia no operativo', function () {
+    $lote = Lote::factory()->create();
+    $maquina = Maquinaria::factory()->create([
+        'toneladas_acumuladas' => 950,
+        'umbral_toneladas' => 1000,
+    ]);
+    $lote->maquinarias()->attach($maquina->id_maquinaria);
+
+    $estrategia = app(ClimaEstrategiaService::class)->determinarEstrategia($lote, analisisConLluviaHoy(4, 300, 1));
+
+    expect($estrategia['datos_calculados']['maquinarias_mantenimiento'])->toBe([]);
+});
+
+it('no sugiere mantenimiento cuando no hay ningun dia apto', function () {
+    $lote = Lote::factory()->create();
+    $maquina = Maquinaria::factory()->create([
+        'toneladas_acumuladas' => 950,
+        'umbral_toneladas' => 1000,
+    ]);
+    $lote->maquinarias()->attach($maquina->id_maquinaria);
+
+    $analisis = analisisConLluviaHoy(4, 300, 2);
+    $analisis['total_dias_aptos_mantenimiento'] = 0;
+
+    $estrategia = app(ClimaEstrategiaService::class)->determinarEstrategia($lote, $analisis);
 
     expect($estrategia['datos_calculados']['maquinarias_mantenimiento'])->toBe([]);
 });

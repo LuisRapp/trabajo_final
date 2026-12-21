@@ -131,6 +131,11 @@ Route::middleware(['auth'])->group(function () {
         return view('programar-mantenimiento.index', ['notificacionId' => $notificacionId ?? null]);
     })->middleware(['permission:ver-mantenimientos'])->name('programar-mantenimiento');
 
+    // Sugerencias de mantenimiento por clima: lista de maquinas para crear la orden
+    Route::get('/sugerencias-mantenimiento/{notificacionId}', function ($notificacionId) {
+        return view('sugerencias-mantenimiento.index', ['notificacionId' => $notificacionId]);
+    })->middleware(['permission:ver-mantenimientos'])->name('sugerencias-mantenimiento');
+
     // Configuración de Kits de Mantenimiento Preventivo (UI original)
     Route::view('/kits-mantenimiento', 'kits-mantenimiento.index')->middleware(['permission:ver-kits-mantenimiento'])->name('kits-mantenimiento.index');
 

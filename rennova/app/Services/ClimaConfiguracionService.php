@@ -26,6 +26,7 @@ class ClimaConfiguracionService
         'aumento_maximo_pct',
         'forecast_dias',
         'mantenimiento_umbral_pct',
+        'mantenimiento_lluvia_max_mm',
     ];
 
     /**

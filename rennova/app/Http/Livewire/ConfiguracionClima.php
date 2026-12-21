@@ -28,7 +28,9 @@ class ConfiguracionClima extends Component
 
     public $forecast_dias = 7;
 
-    public $mantenimiento_umbral_pct = 80;
+    public $mantenimiento_umbral_pct = 90;
+
+    public $mantenimiento_lluvia_max_mm = 25;
 
     public function mount(): void
     {
@@ -55,6 +57,7 @@ class ConfiguracionClima extends Component
             'aumento_maximo_pct' => 'required|numeric|min:0|max:100',
             'forecast_dias' => 'required|integer|min:1|max:16',
             'mantenimiento_umbral_pct' => 'required|numeric|min:0|max:100',
+            'mantenimiento_lluvia_max_mm' => 'required|numeric|min:0',
         ];
     }
 
@@ -113,6 +116,7 @@ class ConfiguracionClima extends Component
             'aumento_maximo_pct' => $this->aumento_maximo_pct,
             'forecast_dias' => $this->forecast_dias,
             'mantenimiento_umbral_pct' => $this->mantenimiento_umbral_pct,
+            'mantenimiento_lluvia_max_mm' => $this->mantenimiento_lluvia_max_mm,
         ];
     }
 

@@ -10,6 +10,7 @@ use App\Models\PropuestaCompraMantenimientoInsumo;
 use App\Models\TipoMantenimiento;
 use App\Models\Usuario;
 use App\Services\ClimaDecisionService;
+use App\Services\ProcesoMantenimientoService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -269,4 +270,34 @@ test('no genera orden si el ultimo cierre del mismo dia ya tiene el odometro act
             ->where('estado', 'programado')
             ->count()
     )->toBe(0);
+});
+
+test('crearOrdenSugerida crea la orden preventiva en el dia apto', function () {
+    $maquinaria = Maquinaria::factory()->create([
+        'estado' => 'asignada',
+        'umbral_toneladas' => 1000,
+        'toneladas_acumuladas' => 950,
+    ]);
+
+    $resultado = app(ProcesoMantenimientoService::class)
+        ->crearOrdenSugerida($maquinaria->id_maquinaria, '2026-12-23');
+
+    expect($resultado['generada'])->toBeTrue()
+        ->and($resultado['programacion']['fecha_programada']->toDateString())->toBe('2026-12-23')
+        ->and($resultado['mantenimiento']->estado)->toBe('programado');
+});
+
+test('crearOrdenSugerida no duplica cuando ya hay una orden abierta', function () {
+    $maquinaria = Maquinaria::factory()->create([
+        'estado' => 'asignada',
+        'umbral_toneladas' => 1000,
+        'toneladas_acumuladas' => 950,
+    ]);
+    Mantenimiento::factory()->programado()->create(['id_maquinaria' => $maquinaria->id_maquinaria]);
+
+    $resultado = app(ProcesoMantenimientoService::class)
+        ->crearOrdenSugerida($maquinaria->id_maquinaria, '2026-12-23');
+
+    expect($resultado['generada'])->toBeFalse()
+        ->and($resultado['motivo'])->toBe('orden_abierta');
 });
