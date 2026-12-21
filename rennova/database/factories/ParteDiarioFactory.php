@@ -22,7 +22,7 @@ class ParteDiarioFactory extends Factory
             'id_lote' => Lote::factory(),
             'fecha' => $this->faker->dateTimeBetween('-6 months', 'now'),
             'es_dia_caido' => $this->faker->boolean(15),
-            'observaciones' => $this->faker->optional()->sentence(10),
+            'observaciones' => $this->faker->optional()->text(100),
             'costo_mano_obra' => $costoManoObra,
             'costo_insumos' => $costoInsumos,
             'costo_maquinaria' => $costoMaquinaria,
