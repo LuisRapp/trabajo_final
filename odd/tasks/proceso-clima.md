@@ -20,8 +20,8 @@ Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test
 | T3 | S3 | inline | hecho | `056be4b` |
 | T4 | S4 | inline | hecho | `056be4b` |
 | T5 | S5 | inline | hecho | `b81c6f7` |
-| T6 | S2–S4 (diseño) | inline | hecho | — |
-| T7 | deuda (D8/D10/D13/SelectorLote) | inline | hecho | — |
+| T6 | S2–S4 (diseño) | inline | hecho | `ffaaa5a` |
+| T7 | deuda (D8/D10/D13/SelectorLote) | inline | hecho | `fec60b7` |
 
 ## Log
 
