@@ -64,9 +64,9 @@ it('normaliza el nombre de la tarea programada', function () {
 it('normaliza el comando aunque venga con argumentos', function () {
     $servicio = app(EjecucionAutomatizacionService::class);
 
-    $evento = crearTareaProgramada("'php artisan clima:analizar --dias=7'");
+    $evento = crearTareaProgramada("'php artisan clima:decisiones --lote=1'");
 
-    expect($servicio->comandoDe($evento))->toBe('clima:analizar');
+    expect($servicio->comandoDe($evento))->toBe('clima:decisiones');
 });
 
 it('el estado de procesos muestra la ultima ejecucion', function () {

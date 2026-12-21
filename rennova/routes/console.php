@@ -25,7 +25,7 @@ try {
     // Sin base de datos: valores por defecto.
 }
 
-// Verificación de umbrales de mantenimiento - Diariamente a las 06:30 (después de clima:analizar de las 06:00)
+// Verificación de umbrales de mantenimiento - Diariamente a las 06:30
 Schedule::command('mantenimiento:check-umbrales')
     ->cron($cronUmbrales)
     ->withoutOverlapping(10)
@@ -45,17 +45,6 @@ Schedule::command('clima:decisiones')
     })
     ->onSuccess(function () {
         \Log::info('Tarea de clima completada: clima:decisiones');
-    });
-
-// Análisis de riesgo climático - Diariamente a las 6:00 AM
-Schedule::command('clima:analizar --dias=7')
-    ->dailyAt('06:00')
-    ->withoutOverlapping(10)
-    ->onFailure(function () {
-        \Log::error('Tarea de riesgo climático fallida: clima:analizar');
-    })
-    ->onSuccess(function () {
-        \Log::info('Tarea de riesgo climático completada: clima:analizar');
     });
 
 // Sincronizacion de clima real (historico) - Diariamente a las 00:30 AM

@@ -124,7 +124,6 @@ El cron del contenedor ejecuta `schedule:run` cada minuto. Estas son las tareas:
 | Comando | Frecuencia | Qué hace |
 |---|---|---|
 | `clima:real` | Diaria 00:30 | Sincroniza clima real (histórico) |
-| `clima:analizar --dias=7` | Diaria 06:00 | Análisis de riesgo climático |
 | `clima:decisiones` | Cada 6 horas | Decisiones climáticas por lote |
 | `mantenimiento:check-umbrales` | Diaria 06:30 | Genera órdenes de mantenimiento al superarse el umbral de toneladas |
 | `mantenimiento:check-programados` | Cada 4 horas | Marca vencidos y notifica |

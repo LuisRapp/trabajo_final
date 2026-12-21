@@ -26,7 +26,7 @@ El monitoreo de los tres procesos está disponible en la pantalla **Estado de pr
 ### 1️⃣ Verificación de Umbrales de Mantenimiento
 ```
 Comando: mantenimiento:check-umbrales
-Frecuencia: Diariamente a las 06:30 (después de clima:analizar de las 06:00)
+Frecuencia: Diariamente a las 06:30
 Descripción: Verifica si la maquinaria supera sus umbrales de toneladas acumuladas y genera automáticamente órdenes de mantenimiento preventivo
 ```
 
@@ -66,27 +66,7 @@ Descripción: Analiza el clima actual y genera recomendaciones operativas inteli
 
 ---
 
-### 3️⃣ Análisis de Riesgo Climático (7 días)
-```
-Comando: clima:analizar --dias=7
-Frecuencia: Diariamente a las 6:00 AM
-Descripción: Analiza pronóstico climático de 7 días usando Open-Meteo API
-```
-
-**¿Qué hace?**
-- Consulta Open-Meteo API para pronóstico a 7 días
-- Calcula costo de oportunidad por días de lluvia
-- Analiza impacto en producción forestal
-- Genera alertas de riesgo climático
-- Registra análisis en base de datos
-
-**Archivos:**
-- Comando: `app/Console/Commands/AnalizarRiesgoClimatico.php`
-- Configuración: `routes/console.php`
-
----
-
-### 4️⃣ Verificación de Mantenimientos Programados
+### 3️⃣ Verificación de Mantenimientos Programados
 ```
 Comando: mantenimiento:check-programados
 Frecuencia: Cada 4 horas
@@ -105,7 +85,7 @@ Descripción: Verifica mantenimientos programados para hoy, envía recordatorios
 
 ---
 
-### 5️⃣ Sincronización de Clima Real (histórico)
+### 4️⃣ Sincronización de Clima Real (histórico)
 ```
 Comando: clima:real
 Frecuencia: Diariamente a las 00:30
@@ -171,7 +151,7 @@ Se ejecuta automáticamente cuando el contenedor está activo.
 ```php
 // routes/console.php
 
-// Tarea 1: Mantenimiento - Diariamente 06:30 (después de clima:analizar)
+// Tarea 1: Mantenimiento - Diariamente 06:30
 Schedule::command('mantenimiento:check-umbrales')
     ->dailyAt('06:30')
     ->withoutOverlapping(10)
@@ -185,21 +165,14 @@ Schedule::command('clima:decisiones')
     ->onFailure(fn() => Log::error('...'))
     ->onSuccess(fn() => Log::info('...'));
 
-// Tarea 3: Análisis Riesgo - Diariamente 6:00 AM
-Schedule::command('clima:analizar --dias=7')
-    ->dailyAt('06:00')
-    ->withoutOverlapping(10)
-    ->onFailure(fn() => Log::error('...'))
-    ->onSuccess(fn() => Log::info('...'));
-
-// Tarea 4: Chequeo Programados - Cada 4 horas
+// Tarea 3: Chequeo Programados - Cada 4 horas
 Schedule::command('mantenimiento:check-programados')
     ->everyFourHours()
     ->withoutOverlapping(5)
     ->onFailure(fn() => Log::error('...'))
     ->onSuccess(fn() => Log::info('...'));
 
-// Tarea 5: Clima Real - Diariamente 00:30
+// Tarea 4: Clima Real - Diariamente 00:30
 Schedule::command('clima:real')
     ->dailyAt('00:30')
     ->withoutOverlapping(10)
@@ -222,9 +195,6 @@ php artisan mantenimiento:check-umbrales --maquinaria=1
 
 # Ejecutar análisis de clima para lote específico
 php artisan clima:decisiones --lote=1
-
-# Ejecutar análisis de riesgo (7 días)
-php artisan clima:analizar --dias=7
 
 # Sincronizar clima real del día anterior
 php artisan clima:real
@@ -253,7 +223,6 @@ Ejemplo de log:
 
 ```
 [2025-12-05 00:30:12] local.INFO: Tarea de clima real completada: clima:real
-[2025-12-05 06:00:22] local.INFO: Tarea de clima completada: clima:analizar
 [2025-12-05 06:30:15] local.INFO: Tarea de mantenimiento completada: mantenimiento:check-umbrales
 [2025-12-05 06:30:16] local.INFO:  Orden creada - Maquinaria ID: 5 - Toneladas: 1200/1000
 ```
@@ -303,7 +272,6 @@ Ejemplo de log:
 ```timeline
 00:30 AM  → clima:real                          (Diario)
 04:00 AM  → mantenimiento:check-programados     (Cada 4h)
-06:00 AM  → clima:analizar                      (Diario)
 06:00 AM  → clima:decisiones                    (Cada 6h)
 06:30 AM  → mantenimiento:check-umbrales        (Diario, después del clima)
 08:00 AM  → mantenimiento:check-programados     (Cada 4h)

@@ -54,14 +54,6 @@ class EstadoProcesosService
                 'editable' => false,
             ],
             [
-                'nombre' => 'Análisis de riesgo de lluvia',
-                'descripcion' => 'Reporte diario de riesgo de lluvia por lote.',
-                'comando' => 'clima:analizar',
-                'cron' => '0 6 * * *',
-                'proximo' => $this->proximaEjecucion('0 6 * * *'),
-                'editable' => false,
-            ],
-            [
                 'nombre' => 'Sincronización del clima observado',
                 'descripcion' => 'Guarda el clima real del día anterior por lote.',
                 'comando' => 'clima:real',

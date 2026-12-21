@@ -59,16 +59,16 @@ Estado del trabajo validado al cierre de F8: `php artisan test` = **711 passed, 
 `InventarioService` (registrarSalida/registrarEntrada), `EmpleadoPagoService` (generarRecibo/liquidarTodos), `PartesDiariosService::guardar`, `VentaService` (registrarVenta/darDeBaja/editarVenta). ~1 h mecanico.
 
 ### D8. N+1 y colecciones en memoria
-- `AnalizarRiesgoClimatico::calcularCostoEstructuralDiario`: por lote carga TODOS los empleados activos y maquinarias alquiladas.
+- `ClimaAnalisisService::calcularCostoEstructuralDiario`: por lote carga TODOS los empleados activos y maquinarias alquiladas.
 - `EmpleadoPagoService::calcularPagoRango`: `exists()` por cada parte diario del rango.
 - `MantenimientoService::obtenerInsumosParaCierre`: 2 consultas por insumo.
 - `PartesDiariosService::buscarJornalVigente`: consulta por empleado dentro del bucle. ~2-3 h.
 
-### D9. Regla climatica duplicada y calculo hardcodeado
-`AnalizarRiesgoClimatico`: `const UMBRAL_LLUVIA` duplicada con `ClimaDecisionService` y estimacion "10 tn/dia" hardcodeada. ~30 min.
+### D9. Regla climatica duplicada y calculo hardcodeado — RESUELTA (fix/proceso-clima)
+Se retiro el comando `AnalizarRiesgoClimatico` redundante; la constante `UMBRAL_LLUVIA` duplicada desaparecio con el. El umbral canonico queda en `ClimaAnalisisService` + `config/clima.php` (`umbral_lluvia_mm`).
 
 ### D10. Tamanos/metodos > 80 lineas y servicios con multiples responsabilidades
-- `AnalizarDecisionesClimaticas::handle`, `AnalizarRiesgoClimatico::handle`, `EmpleadoPagoService::calcularPagoRango` (~90).
+- `AnalizarDecisionesClimaticas::handle`, `EmpleadoPagoService::calcularPagoRango` (~90).
 - `MantenimientoService` (~600 lineas): candidato a `MantenimientoCierreService` / `MantenimientoConsultaService`. Refactor estructural futuro; no urgente.
 
 ### D11. Menores

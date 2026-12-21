@@ -1,0 +1,30 @@
+# Proceso climático automatizado
+
+Objetivo: cerrar el loop del proceso climático (medir acierto, hacer visible el valor) y mejorar su eficiencia de fondo sin cambiar su diseño: fallo-open, caché, persistencia con fuente, y los comandos `clima:real` (00:30), `clima:decisiones` (cada 6h) y `clima:analizar` (06:00, a retirar por redundante).
+Rama: `fix/proceso-clima` · Entrega: `ask-on-risk` · Runner: `php artisan test`
+
+## Specs
+
+- **S1 — Retirar `clima:analizar`.** El comando es redundante con `clima:decisiones`: hace su propia llamada a Open-Meteo (`daily=precipitation_sum`), no persiste nada y su notificación está comentada. Se elimina el comando, sus tests, su registro en `routes/console.php` y su fila en `EstadoProcesosService::procesos()`. Se elimina la constante `UMBRAL_LLUVIA` duplicada (D9). `mantenimiento:check-umbrales` no consume su salida, así que nada se rompe.
+- **S2 — Métrica de precisión del pronóstico.** `ClimaAnalisisService::tasaAcierto($lote, $dias = 30)` compara `estado_pronostico` contra `estado_real` ya persistidos, normalizando a "trabajable" (`OPERATIVO`/`OPERATIVO_CONDICIONAL`) vs "no trabajable" (`INACTIVO`), excluyendo fines de semana. Devuelve `{aciertos, total, porcentaje}`; con `total === 0` devuelve `porcentaje = null`. La tarjeta muestra la línea *"Precisión del pronóstico (30 días): 82%"* solo si hay muestra.
+- **S3 — Costo de un día caído visible.** La tarjeta muestra "Costo de un día caído: $X" usando `ClimaAnalisisService::calcularCostoEstructuralDiario($lote)` (número real: mano de obra + maquinaria alquilada). No se inventa ahorro ni toneladas recuperadas.
+- **S4 — Fallo-open claro y consistente.** Si la API falla, la tarjeta del dashboard no desaparece: muestra "Sin datos de clima — se asume operativo" con la fuente `fallback`, alineada con el parte diario. El fallo-open (no bloquear) se mantiene; lo que cambia es que se avisa.
+- **S5 — Mantenimiento y clima con la misma regla (D13).** `ProcesoMantenimientoService::resolverFechaProgramadaPorClima` deja de re-derivar la lluvia con `ClimaAnalisisService::UMBRAL_LLUVIA` hardcodeado y `str_contains($razon, 'lluvia')`. Consume el `estado` que ya calculó `mapearDiasInactivos` (INACTIVO = lluvia/barro) y el umbral configurable `umbral_lluvia_mm`.
+
+## Tasks
+
+| ID | Specs | Ruta | Estado | Evidencia |
+|---|---|---|---|---|
+| T1 | S1 | inline | hecho | — |
+| T2 | S2 | inline | pendiente | — |
+| T3 | S3 | inline | pendiente | — |
+| T4 | S4 | inline | pendiente | — |
+| T5 | S5 | inline | pendiente | — |
+
+## Log
+
+- **L1** (2026-12-21, verbatim): "podrias correr vos tu auditoria? me interesa que se note realmente el valor de este proceso y mejorar su eficiencia de fondo porque nose cuanto mas puede crecer el sistema, el proceso necesita cerrrar ese loop. lo de medir aciertos es discutible nose cuanto conviene agregarlo, en el punto 2 de costo evitado/tn recuperadas tenes razon y lo del ultimo punto 3, fijate si realmente vale la pena y le mandamos."
+- **L2** (2026-12-21, verbatim): "podrias leer lo que te falto? y despues hacemos juntos el plan de correccion?"
+- **L3** (2026-12-21, verbatim): "Mandale, hagamos ese plan"
+- **L4** (2026-12-21). Plan acordado en 4 bloques, orden 1→2→3→4: (1) retirar `clima:analizar` + D9; (2) métrica de acierto (solo por estado, datos ya guardados); (3) costo estructural visible + fail-open claro; (4) D13 (mantenimiento consume la regla canónica de clima). Postergado: botones de acción, snapshot por lead-time, rate-limit/backoff. La frecuencia de `clima:decisiones` queda como decisión pendiente, no se toca.
+- **L5** (2026-12-21). T1: retirado `AnalizarRiesgoClimatico` (comando + 4 tests), registro en `routes/console.php` y fila en `EstadoProcesosService::procesos()`. `EjecucionAutomatizacionTest` reusó `clima:decisiones --lote=1` como ejemplo. Docs alineados (`TAREAS_PROGRAMADAS_SCHEDULER.md`, `DEUDA_TECNICA.md` D9 resuelta/D8/D10, `GUIA_DESPLIEGUE_PRODUCCION.md`). Los docs de diseño congelados (`2.-Análisis`, `3.-Diseño`) quedan sin tocar por ser entregables históricos. Verificado: 153 passed, 2 skipped en clima/mantenimiento/procesos.
