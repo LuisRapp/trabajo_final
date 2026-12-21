@@ -17,7 +17,7 @@ suite completa.
 | Tests totales | 1013 | 1013 |
 | Pasan | 1004 | **1006** |
 | Salteados | 9 | **7** |
-| Assertions | 2.348 | 2.351 |
+| Assertions | 2.350 | 2.351 |
 | Duración | ~273 s | ~374 s |
 | Cobertura de `app/` | **75,6 % statements** (8.449/11.177) | — |
 | CI | GitHub Actions en `push` y `pull_request` a `develop`/`main` | igual |
@@ -133,15 +133,17 @@ archivo cubre una pieza (un servicio, un componente Livewire).
 
 | Carpeta | Tests | Assertions | Qué cubre |
 |---|---:|---:|---|
-| `tests/Unit` | 12 | 33 | Lógica pura sin base de datos y mensajes de error |
-| `tests/Feature/Services` | 123 | 316 | Reglas de negocio de los servicios, con base real |
+| `tests/Unit` | 12 | 35 | Lógica pura sin base de datos y mensajes de error |
+| `tests/Feature/Services` | 141 | 349 | Reglas de negocio de los servicios, con base real |
 | `tests/Feature/Livewire` | 599 | 1.446 | Componentes Livewire: render, acciones, validación, permisos |
 | `tests/Feature/Ui` | 30 | 148 | Componentes de UI reutilizables (combobox, diálogos, pestañas) |
 | `tests/Feature/Auth` | 18 | 36 | Login, registro, verificación, reset, 2FA |
 | `tests/Feature/Settings` | 11 | 21 | Perfil, password y 2FA |
 | `tests/Feature/Seeders` | 8 | 18 | Roles/permisos y catálogo de cuadrillas |
+| `tests/Feature/Commands` | 4 | 8 | Comando Artisan (análisis de riesgo climático) |
+| `tests/Feature/Notifications` | 3 | 6 | Notificación por mail (mantenimiento creado) |
 | `tests/Feature` (raíz) | 187 | 283 | Comandos, controladores, smoke de pantallas, esquema, PDFs, reportes |
-| **Total** | **988** | **2.301** | |
+| **Total** | **1013** | **2.350** | |
 
 Los tests de `Feature` (raíz) incluyen piezas transversales:
 
@@ -509,6 +511,6 @@ log.
 
 ---
 
-_Medición final: SQLite 1004 passed / 9 skipped / 2.348 assertions / ~273 s;
+_Medición final: SQLite 1004 passed / 9 skipped / 2.350 assertions / ~273 s;
 PostgreSQL 1006 passed / 7 skipped / 2.351 assertions / ~374 s; cobertura
 75,59 % de statements._
