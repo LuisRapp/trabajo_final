@@ -100,7 +100,8 @@ class MantenimientoService
      * una falla y no tiene kit asociado, así que nunca genera compra.
      *
      * Ejecuta dentro de una transacción. Solo órdenes en estado 'programado'
-     * pueden aprobarse.
+     * pueden aprobarse, y la maquinaria no puede tener otra orden abierta
+     * (programado, en curso o vencido).
      *
      * @param  int  $mantenimientoId  Identificador de la orden a aprobar
      * @return array{success: bool, mantenimiento?: \App\Models\Mantenimiento, compra_generada?: bool, message?: string}
@@ -115,6 +116,17 @@ class MantenimientoService
                     return [
                         'success' => false,
                         'message' => 'Solo se pueden aprobar órdenes en estado "programado"',
+                    ];
+                }
+
+                if (Mantenimiento::query()
+                    ->where('id_maquinaria', $mantenimiento->id_maquinaria)
+                    ->where('id_mantenimiento', '!=', $mantenimiento->id_mantenimiento)
+                    ->abiertas()
+                    ->exists()) {
+                    return [
+                        'success' => false,
+                        'message' => 'La maquinaria ya tiene otra orden de mantenimiento abierta. Complete o reprograme esa orden antes de aprobar esta.',
                     ];
                 }
 

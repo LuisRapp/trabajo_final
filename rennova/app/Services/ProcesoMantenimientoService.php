@@ -343,7 +343,7 @@ class ProcesoMantenimientoService
     {
         return Mantenimiento::query()
             ->where('id_maquinaria', $maquinaria->id_maquinaria)
-            ->whereIn('estado', ['programado', 'en curso'])
+            ->abiertas()
             ->exists();
     }
 

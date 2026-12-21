@@ -112,6 +112,26 @@ test('check-umbrales no genera orden cuando ya existe una orden abierta', functi
     )->toBe(1);
 });
 
+test('check-umbrales no genera orden cuando la maquinaria tiene una orden vencida', function () {
+    $maquinaria = Maquinaria::factory()->create([
+        'estado' => 'disponible',
+        'umbral_toneladas' => 1000,
+        'toneladas_acumuladas' => 1500,
+    ]);
+
+    Mantenimiento::factory()->vencido()->create([
+        'id_maquinaria' => $maquinaria->id_maquinaria,
+    ]);
+
+    $this->artisan('mantenimiento:check-umbrales')->assertExitCode(0);
+
+    expect(
+        Mantenimiento::query()
+            ->where('id_maquinaria', $maquinaria->id_maquinaria)
+            ->count()
+    )->toBe(1);
+});
+
 test('check-umbrales no genera orden por debajo del umbral', function () {
     $maquinaria = Maquinaria::factory()->create([
         'estado' => 'disponible',
@@ -294,6 +314,21 @@ test('crearOrdenSugerida no duplica cuando ya hay una orden abierta', function (
         'toneladas_acumuladas' => 950,
     ]);
     Mantenimiento::factory()->programado()->create(['id_maquinaria' => $maquinaria->id_maquinaria]);
+
+    $resultado = app(ProcesoMantenimientoService::class)
+        ->crearOrdenSugerida($maquinaria->id_maquinaria, '2026-12-23');
+
+    expect($resultado['generada'])->toBeFalse()
+        ->and($resultado['motivo'])->toBe('orden_abierta');
+});
+
+test('crearOrdenSugerida rechaza la maquinaria con orden vencida', function () {
+    $maquinaria = Maquinaria::factory()->create([
+        'estado' => 'asignada',
+        'umbral_toneladas' => 1000,
+        'toneladas_acumuladas' => 950,
+    ]);
+    Mantenimiento::factory()->vencido()->create(['id_maquinaria' => $maquinaria->id_maquinaria]);
 
     $resultado = app(ProcesoMantenimientoService::class)
         ->crearOrdenSugerida($maquinaria->id_maquinaria, '2026-12-23');

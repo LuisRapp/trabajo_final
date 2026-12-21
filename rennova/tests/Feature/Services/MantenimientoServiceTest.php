@@ -30,6 +30,29 @@ test('aprobar mantenimiento no programado falla', function () {
     expect($mantenimiento->fresh()->estado)->toBe('en curso');
 });
 
+test('aprobar mantenimiento falla si la maquinaria tiene otra orden abierta', function (string $estadoOtra) {
+    $maquinaria = Maquinaria::factory()->create();
+    Mantenimiento::factory()->create([
+        'id_maquinaria' => $maquinaria->id_maquinaria,
+        'estado' => $estadoOtra,
+        'fecha_programada' => $estadoOtra === 'vencido'
+            ? now()->subDay()->toDateString()
+            : now()->addDay()->toDateString(),
+    ]);
+    $mantenimiento = Mantenimiento::factory()->programado()->create([
+        'id_maquinaria' => $maquinaria->id_maquinaria,
+    ]);
+
+    $resultado = app(MantenimientoService::class)->aprobarMantenimiento($mantenimiento->id_mantenimiento);
+
+    expect($resultado['success'])->toBeFalse();
+    expect($mantenimiento->fresh()->estado)->toBe('programado');
+})->with([
+    'otra programado' => ['programado'],
+    'otra en curso' => ['en curso'],
+    'otra vencido' => ['vencido'],
+]);
+
 test('aprobar mantenimiento genera orden de compra solo para insumos obligatorios faltantes', function () {
     $tipo = TipoMantenimiento::factory()->preventivo()->create();
     $maquinaria = Maquinaria::factory()->create();
