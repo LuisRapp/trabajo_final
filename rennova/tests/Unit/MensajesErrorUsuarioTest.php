@@ -3,6 +3,9 @@
 use App\Http\Livewire\Traits\MensajesErrorUsuario;
 use Illuminate\Support\Facades\Log;
 
+// Mockea la facade Log: necesita la aplicacion bootstrapeada en cualquier runner.
+uses(Tests\TestCase::class);
+
 it('returns user-friendly error message without raw exception text', function () {
     Log::shouldReceive('error')->once();
 

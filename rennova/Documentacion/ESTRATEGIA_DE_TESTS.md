@@ -484,7 +484,26 @@ detectan los tests (MSI). Es lento: al correr sobre una clase ejecuta la suite
 con cobertura; por eso queda como job manual (`workflow_dispatch`) y no en cada
 PR. El comando con `--min` permite fijar un piso si se quiere gate.
 
-La corrida local sobre una clase tarda varios minutos porque primero ejecuta la
+Primera corrida (`InsumoService`): 54 mutantes, 10 muertos, 10 supervivientes
+en código cubierto y 34 en líneas sin cubrir (sobre todo `listar` con `ILIKE`,
+que no se ejercita en SQLite). MSI total **18,5 %**; sobre código cubierto
+**50 %**.
+
+Segunda corrida (`VentaService`): 104 mutantes, 39 muertos, 62 supervivientes
+en código cubierto y 3 sin cubrir. MSI total **37,5 %**.
+
+Lectura: la cobertura de 75,6 % dice que los tests **ejecutan** el código; el
+MSI dice cuántos cambios detectan. Un 37,5 % en un servicio cubierto al 90,5 %
+muestra que las aserciones todavía pueden endurecerse (valores exactos, bordes,
+estados). Por eso la mutación queda como diagnóstico y no como gate del
+proyecto.
+
+La corrida también destapó una dependencia de orden en la suite:
+`tests/Unit/MensajesErrorUsuarioTest.php` mockeaba la facade `Log` sin declarar
+el `TestCase` de Laravel. En serie pasaba por el `app` residual de otros tests;
+en paralelo fallaba. Ahora declara `uses(Tests\TestCase::class)`.
+
+La corrida local sobre una clase tarda ~3 minutos porque primero ejecuta la
 suite con cobertura; el job manual de CI (`mutation`) publica el score en su
 log.
 
