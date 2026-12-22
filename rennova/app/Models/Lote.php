@@ -78,8 +78,9 @@ class Lote extends Model implements AuditableContract
     public function empleados()
     {
         // Pivote correcta para Asignación de Empleados a Lote
-        // Estructura esperada: lote_empleado(id_lote, id_empleado, timestamps)
+        // Estructura: lote_empleado(id_lote, id_empleado, es_encargado, timestamps)
         return $this->belongsToMany(Empleado::class, 'lote_empleado', 'id_lote', 'id_empleado')
+            ->withPivot('es_encargado')
             ->withTimestamps();
     }
 

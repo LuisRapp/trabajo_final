@@ -79,6 +79,40 @@ class AsignacionLoteService
     }
 
     /**
+     * Designa al encargado de la cuadrilla del lote: un cargo sobre un
+     * miembro asignado (no un rol laboral), uno por lote. null limpia la
+     * marca. Al desvincular al empleado, la marca se va con la fila del
+     * pivote.
+     *
+     * @param  int  $loteId  Identificador del lote
+     * @param  int|null  $empleadoId  Empleado de la cuadrilla a designar; null limpia
+     *
+     * @throws \RuntimeException Si el empleado no pertenece a la cuadrilla del lote
+     */
+    public function designarEncargado(int $loteId, ?int $empleadoId): void
+    {
+        DB::transaction(function () use ($loteId, $empleadoId) {
+            $lote = Lote::findOrFail($loteId);
+
+            if ($empleadoId !== null && ! $lote->empleados()->where('empleados.id_empleado', $empleadoId)->exists()) {
+                throw new \RuntimeException('El encargado debe ser un empleado asignado a la cuadrilla del lote.');
+            }
+
+            $anteriores = $lote->empleados()->wherePivot('es_encargado', true)->pluck('empleados.id_empleado');
+
+            foreach ($anteriores as $idAnterior) {
+                if ((int) $idAnterior !== $empleadoId) {
+                    $lote->empleados()->updateExistingPivot($idAnterior, ['es_encargado' => false]);
+                }
+            }
+
+            if ($empleadoId !== null) {
+                $lote->empleados()->updateExistingPivot($empleadoId, ['es_encargado' => true]);
+            }
+        });
+    }
+
+    /**
      * Elimina todas las asignaciones de recursos de un lote.
      *
      * Desvincula todos los empleados y maquinarias, registrando auditoría.
