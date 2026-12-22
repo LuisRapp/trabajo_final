@@ -90,6 +90,7 @@ class CompletarOrdenModal extends Component
                     $this->insumos_usados[] = [
                         'id_insumo' => $item['id_insumo'],
                         'cantidad' => $item['cantidad_requerida'],
+                        'es_critico' => (bool) ($item['es_obligatorio'] ?? false),
                     ];
                 }
             } else {
@@ -116,6 +117,12 @@ class CompletarOrdenModal extends Component
 
     public function eliminarInsumo(int $index): void
     {
+        if (! empty($this->insumos_usados[$index]['es_critico'])) {
+            $this->addError('general', 'Los insumos obligatorios del kit preventivo no se pueden quitar del cierre.');
+
+            return;
+        }
+
         unset($this->insumos_usados[$index]);
         $this->insumos_usados = array_values($this->insumos_usados);
     }

@@ -232,6 +232,27 @@ class MantenimientoService
                     ];
                 }
 
+                // El preventivo no se cierra sin el kit critico: todos los
+                // insumos obligatorios del kit deben estar cargados (> 0).
+                if ($mantenimiento->tipoMantenimiento && $this->esTipoPreventivo($mantenimiento->tipoMantenimiento)) {
+                    $idsCargados = collect($insumosValidados)
+                        ->map(fn ($validado) => $validado['insumo']->id_insumo)
+                        ->all();
+
+                    $criticosFaltantes = $this->obtenerKitParaMaquinaria($mantenimiento->maquinaria)
+                        ->filter(fn ($item) => $item->es_obligatorio && ! in_array($item->id_insumo, $idsCargados))
+                        ->map(fn ($item) => $item->insumo->nombre)
+                        ->values()
+                        ->all();
+
+                    if (! empty($criticosFaltantes)) {
+                        return [
+                            'success' => false,
+                            'message' => 'No se puede completar el preventivo sin cargar el kit critico. Faltan: '.implode(', ', $criticosFaltantes).'.',
+                        ];
+                    }
+                }
+
                 $tipoNombre = $mantenimiento->tipoMantenimiento?->nombre ?? 'Mantenimiento';
                 $costoInsumos = 0;
 
@@ -443,7 +464,7 @@ class MantenimientoService
      *
      * Usa la regla única del dominio (kit por maquinaria, con fallback al tipo).
      *
-     * @return array<int, array{id_insumo: int, nombre: ?string, cantidad_requerida: float}>
+     * @return array<int, array{id_insumo: int, nombre: ?string, cantidad_requerida: float, es_obligatorio: bool}>
      */
     public function obtenerKitPreventivoParaMaquinaria(int $idMaquinaria, int $idTipoMantenimiento): array
     {
@@ -464,6 +485,7 @@ class MantenimientoService
                 'id_insumo' => $item->id_insumo,
                 'nombre' => $item->insumo?->nombre,
                 'cantidad_requerida' => $item->cantidad_requerida,
+                'es_obligatorio' => (bool) $item->es_obligatorio,
             ])
             ->values()
             ->all();

@@ -7,6 +7,7 @@ use App\Models\MovimientoStock;
 use App\Models\OrdenCompra;
 use App\Models\OrdenCompraItem;
 use App\Models\PropuestaAsignacion;
+use App\Models\PropuestaCompraMantenimiento;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -59,6 +60,52 @@ class OrdenCompraService
                     'id_orden_compra' => $orden->id,
                     'id_insumo' => (int) $row->id_insumo,
                     'cantidad_pedida' => (float) $row->cantidad_a_comprar,
+                ]);
+            }
+
+            return $orden->fresh(['items', 'movimientos']);
+        });
+    }
+
+    /**
+     * Crea la orden de compra real desde la propuesta de compra de un
+     * mantenimiento: los ítems son los faltantes del kit. Idempotente por
+     * origen; hereda el flujo de recepción y cierre del módulo.
+     */
+    public function crearDesdePropuestaMantenimiento(PropuestaCompraMantenimiento $propuesta): ?OrdenCompra
+    {
+        $existente = OrdenCompra::query()
+            ->where('origen_tipo', 'propuesta_compra_mantenimiento')
+            ->where('origen_id', $propuesta->id_propuesta_compra_mantenimiento)
+            ->first();
+
+        if ($existente) {
+            return $existente;
+        }
+
+        $propuesta->loadMissing(['insumos.insumo.unidadMedida']);
+
+        $aComprar = $propuesta->insumos->filter(fn ($row) => (float) $row->faltante > 0);
+
+        if ($aComprar->isEmpty()) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($propuesta, $aComprar) {
+            $orden = OrdenCompra::create([
+                'origen_tipo' => 'propuesta_compra_mantenimiento',
+                'origen_id' => $propuesta->id_propuesta_compra_mantenimiento,
+                'fecha_envio' => now(),
+                'notas' => 'Faltantes de kit - Mantenimiento #'.$propuesta->id_mantenimiento,
+            ]);
+
+            $orden->update(['numero' => 'OC-'.str_pad((string) $orden->id, 6, '0', STR_PAD_LEFT)]);
+
+            foreach ($aComprar as $row) {
+                OrdenCompraItem::create([
+                    'id_orden_compra' => $orden->id,
+                    'id_insumo' => (int) $row->id_insumo,
+                    'cantidad_pedida' => (float) $row->faltante,
                 ]);
             }
 
