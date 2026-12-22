@@ -39,11 +39,13 @@ class CheckMantenimientoUmbrales extends Command
 
         $ordenesGeneradas = 0;
         $advertenciasStock = [];
+        $maquinariasConError = 0;
 
         foreach ($maquinarias as $maquinaria) {
             try {
                 $resultado = $servicio->procesarUmbralMaquinaria($maquinaria, $tipoPreventivo);
             } catch (Throwable $e) {
+                $maquinariasConError++;
                 $this->error("Error creando orden para maquinaria {$maquinaria->id_maquinaria}: {$e->getMessage()}");
                 Log::error('Error en mantenimiento:check-umbrales', [
                     'maquinaria_id' => $maquinaria->id_maquinaria,
@@ -73,9 +75,9 @@ class CheckMantenimientoUmbrales extends Command
             }
         }
 
-        $this->mostrarResumen($ordenesGeneradas, $advertenciasStock);
+        $this->mostrarResumen($ordenesGeneradas, $advertenciasStock, $maquinariasConError);
 
-        return self::SUCCESS;
+        return $maquinariasConError > 0 ? self::FAILURE : self::SUCCESS;
     }
 
     /**
@@ -96,11 +98,15 @@ class CheckMantenimientoUmbrales extends Command
         }
     }
 
-    private function mostrarResumen(int $ordenesGeneradas, array $advertenciasStock): void
+    private function mostrarResumen(int $ordenesGeneradas, array $advertenciasStock, int $maquinariasConError): void
     {
         $this->info('');
         $this->info('=== RESUMEN ===');
         $this->info("Ordenes generadas: {$ordenesGeneradas}");
+
+        if ($maquinariasConError > 0) {
+            $this->error("Maquinarias con error: {$maquinariasConError} (detalle arriba; la verificacion sigue con el resto)");
+        }
 
         if (! empty($advertenciasStock)) {
             $this->warn('Advertencias de stock:');

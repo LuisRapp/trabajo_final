@@ -105,3 +105,38 @@ it('sin permiso no puede descartar un trabajo fallido', function () {
         ->call('descartarJob', 'cualquiera')
         ->assertForbidden();
 });
+
+it('marca atrasado un proceso cuya ultima ejecucion es anterior a la corrida esperada', function () {
+    $this->travelTo(now()->setTime(12, 0));
+
+    app(EjecucionAutomatizacionService::class)->registrar('mantenimiento:check-umbrales', 'ok');
+    EjecucionAutomatizacion::where('comando', 'mantenimiento:check-umbrales')
+        ->update(['ultima_ejecucion_at' => now()->subDays(2)]);
+
+    $fila = collect(app(EstadoProcesosService::class)->procesos())
+        ->firstWhere('comando', 'mantenimiento:check-umbrales');
+
+    expect($fila['atrasado'])->toBeTrue();
+
+    $this->travelBack();
+});
+
+it('no marca atrasado un proceso que corrio en la ultima fecha esperada', function () {
+    $this->travelTo(now()->setTime(12, 0));
+
+    app(EjecucionAutomatizacionService::class)->registrar('mantenimiento:check-umbrales', 'ok');
+
+    $fila = collect(app(EstadoProcesosService::class)->procesos())
+        ->firstWhere('comando', 'mantenimiento:check-umbrales');
+
+    expect($fila['atrasado'])->toBeFalse();
+
+    $this->travelBack();
+});
+
+it('no marca atrasado un proceso sin ejecuciones registradas', function () {
+    $fila = collect(app(EstadoProcesosService::class)->procesos())
+        ->firstWhere('comando', 'mantenimiento:check-umbrales');
+
+    expect($fila['atrasado'])->toBeFalse();
+});

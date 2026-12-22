@@ -336,3 +336,27 @@ test('crearOrdenSugerida rechaza la maquinaria con orden vencida', function () {
     expect($resultado['generada'])->toBeFalse()
         ->and($resultado['motivo'])->toBe('orden_abierta');
 });
+
+test('check-umbrales devuelve failure si una maquinaria falla y sigue con el resto', function () {
+    $fallida = Maquinaria::factory()->create([
+        'estado' => 'disponible',
+        'umbral_toneladas' => 1000,
+        'toneladas_acumuladas' => 1500,
+    ]);
+    $exitosa = Maquinaria::factory()->create([
+        'estado' => 'disponible',
+        'umbral_toneladas' => 1000,
+        'toneladas_acumuladas' => 1500,
+    ]);
+
+    Event::listen('eloquent.creating: '.Mantenimiento::class, function ($modelo) use ($fallida) {
+        if ((int) $modelo->id_maquinaria === (int) $fallida->id_maquinaria) {
+            throw new RuntimeException('fallo simulado por maquinaria');
+        }
+    });
+
+    $this->artisan('mantenimiento:check-umbrales')->assertExitCode(1);
+
+    expect(Mantenimiento::query()->where('id_maquinaria', $exitosa->id_maquinaria)->exists())->toBeTrue()
+        ->and(Mantenimiento::query()->where('id_maquinaria', $fallida->id_maquinaria)->exists())->toBeFalse();
+});
