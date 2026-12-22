@@ -301,6 +301,57 @@ class ProcesoMantenimientoService
     }
 
     /**
+     * Deja una sola orden abierta por maquinaria: conserva por prioridad
+     * (en curso > programado > la vencido mas antigua) y borra logicamente
+     * las de mas. Idempotente; nunca toca ordenes completadas.
+     *
+     * @return array{borradas: int, detalle: array<int, array{id_maquinaria: int, conservada: int, estado_conservada: string, borradas: array<int, int>}>}
+     */
+    public function limpiarOrdenesDuplicadas(): array
+    {
+        $prioridad = ['en curso' => 0, 'programado' => 1, 'vencido' => 2];
+
+        // Solo ordenes abiertas: conjunto acotado por la regla de una orden
+        // por maquina. La prioridad se resuelve en PHP (sin SQL crudo).
+        $grupos = Mantenimiento::query()->abiertas()->get()
+            ->groupBy('id_maquinaria')
+            ->filter(fn ($ordenes) => $ordenes->count() > 1);
+
+        $borradas = 0;
+        $detalle = [];
+
+        if ($grupos->isNotEmpty()) {
+            DB::transaction(function () use ($grupos, $prioridad, &$borradas, &$detalle) {
+                foreach ($grupos as $idMaquinaria => $ordenes) {
+                    $ordenadas = $ordenes->sortBy([
+                        fn ($a, $b) => $prioridad[$a->estado] <=> $prioridad[$b->estado],
+                        fn ($a, $b) => strcmp((string) $a->fecha_programada, (string) $b->fecha_programada),
+                        fn ($a, $b) => $a->id_mantenimiento <=> $b->id_mantenimiento,
+                    ])->values();
+
+                    $conservada = $ordenadas->first();
+                    $idsBorradas = [];
+
+                    foreach ($ordenadas->slice(1) as $duplicada) {
+                        $duplicada->delete();
+                        $idsBorradas[] = $duplicada->id_mantenimiento;
+                    }
+
+                    $borradas += count($idsBorradas);
+                    $detalle[] = [
+                        'id_maquinaria' => (int) $idMaquinaria,
+                        'conservada' => $conservada->id_mantenimiento,
+                        'estado_conservada' => $conservada->estado,
+                        'borradas' => $idsBorradas,
+                    ];
+                }
+            });
+        }
+
+        return ['borradas' => $borradas, 'detalle' => $detalle];
+    }
+
+    /**
      * Envía el recordatorio de mantenimientos de hoy, pendientes de programar
      * y vencidas por email a los usuarios configurados (con reintentos).
      *
