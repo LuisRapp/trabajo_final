@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\CapacidadCuadrilla;
 use App\Enums\ComportamientoMantenimiento;
-use App\Models\Empleado;
 use App\Models\Lote;
 use App\Models\Mantenimiento;
 use App\Models\Maquinaria;
@@ -137,7 +137,8 @@ class ProcesoMantenimientoService
 
             $asignacion = $this->asignarPersonalAutomatico(
                 mantenimiento: $mantenimiento,
-                fechaProgramada: $programacion['fecha_programada']
+                fechaProgramada: $programacion['fecha_programada'],
+                programacion: $programacion
             );
 
             $verificacionStock = $this->mantenimientoService->verificarStockParaAprobacion($mantenimiento->id_mantenimiento);
@@ -522,35 +523,95 @@ class ProcesoMantenimientoService
     }
 
     /**
-     * Asigna automáticamente personal disponible a la orden generada.
+     * Asigna automáticamente personal a la orden generada.
      *
-     * Prioriza por rol (mantenimiento -> administrativo) y luego cualquier
-     * empleado activo disponible en la fecha programada.
+     * Solo hay dos caminos:
+     *  - Preventivo en día no productivo (lluvia/barro): asigna al encargado
+     *    de la cuadrilla del lote de la máquina, si su capacidad coincide.
+     *  - Cualquier otro caso: no auto-asigna nadie (null).
+     *
+     * Se elimina la cadena antigua mantenimiento → administrativo → cualquiera
+     * activo; el preventivo en día productivo y el correctivo no asignan.
      *
      * @return array{empleado_id: ?int, rol_origen: ?string, nombre?: string}
      */
-    private function asignarPersonalAutomatico(Mantenimiento $mantenimiento, Carbon $fechaProgramada): array
+    private function asignarPersonalAutomatico(
+        Mantenimiento $mantenimiento,
+        Carbon $fechaProgramada,
+        array $programacion
+    ): array {
+        $mantenimiento->load('tipoMantenimiento');
+
+        if ($this->esDiaNoProductivo($programacion)
+            && $mantenimiento->tipoMantenimiento->comportamiento === ComportamientoMantenimiento::PREVENTIVO) {
+            return $this->asignarEncargadoCuadrilla($mantenimiento);
+        }
+
+        return [
+            'empleado_id' => null,
+            'rol_origen' => null,
+        ];
+    }
+
+    /**
+     * Detecta si la fecha programada es un día no productivo (lluvia/barro)
+     * resuelto por la fuente de programación por clima.
+     */
+    private function esDiaNoProductivo(array $programacion): bool
     {
-        $fecha = $fechaProgramada->toDateString();
+        return $programacion['fuente'] === 'clima' && $programacion['motivo'] === 'lluvia_detectada';
+    }
 
-        $empleado = $this->buscarEmpleadoDisponiblePorRol('mantenimiento', $fecha);
-        $origen = 'mantenimiento';
+    /**
+     * Asigna al encargado de la cuadrilla del lote de la máquina como
+     * responsable del mantenimiento preventivo.
+     *
+     * El encargado es el empleado con pivot es_encargado = true en el lote
+     * de la máquina, y debe tener una capacidad que coincida con la de la
+     * máquina (regla: un operario por máquina, misma capacidad).
+     */
+    private function asignarEncargadoCuadrilla(Mantenimiento $mantenimiento): array
+    {
+        $mantenimiento->load('maquinaria.tipoMaquinaria');
+        $maquinaria = $mantenimiento->maquinaria;
 
-        if (! $empleado) {
-            $empleado = $this->buscarEmpleadoDisponiblePorRol('administrativo', $fecha);
-            $origen = 'administrativo';
+        $lote = Lote::query()
+            ->whereIn('estado', ['activo', 'en_proceso'])
+            ->whereHas('maquinarias', function ($q) use ($maquinaria) {
+                $q->where('maquinarias.id_maquinaria', $maquinaria->id_maquinaria);
+            })
+            ->first();
+
+        if (! $lote) {
+            $this->logSinEncargado($mantenimiento, $maquinaria, null, 'maquinaria_sin_lote');
+
+            return [
+                'empleado_id' => null,
+                'rol_origen' => null,
+            ];
         }
 
-        if (! $empleado) {
-            $empleado = $this->buscarEmpleadoDisponibleSinFiltro($fecha);
-            $origen = 'fallback';
+        $encargado = $lote->empleados()->wherePivot('es_encargado', true)->with('usuario')->first();
+
+        if (! $encargado) {
+            $this->logSinEncargado($mantenimiento, $maquinaria, $lote, 'sin_encargado_en_lote');
+
+            return [
+                'empleado_id' => null,
+                'rol_origen' => null,
+            ];
         }
 
-        if (! $empleado) {
-            Log::warning('No se encontro personal disponible para mantenimiento', [
-                'mantenimiento_id' => $mantenimiento->id_mantenimiento,
-                'fecha_programada' => $fecha,
-            ]);
+        $encargado->load('rolLaboral');
+
+        $capacidadMaquina = $maquinaria->tipoMaquinaria->categoria
+            ?? CapacidadCuadrilla::inferirMaquina($maquinaria->tipoMaquinaria->nombre)?->value;
+
+        $capacidadEncargado = $encargado->rolLaboral->comportamiento
+            ?? CapacidadCuadrilla::inferirPersona($encargado->rolLaboral->nombre)?->value;
+
+        if (! $capacidadMaquina || ! $capacidadEncargado || $capacidadMaquina !== $capacidadEncargado) {
+            $this->logSinEncargado($mantenimiento, $maquinaria, $lote, 'capacidad_no_coincide');
 
             return [
                 'empleado_id' => null,
@@ -559,66 +620,28 @@ class ProcesoMantenimientoService
         }
 
         $mantenimiento->empleados()->syncWithoutDetaching([
-            $empleado->id_empleado => ['rol_origen' => $origen],
+            $encargado->id_empleado => ['rol_origen' => 'encargado'],
         ]);
 
         return [
-            'empleado_id' => (int) $empleado->id_empleado,
-            'rol_origen' => $origen,
-            'nombre' => trim($empleado->apellido.', '.$empleado->nombre),
+            'empleado_id' => (int) $encargado->id_empleado,
+            'rol_origen' => 'encargado',
+            'nombre' => trim($encargado->apellido.' '.$encargado->nombre),
         ];
     }
 
     /**
-     * Empleado activo y disponible en la fecha, filtrado por rol laboral.
+     * Registra un aviso cuando no se puede auto-asignar el encargado de
+     * cuadrilla para un mantenimiento preventivo.
      */
-    private function buscarEmpleadoDisponiblePorRol(string $keyword, string $fecha): ?Empleado
+    private function logSinEncargado(Mantenimiento $mantenimiento, Maquinaria $maquinaria, ?Lote $lote, string $motivo): void
     {
-        $ocupados = $this->idsEmpleadosOcupados($fecha);
-
-        return Empleado::query()
-            ->where(function ($q) {
-                $q->whereNull('fecha_fin_actividades')
-                    ->orWhereDate('fecha_fin_actividades', '>', now()->toDateString());
-            })
-            ->whereHas('rolLaboral', function ($q) use ($keyword) {
-                $q->whereLike('nombre', '%'.$keyword.'%');
-            })
-            ->when(! empty($ocupados), fn ($q) => $q->whereNotIn('id_empleado', $ocupados))
-            ->orderBy('id_empleado')
-            ->first();
-    }
-
-    /**
-     * Empleado activo y disponible en la fecha, sin filtro de rol.
-     */
-    private function buscarEmpleadoDisponibleSinFiltro(string $fecha): ?Empleado
-    {
-        $ocupados = $this->idsEmpleadosOcupados($fecha);
-
-        return Empleado::query()
-            ->where(function ($q) {
-                $q->whereNull('fecha_fin_actividades')
-                    ->orWhereDate('fecha_fin_actividades', '>', now()->toDateString());
-            })
-            ->when(! empty($ocupados), fn ($q) => $q->whereNotIn('id_empleado', $ocupados))
-            ->orderBy('id_empleado')
-            ->first();
-    }
-
-    /**
-     * @return array<int, int>
-     */
-    private function idsEmpleadosOcupados(string $fecha): array
-    {
-        return DB::table('mantenimiento_empleado as me')
-            ->join('mantenimientos as m', 'm.id_mantenimiento', '=', 'me.id_mantenimiento')
-            ->whereIn('m.estado', ['programado', 'en curso'])
-            ->whereNull('m.deleted_at')
-            ->whereDate('m.fecha_programada', $fecha)
-            ->pluck('me.id_empleado')
-            ->map(fn ($id) => (int) $id)
-            ->all();
+        Log::warning('No se pudo auto-asignar encargado de cuadrilla para mantenimiento preventivo', [
+            'id_mantenimiento' => $mantenimiento->id_mantenimiento,
+            'id_maquinaria' => $maquinaria->id_maquinaria,
+            'id_lote' => $lote?->id_lote,
+            'motivo' => $motivo,
+        ]);
     }
 
     /**
@@ -688,8 +711,16 @@ class ProcesoMantenimientoService
     private function crearNotificacionVencido(Mantenimiento $mantenimiento): void
     {
         try {
-            $idsUsuarios = app(NotificacionService::class)
-                ->cargarConfiguracionMantenimiento()['recordatorio'];
+            $maquinaria = $mantenimiento->maquinaria;
+
+            if (! $maquinaria) {
+                return;
+            }
+
+            $destinatarios = app(NotificacionService::class)
+                ->destinatariosMantenimiento($maquinaria);
+
+            $idsUsuarios = $destinatarios['usuarios'];
 
             if (empty($idsUsuarios)) {
                 return;

@@ -212,12 +212,12 @@ class PropuestaAsignacionService
      *
      * @return array{error: ?string, message: ?string}
      */
-    public static function confirmar(int $proposalId): array
+    public static function confirmar(int $proposalId, ?int $encargadoId = null): array
     {
         $message = null;
 
         try {
-            DB::transaction(function () use ($proposalId, &$message) {
+            DB::transaction(function () use ($proposalId, $encargadoId, &$message) {
                 /** @var PropuestaAsignacion $proposal */
                 $proposal = PropuestaAsignacion::query()
                     ->with(['lote', 'proposedEmployees', 'proposedMaquinarias', 'proposedInsumos'])
@@ -306,6 +306,18 @@ class PropuestaAsignacionService
 
                 $lote->empleados()->sync($empleadosIds);
                 $lote->maquinarias()->sync($maquinariasIds);
+
+                // Designar encargado de cuadrilla si se indica uno
+                if ($encargadoId !== null) {
+                    DB::table('lote_empleado')
+                        ->where('id_lote', $lote->id_lote)
+                        ->where('es_encargado', true)
+                        ->update(['es_encargado' => false]);
+                    DB::table('lote_empleado')
+                        ->where('id_lote', $lote->id_lote)
+                        ->where('id_empleado', $encargadoId)
+                        ->update(['es_encargado' => true]);
+                }
 
                 $proposal->status = 'applied';
                 if (! $proposal->confirmed_at) {

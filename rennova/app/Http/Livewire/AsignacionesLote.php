@@ -3,6 +3,7 @@
 namespace App\Http\Livewire;
 
 use App\Http\Livewire\Traits\MensajesErrorUsuario;
+use App\Models\Lote;
 use App\Services\AsignacionLoteService;
 use Livewire\Component;
 
@@ -24,6 +25,8 @@ class AsignacionesLote extends Component
 
     public $maquinarias_seleccionadas = [];
 
+    public $encargado_id = null;
+
     public $modo = 'nuevo'; // 'nuevo' o 'editar'
 
     public $guardando = false;
@@ -42,6 +45,7 @@ class AsignacionesLote extends Component
         'id_lote' => 'required|exists:lotes,id_lote',
         'empleados_seleccionados' => 'array',
         'maquinarias_seleccionadas' => 'array',
+        'encargado_id' => 'nullable|exists:empleados,id_empleado',
     ];
 
     protected $messages = [
@@ -84,7 +88,7 @@ class AsignacionesLote extends Component
 
     public function cargarAsignaciones()
     {
-        $this->reset(['empleados_seleccionados', 'maquinarias_seleccionadas']);
+        $this->reset(['empleados_seleccionados', 'maquinarias_seleccionadas', 'encargado_id']);
         if (! $this->id_lote) {
             return;
         }
@@ -93,6 +97,19 @@ class AsignacionesLote extends Component
 
         $this->empleados_seleccionados = $asignaciones['empleados'];
         $this->maquinarias_seleccionadas = $asignaciones['maquinarias'];
+
+        $lote = Lote::find($this->id_lote);
+        if ($lote) {
+            $encargado = $lote->empleados()->wherePivot('es_encargado', true)->first();
+            $this->encargado_id = $encargado?->id_empleado;
+        }
+    }
+
+    public function updatedEmpleadosSeleccionados()
+    {
+        if ($this->encargado_id !== null && ! in_array((int) $this->encargado_id, $this->empleados_seleccionados ?? [])) {
+            $this->encargado_id = null;
+        }
     }
 
     public function cargarHistorial()
@@ -124,12 +141,22 @@ class AsignacionesLote extends Component
                 return;
             }
 
+            // Validar que el encargado esté entre los seleccionados
+            if ($this->encargado_id !== null && ! in_array((int) $this->encargado_id, $this->empleados_seleccionados ?? [])) {
+                $this->addError('encargado_id', 'El encargado debe ser uno de los empleados seleccionados en la cuadrilla.');
+                $this->guardando = false;
+
+                return;
+            }
+
             $this->servicio->asignarRecursos(
                 (int) $this->id_lote,
                 $this->empleados_seleccionados ?? [],
                 $this->maquinarias_seleccionadas ?? [],
                 $this->datosSolicitud()
             );
+
+            $this->servicio->designarEncargado((int) $this->id_lote, $this->encargado_id ?? null);
 
             $this->cargarHistorial();
             session()->flash('message', 'Asignaciones guardadas correctamente.');
@@ -196,7 +223,7 @@ class AsignacionesLote extends Component
 
     public function resetCampos()
     {
-        $this->reset(['id_lote', 'empleados_seleccionados', 'maquinarias_seleccionadas', 'busqueda_empleado', 'busqueda_maquinaria']);
+        $this->reset(['id_lote', 'empleados_seleccionados', 'maquinarias_seleccionadas', 'encargado_id', 'busqueda_empleado', 'busqueda_maquinaria']);
         $this->modo = 'nuevo';
     }
 

@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Empleado;
+use App\Models\Lote;
+use App\Models\Maquinaria;
 use App\Models\NotificacionSistema;
 use Illuminate\Support\Facades\DB;
 
@@ -60,6 +63,76 @@ class NotificacionService
             'umbral' => $config->where('tipo_notificacion', 'umbral')->pluck('user_id')->toArray(),
             'recordatorio' => $config->where('tipo_notificacion', 'recordatorio')->pluck('user_id')->toArray(),
             'stock' => $config->where('tipo_notificacion', 'stock')->pluck('user_id')->toArray(),
+        ];
+    }
+
+    /**
+     * Resuelve los destinatarios de un aviso de mantenimiento para una maquina.
+     *
+     * Cadena de destinatarios:
+     *  1. maquina -> su lote -> encargado -> usuario del encargado (vía usuarios.id_empleado)
+     *  2. si no hay encargado: empleados administrativos activos con usuario vinculado
+     *  3. si nada: usuarios configurados en configuracion_notificaciones_mantenimiento
+     *
+     * El fallback final (configurados) conserva el comportamiento actual.
+     *
+     * @param  \App\Models\Maquinaria  $maquinaria  Maquinaria a la cual pertenece el aviso
+     * @return array{usuarios: array<int>, origen: string}
+     */
+    public function destinatariosMantenimiento(Maquinaria $maquinaria): array
+    {
+        // 1. maquina -> su lote -> encargado -> usuario del encargado
+        $lote = Lote::query()
+            ->whereIn('estado', ['activo', 'en_proceso'])
+            ->whereHas('maquinarias', function ($q) use ($maquinaria) {
+                $q->where('maquinarias.id_maquinaria', $maquinaria->id_maquinaria);
+            })
+            ->first();
+
+        if ($lote) {
+            $encargado = $lote->empleados()
+                ->wherePivot('es_encargado', true)
+                ->with('usuario')
+                ->first();
+
+            if ($encargado?->usuario) {
+                return [
+                    'usuarios' => [(int) $encargado->usuario->id],
+                    'origen' => 'encargado',
+                ];
+            }
+        }
+
+        // 2. empleados administrativos activos con usuario vinculado
+        $administrativos = Empleado::query()
+            ->where(function ($q) {
+                $q->whereNull('fecha_fin_actividades')
+                    ->orWhereDate('fecha_fin_actividades', '>', now()->toDateString());
+            })
+            ->whereHas('rolLaboral', function ($q) {
+                $q->whereLike('nombre', '%administrativo%');
+            })
+            ->whereHas('usuario')
+            ->get();
+
+        if ($administrativos->isNotEmpty()) {
+            return [
+                'usuarios' => $administrativos->pluck('usuario.id')->toArray(),
+                'origen' => 'administrativo',
+            ];
+        }
+
+        // 3. usuarios configurados (fallback: comportamiento actual)
+        $config = $this->cargarConfiguracionMantenimiento();
+        $idsUsuarios = array_unique(array_merge(
+            $config['umbral'],
+            $config['recordatorio'],
+            $config['stock']
+        ));
+
+        return [
+            'usuarios' => array_values($idsUsuarios),
+            'origen' => 'configurados',
         ];
     }
 

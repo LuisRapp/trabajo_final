@@ -127,6 +127,19 @@
                         @error('telefono') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                     </div>
 
+                    <div class="md:col-span-2">
+                        <label for="id_empleado" class="mb-1.5 block text-sm font-semibold text-tinta">Empleado</label>
+                        <select id="id_empleado" wire:model="id_empleado"
+                            class="form-input @error('id_empleado') border-tierra bg-tierra-suave @enderror">
+                            <option value="">Sin vincular</option>
+                            @foreach($empleadosSinUsuario as $emp)
+                                <option value="{{ $emp->id_empleado }}">{{ $emp->apellido }}, {{ $emp->nombre }}</option>
+                            @endforeach
+                        </select>
+                        @error('id_empleado') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
+                        <small class="mt-1 block text-xs text-tinta-suave">Solo empleados que aún no tienen usuario vinculado.</small>
+                    </div>
+
                     <div>
                         <label for="activo" class="mb-1.5 block text-sm font-semibold text-tinta">Estado <span class="text-tierra">*</span></label>
                         <select id="activo" wire:model="activo"

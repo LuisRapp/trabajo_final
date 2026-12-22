@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Empleado;
 use App\Models\Usuario;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
@@ -38,6 +39,8 @@ class UsuarioService
             'password' => $id ? 'nullable|min:6|confirmed' : 'required|min:6|confirmed',
             'telefono' => 'nullable|string',
             'activo' => 'required|boolean',
+            'id_empleado' => 'nullable|exists:empleados,id_empleado'
+                .($id ? '|unique:usuarios,id_empleado,'.$id.',id' : '|unique:usuarios,id_empleado'),
         ];
     }
 
@@ -57,6 +60,7 @@ class UsuarioService
             'apellido' => $datos['apellido'],
             'email' => $datos['email'],
             'telefono' => $datos['telefono'] ?? null,
+            'id_empleado' => $datos['id_empleado'] ?? null,
         ];
 
         if (! empty($datos['password'])) {
@@ -77,6 +81,18 @@ class UsuarioService
     public function obtener(int $id): Usuario
     {
         return Usuario::findOrFail($id);
+    }
+
+    /**
+     * Empleados que aún no tienen usuario vinculado, para el select del formulario.
+     */
+    public function empleadosSinUsuario(): \Illuminate\Database\Eloquent\Collection
+    {
+        return Empleado::whereDoesntHave('usuario')
+            ->whereNull('fecha_fin_actividades')
+            ->orderBy('apellido')
+            ->orderBy('nombre')
+            ->get();
     }
 
     public function eliminar(int $id): void
