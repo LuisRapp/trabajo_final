@@ -100,7 +100,8 @@ class MantenimientoService
      * una falla y no tiene kit asociado, así que nunca genera compra.
      *
      * Ejecuta dentro de una transacción. Solo órdenes en estado 'programado'
-     * pueden aprobarse.
+     * pueden aprobarse, y la maquinaria no puede tener otra orden abierta
+     * (programado, en curso o vencido).
      *
      * @param  int  $mantenimientoId  Identificador de la orden a aprobar
      * @return array{success: bool, mantenimiento?: \App\Models\Mantenimiento, compra_generada?: bool, message?: string}
@@ -115,6 +116,17 @@ class MantenimientoService
                     return [
                         'success' => false,
                         'message' => 'Solo se pueden aprobar órdenes en estado "programado"',
+                    ];
+                }
+
+                if (Mantenimiento::query()
+                    ->where('id_maquinaria', $mantenimiento->id_maquinaria)
+                    ->where('id_mantenimiento', '!=', $mantenimiento->id_mantenimiento)
+                    ->abiertas()
+                    ->exists()) {
+                    return [
+                        'success' => false,
+                        'message' => 'La maquinaria ya tiene otra orden de mantenimiento abierta. Complete o reprograme esa orden antes de aprobar esta.',
                     ];
                 }
 
@@ -218,6 +230,27 @@ class MantenimientoService
                             ? 'Este mantenimiento ya está completado.'
                             : 'Solo se puede completar una orden en curso.',
                     ];
+                }
+
+                // El preventivo no se cierra sin el kit critico: todos los
+                // insumos obligatorios del kit deben estar cargados (> 0).
+                if ($mantenimiento->tipoMantenimiento && $this->esTipoPreventivo($mantenimiento->tipoMantenimiento)) {
+                    $idsCargados = collect($insumosValidados)
+                        ->map(fn ($validado) => $validado['insumo']->id_insumo)
+                        ->all();
+
+                    $criticosFaltantes = $this->obtenerKitParaMaquinaria($mantenimiento->maquinaria)
+                        ->filter(fn ($item) => $item->es_obligatorio && ! in_array($item->id_insumo, $idsCargados))
+                        ->map(fn ($item) => $item->insumo->nombre)
+                        ->values()
+                        ->all();
+
+                    if (! empty($criticosFaltantes)) {
+                        return [
+                            'success' => false,
+                            'message' => 'No se puede completar el preventivo sin cargar el kit critico. Faltan: '.implode(', ', $criticosFaltantes).'.',
+                        ];
+                    }
                 }
 
                 $tipoNombre = $mantenimiento->tipoMantenimiento?->nombre ?? 'Mantenimiento';
@@ -431,7 +464,7 @@ class MantenimientoService
      *
      * Usa la regla única del dominio (kit por maquinaria, con fallback al tipo).
      *
-     * @return array<int, array{id_insumo: int, nombre: ?string, cantidad_requerida: float}>
+     * @return array<int, array{id_insumo: int, nombre: ?string, cantidad_requerida: float, es_obligatorio: bool}>
      */
     public function obtenerKitPreventivoParaMaquinaria(int $idMaquinaria, int $idTipoMantenimiento): array
     {
@@ -452,6 +485,7 @@ class MantenimientoService
                 'id_insumo' => $item->id_insumo,
                 'nombre' => $item->insumo?->nombre,
                 'cantidad_requerida' => $item->cantidad_requerida,
+                'es_obligatorio' => (bool) $item->es_obligatorio,
             ])
             ->values()
             ->all();

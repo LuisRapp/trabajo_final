@@ -62,6 +62,14 @@ class Empleado extends Model implements Auditable
     }
 
     /**
+     * Usuario del sistema vinculado a este empleado (nullable, único).
+     */
+    public function usuario()
+    {
+        return $this->hasOne(Usuario::class, 'id_empleado', 'id_empleado');
+    }
+
+    /**
      * @deprecated Use EmpleadoPagoService::calcularPagoRango() instead
      */
 }

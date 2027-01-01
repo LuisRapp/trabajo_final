@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -12,6 +13,12 @@ class Mantenimiento extends Model implements Auditable
     use HasFactory;
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
+
+    /**
+     * Estados que cuentan como orden abierta (regla única del dominio).
+     * Una orden vencida sigue abierta hasta reprogramarse o completarse.
+     */
+    public const ESTADOS_ABIERTOS = ['programado', 'en curso', 'vencido'];
 
     protected $table = 'mantenimientos';
 
@@ -52,5 +59,13 @@ class Mantenimiento extends Model implements Auditable
             'id_mantenimiento',
             'id_empleado'
         )->withPivot('rol_origen')->withTimestamps();
+    }
+
+    /**
+     * Órdenes abiertas: programado, en curso o vencido.
+     */
+    public function scopeAbiertas(Builder $query): Builder
+    {
+        return $query->whereIn('estado', self::ESTADOS_ABIERTOS);
     }
 }

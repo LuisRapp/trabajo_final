@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Lote;
+use App\Models\Mantenimiento;
 use App\Models\Maquinaria;
 use App\Models\NotificacionSistema;
 use App\Models\Usuario;
@@ -97,4 +98,22 @@ test('clima:decisiones no duplica el aviso de mantenimiento sugerido', function 
             ->where('accionada', false)
             ->count()
     )->toBe(1);
+});
+
+test('clima:decisiones no sugiere mantenimiento para una maquina con orden vencida', function () {
+    [$lote, $maquina] = loteConMaquinaAlUmbral();
+    usuarioConAvisoUmbral();
+    Mantenimiento::factory()->vencido()->create(['id_maquinaria' => $maquina->id_maquinaria]);
+
+    Http::fake([
+        'api.open-meteo.com/*' => Http::response(pronosticoDosDiasAptos(), 200),
+    ]);
+
+    $this->artisan('clima:decisiones')->assertExitCode(0);
+
+    expect(
+        NotificacionSistema::where('lote_id', $lote->id_lote)
+            ->where('tipo', 'mantenimiento_sugerido')
+            ->count()
+    )->toBe(0);
 });

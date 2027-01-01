@@ -340,9 +340,18 @@
                                                     >
                                                     <label class="text-sm text-tinta" for="ape-{{ $row->id_allocation_proposal_employee }}">
                                                         {{ $row->empleado->apellido ?? '' }}, {{ $row->empleado->nombre ?? '' }}
+                                                        @if ((int) $this->encargadoId === (int) $row->empleado->id_empleado)
+                                                            <x-ui.badge variant="warning">Encargado</x-ui.badge>
+                                                        @endif
                                                         <small class="text-tinta-suave">- {{ $row->rol_sugerido ?? ($row->empleado->rolLaboral->nombre ?? 'Sin rol') }}</small>
                                                         <x-ui.historial-score :valor="$row->score" :rendimiento="$row->rendimiento_tn_dia" />
                                                     </label>
+                                                    @if (collect($this->employeeSelected)->get($row->id_allocation_proposal_employee, false))
+                                                        <input type="radio" name="encargadoId" value="{{ $row->empleado->id_empleado }}"
+                                                               wire:model="encargadoId"
+                                                               @if ((int) $this->encargadoId === (int) $row->empleado->id_empleado) checked @endif
+                                                               class="rounded border-arena text-pino focus:ring-pino">
+                                                    @endif
                                                 </div>
                                             @endforeach
                                         </div>

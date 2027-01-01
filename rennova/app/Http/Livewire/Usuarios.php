@@ -26,6 +26,8 @@ class Usuarios extends Component
 
     public $activo = 1;
 
+    public $id_empleado = null;
+
     public $busqueda = '';
 
     public $tab_activo = 'listado';
@@ -58,6 +60,7 @@ class Usuarios extends Component
     {
         return view('livewire.usuarios', [
             'usuarios' => $this->servicio->listar($this->busqueda),
+            'empleadosSinUsuario' => $this->servicio->empleadosSinUsuario(),
         ]);
     }
 
@@ -93,6 +96,7 @@ class Usuarios extends Component
             'password' => $this->password,
             'password_confirmation' => $this->password_confirmation,
             'activo' => $this->activo,
+            'id_empleado' => $this->id_empleado,
         ]);
 
         session()->flash('message', $this->usuario_id ? 'Usuario actualizado correctamente.' : 'Usuario creado correctamente.');
@@ -111,6 +115,7 @@ class Usuarios extends Component
         $this->apellido = $usuario->apellido;
         $this->email = $usuario->email;
         $this->telefono = $usuario->telefono;
+        $this->id_empleado = $usuario->id_empleado;
         $this->activo = $usuario->trashed() ? 0 : 1;
     }
 
@@ -123,7 +128,8 @@ class Usuarios extends Component
 
     public function resetCampos()
     {
-        $this->reset(['usuario_id', 'nombre', 'apellido', 'email', 'password', 'password_confirmation', 'telefono', 'activo']);
+        $this->reset(['usuario_id', 'nombre', 'apellido', 'email', 'password', 'password_confirmation', 'telefono', 'activo', 'id_empleado']);
         $this->activo = 1;
+        $this->id_empleado = null;
     }
 }

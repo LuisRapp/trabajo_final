@@ -27,6 +27,7 @@ class Usuario extends Authenticatable
         'password',
         'telefono',
         'ultimo_acceso',
+        'id_empleado',
     ];
 
     protected $hidden = [
@@ -39,6 +40,11 @@ class Usuario extends Authenticatable
         'ultimo_acceso' => 'datetime',
         'password' => 'hashed',
     ];
+
+    public function empleado()
+    {
+        return $this->belongsTo(Empleado::class, 'id_empleado', 'id_empleado');
+    }
 
     public function getNameAttribute(): string
     {

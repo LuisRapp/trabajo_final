@@ -75,6 +75,15 @@
                                 @else
                                     <span class="text-xs text-tinta-suave">Sin ejecuciones</span>
                                 @endif
+                                @if (! empty($proceso['atrasado']))
+                                    <div class="mt-1">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-resina-suave px-2.5 py-0.5 text-xs font-semibold text-resina"
+                                            title="Última corrida esperada: {{ $proceso['ultima_esperada'] ?? '—' }}">
+                                            <flux:icon.clock class="size-3" />
+                                            Atrasado
+                                        </span>
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-4 py-3 font-mono text-xs text-tinta-suave">{{ $proceso['comando'] }}</td>
                         </tr>

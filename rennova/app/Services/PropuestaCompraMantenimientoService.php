@@ -20,6 +20,7 @@ class PropuestaCompraMantenimientoService
     public function __construct(
         private readonly MantenimientoDocumentsService $documentsService,
         private readonly MailMantenimientoService $mailService,
+        private readonly OrdenCompraService $ordenCompraService,
     ) {}
 
     /**
@@ -62,6 +63,8 @@ class PropuestaCompraMantenimientoService
                 'faltante' => (float) ($insuficiente['faltante'] ?? 0),
             ]);
         }
+
+        $this->ordenCompraService->crearDesdePropuestaMantenimiento($propuesta);
 
         return $propuesta->fresh(['insumos.insumo.unidadMedida', 'maquinaria.tipoMaquinaria', 'mantenimiento']);
     }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\CapacidadCuadrilla;
+use App\Models\Mantenimiento;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -61,7 +62,7 @@ class AsignacionDisponibilidadService
      */
     public function maquinariasOcupadasIds(): array
     {
-        return DB::table('lote_maquinaria')
+        $ocupadas = DB::table('lote_maquinaria')
             ->join('lotes', 'lotes.id_lote', '=', 'lote_maquinaria.id_lote')
             ->whereNull('lotes.deleted_at')
             ->whereIn('lotes.estado', ['activo', 'en_proceso'])
@@ -70,6 +71,19 @@ class AsignacionDisponibilidadService
             ->unique()
             ->values()
             ->all();
+
+        // Una maquina con orden de mantenimiento abierta (programado, en curso
+        // o vencido) no entra a propuestas nuevas; la que ya esta asignada a un
+        // lote activo sigue en su lote (no se saca).
+        $ordenesAbiertas = Mantenimiento::abiertas()
+            ->whereNotNull('id_maquinaria')
+            ->pluck('id_maquinaria')
+            ->map(fn ($v) => (int) $v)
+            ->unique()
+            ->values()
+            ->all();
+
+        return array_unique(array_merge($ocupadas, $ordenesAbiertas));
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ClimaDiaLote;
 use App\Models\DecisionClima;
 use App\Models\Lote;
+use Carbon\Carbon;
 use Cron\CronExpression;
 use Illuminate\Support\Facades\DB;
 
@@ -16,6 +17,11 @@ use Illuminate\Support\Facades\DB;
  */
 class EstadoProcesosService
 {
+    /**
+     * Margen para no marcar atraso mientras el scheduler esta por correr.
+     */
+    private const MARGEN_ATRASO_MINUTOS = 15;
+
     /**
      * Catálogo de los procesos automatizados del sistema.
      *
@@ -73,6 +79,8 @@ class EstadoProcesosService
                 'ultimo_estado' => $ultima?->estado,
                 'ultimo_motivo' => $ultima?->motivo_error,
                 'duracion_ms' => $ultima?->duracion_ms,
+                'atrasado' => $this->estaAtrasado($fila['cron'], $ultima?->ultima_ejecucion_at),
+                'ultima_esperada' => $this->ultimaCorridaEsperada($fila['cron']),
             ]);
         }, $filas);
     }
@@ -84,6 +92,41 @@ class EstadoProcesosService
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    /**
+     * Última corrida esperada según el cron (para el tooltip del panel).
+     */
+    private function ultimaCorridaEsperada(string $cron): ?string
+    {
+        try {
+            return Carbon::instance((new CronExpression($cron))->getPreviousRunDate(now()))->format('d/m/Y H:i');
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Atrasado: la última corrida esperada ya pasó (con margen) y no hay
+     * registro de ella. Sin ejecuciones registradas no se marca atraso.
+     */
+    private function estaAtrasado(string $cron, ?Carbon $ultimaAt): bool
+    {
+        if ($ultimaAt === null) {
+            return false;
+        }
+
+        try {
+            $prevista = Carbon::instance((new CronExpression($cron))->getPreviousRunDate(now()));
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        if (now()->lt($prevista->copy()->addMinutes(self::MARGEN_ATRASO_MINUTOS))) {
+            return false;
+        }
+
+        return $ultimaAt->lt($prevista);
     }
 
     /**

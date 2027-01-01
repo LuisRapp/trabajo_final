@@ -69,7 +69,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4 p-4 bg-hueso rounded-sm border border-arena" wire:key="insumo-{{ $index }}">
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-semibold text-tinta mb-2">Insumo</label>
-                                <select wire:model.live="insumos_usados.{{ $index }}.id_insumo" class="form-input">
+                                <select wire:model.live="insumos_usados.{{ $index }}.id_insumo" class="form-input" @disabled(! empty($insumo['es_critico']))>
                                     <option value="">Seleccione...</option>
                                     @foreach($insumosDisponibles as $ins)
                                         <option value="{{ $ins['id_insumo'] }}" wire:key="option-{{ $ins['id_insumo'] }}">
@@ -89,7 +89,9 @@
                                 @endif
                             </div>
                             <div class="flex items-end justify-end">
-                                @if($index > 0 || count($insumos_usados) > 1)
+                                @if(! empty($insumo['es_critico']))
+                                    <x-ui.badge variant="warning">Obligatorio</x-ui.badge>
+                                @elseif($index > 0 || count($insumos_usados) > 1)
                                     <x-ui.button type="button" size="sm" variant="danger" icon="trash" wire:click="eliminarInsumo({{ $index }})" title="Eliminar" />
                                 @endif
                             </div>

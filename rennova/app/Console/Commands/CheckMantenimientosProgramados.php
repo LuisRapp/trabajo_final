@@ -39,6 +39,14 @@ class CheckMantenimientosProgramados extends Command
             $this->info("{$pendientesProgramar->count()} mantenimiento(s) pendientes de programar (limite <= {$limiteAviso})");
         }
 
+        // Vencidas acumuladas antes de marcar las de hoy: las que recién vencen
+        // reciben su aviso único de transición y entran al re-aviso mañana.
+        $vencidosAcumulados = $servicio->obtenerVencidos();
+
+        if ($vencidosAcumulados->count() > 0) {
+            $this->warn("⚠️  {$vencidosAcumulados->count()} mantenimiento(s) vencido(s) acumulado(s)");
+        }
+
         // El recordatorio es diario: se envia una sola vez, a partir de la
         // hora configurada. La revision de vencidos corre siempre.
         $horaRecordatorio = (string) ConfiguracionService::obtener('mantenimiento_hora_recordatorio', '08:00');
@@ -46,9 +54,10 @@ class CheckMantenimientosProgramados extends Command
         $correspondeRecordatorio = now()->format('H:i') >= $horaRecordatorio
             && ! Cache::has($claveRecordatorio);
 
-        if (($mantenimientosHoy->count() > 0 || $pendientesProgramar->count() > 0)
+        if (($mantenimientosHoy->count() > 0 || $pendientesProgramar->count() > 0 || $vencidosAcumulados->count() > 0)
             && ($this->option('forzar') || $correspondeRecordatorio)) {
-            $servicio->enviarRecordatorioProgramados($mantenimientosHoy, $pendientesProgramar);
+            $servicio->enviarRecordatorioProgramados($mantenimientosHoy, $pendientesProgramar, $vencidosAcumulados);
+            $servicio->reavisarVencidos($vencidosAcumulados);
             Cache::put($claveRecordatorio, true, now()->endOfDay());
         }
 

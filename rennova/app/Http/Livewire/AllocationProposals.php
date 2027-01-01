@@ -35,6 +35,11 @@ class AllocationProposals extends Component
     public $insumoSelected = [];
 
     /**
+     * Encargado de cuadrilla seleccionado para aplicar al confirmar la propuesta.
+     */
+    public $encargadoId = null;
+
+    /**
      * Cantidad de la semana 1 por fila de insumo (para ajuste manual).
      *
      * @var array<int|string, mixed>
@@ -181,6 +186,7 @@ class AllocationProposals extends Component
             'insumoSelected',
             'cantidadesInsumos',
             'panelCantidades',
+            'encargadoId',
         ]);
     }
 
@@ -322,7 +328,7 @@ class AllocationProposals extends Component
         try {
             $this->persistirSeleccion();
 
-            $resultado = PropuestaAsignacionService::confirmar((int) $this->selected_proposal_id);
+            $resultado = PropuestaAsignacionService::confirmar((int) $this->selected_proposal_id, $this->encargadoId);
 
             if ($resultado['error']) {
                 session()->flash('error', $resultado['error']);

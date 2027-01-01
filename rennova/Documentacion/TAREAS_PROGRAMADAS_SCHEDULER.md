@@ -1,6 +1,6 @@
 # ⏰ TAREAS PROGRAMADAS (SCHEDULER)
 
-Ultima actualizacion: 20 de septiembre de 2026.
+Ultima actualizacion: 21 de diciembre de 2026 (refactor F1-F4 del loop de mantenimiento PA-01).
 
 **Fecha:** 5 de Diciembre de 2025  
 Estado: configurado y listo.
@@ -26,7 +26,7 @@ El monitoreo de los tres procesos está disponible en la pantalla **Estado de pr
 ### 1️⃣ Verificación de Umbrales de Mantenimiento
 ```
 Comando: mantenimiento:check-umbrales
-Frecuencia: Diariamente a las 06:30
+Frecuencia: Diaria (default 06:30, configurable desde Configuración → Mantenimiento)
 Descripción: Verifica si la maquinaria supera sus umbrales de toneladas acumuladas y genera automáticamente órdenes de mantenimiento preventivo
 ```
 
@@ -34,10 +34,10 @@ Descripción: Verifica si la maquinaria supera sus umbrales de toneladas acumula
 - Revisa todas las maquinarias operativas
 - Compara toneladas desde el último mantenimiento vs `umbral_toneladas`
 - Si se supera → Crea orden de mantenimiento automáticamente (en transacción)
-- Asigna personal disponible automáticamente (por rol: mantenimiento → administrativo → sin filtro)
-- Detecta faltantes de stock del kit preventivo y genera propuesta de compra
-- Resuelve la fecha programada evitando la ventana de lluvia (72h) usando los datos del proceso climático
-- Notifica por email (con reintentos) y en el sistema (notificación interna `umbral_alcanzado`, que es el canal de registro: se crea antes del intento de email)
+- Asigna personal automáticamente: preventivo en día no productivo (lluvia/barro) lo hace el encargado de cuadrilla del lote de la máquina; si no hay encargado, no se auto-asigna nadie y se registra un aviso. Nunca se asigna a personal que está produciendo.
+- Detecta faltantes de stock del kit preventivo y genera propuesta de compra → orden de compra real
+- Resuelve la fecha programada sobre el día de lluvia (dentro de 72h) cuando ese día es no operativo; si no hay lluvia o faltan datos, fallback al día siguiente
+- Notifica por email (con reintentos) y en el sistema (notificación interna `umbral_alcanzado`, canal de registro). Si alguna máquina falla, el comando termina con error y se muestra en Estado de procesos
 
 **Archivos:**
 - Comando: `app/Console/Commands/CheckMantenimientoUmbrales.php`
@@ -69,12 +69,13 @@ Descripción: Analiza el clima actual y genera recomendaciones operativas inteli
 ### 3️⃣ Verificación de Mantenimientos Programados
 ```
 Comando: mantenimiento:check-programados
-Frecuencia: Cada 4 horas
+Frecuencia: Cada 4 horas (configurable desde Configuración → Mantenimiento)
 Descripción: Verifica mantenimientos programados para hoy, envía recordatorios y marca como vencidos los no confirmados
 ```
 
 **¿Qué hace?**
 - Lista las órdenes programadas para hoy y las pendientes de programar con fecha límite cercana
+- Re-avisa (notificación interna + email) las órdenes ya vencidas hasta reprogramarlas o completarlas
 - Envía recordatorio por email a los usuarios configurados (con reintentos; respaldo interno en notificaciones)
 - Marca como `vencido` el mantenimiento no confirmado cuya fecha programada pasó
 - Al marcar vencido crea notificación interna `mantenimiento_vencido` para los usuarios configurados (canal de registro que no depende de SMTP)
@@ -151,9 +152,14 @@ Se ejecuta automáticamente cuando el contenedor está activo.
 ```php
 // routes/console.php
 
-// Tarea 1: Mantenimiento - Diariamente 06:30
+// Las frecuencias de mantenimiento se editan desde la UI y se aplican acá.
+// Si la base no está disponible al arrancar, se usan los valores por defecto.
+$cronUmbrales = ConfiguracionService::obtener('mantenimiento_hora_verificacion_umbrales', '30 6 * * *');
+$cronProgramados = ConfiguracionService::obtener('mantenimiento_cron_programados', '0 */4 * * *');
+
+// Tarea 1: Mantenimiento - frecuencia configurable (default 30 6 * * *, diariamente a las 06:30)
 Schedule::command('mantenimiento:check-umbrales')
-    ->dailyAt('06:30')
+    ->cron($cronUmbrales)
     ->withoutOverlapping(10)
     ->onFailure(fn() => Log::error('...'))
     ->onSuccess(fn() => Log::info('...'));
@@ -165,9 +171,9 @@ Schedule::command('clima:decisiones')
     ->onFailure(fn() => Log::error('...'))
     ->onSuccess(fn() => Log::info('...'));
 
-// Tarea 3: Chequeo Programados - Cada 4 horas
+// Tarea 3: Chequeo Programados - cada 4 horas (configurable)
 Schedule::command('mantenimiento:check-programados')
-    ->everyFourHours()
+    ->cron($cronProgramados)
     ->withoutOverlapping(5)
     ->onFailure(fn() => Log::error('...'))
     ->onSuccess(fn() => Log::info('...'));

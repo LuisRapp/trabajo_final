@@ -196,8 +196,17 @@
                                                        wire:model.live="empleados_seleccionados">
                                                 <label class="text-sm text-tinta" for="emp-{{ $emp->id_empleado }}">
                                                     {{ $emp->apellido }}, {{ $emp->nombre }}
+                                                    @if ((int) $this->encargado_id === (int) $emp->id_empleado)
+                                                        <x-ui.badge variant="warning">Encargado</x-ui.badge>
+                                                    @endif
                                                     <small class="text-tinta-suave">- {{ $emp->rolLaboral->nombre ?? 'Sin rol' }}</small>
                                                 </label>
+                                                @if (in_array((int) $emp->id_empleado, $this->empleados_seleccionados ?? []))
+                                                    <input type="radio" name="encargado_id" value="{{ $emp->id_empleado }}"
+                                                           wire:model="encargado_id"
+                                                           @if ((int) $this->encargado_id === (int) $emp->id_empleado) checked @endif
+                                                           class="rounded border-arena text-pino focus:ring-pino">
+                                                @endif
                                             </div>
                                         @empty
                                             <small class="text-tinta-suave">No se encontraron empleados.</small>

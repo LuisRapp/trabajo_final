@@ -424,7 +424,7 @@ class ClimaEstrategiaService
         foreach ($lote->maquinarias()->get() as $maquinaria) {
             $tieneOrdenAbierta = Mantenimiento::query()
                 ->where('id_maquinaria', $maquinaria->id_maquinaria)
-                ->whereIn('estado', ['programado', 'en curso'])
+                ->abiertas()
                 ->exists();
 
             if ($tieneOrdenAbierta) {
