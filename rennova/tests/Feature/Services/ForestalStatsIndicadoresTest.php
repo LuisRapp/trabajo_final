@@ -75,7 +75,7 @@ it('construye la tendencia mensual comparando solo meses cerrados', function () 
 
     crearCarga($lote->id_lote, $mesAnterior->copy()->addDays(5)->toDateTimeString(), 100000); // 100 tn
     crearCarga($lote->id_lote, $mesPasado->copy()->addDays(5)->toDateTimeString(), 50000); // 50 tn
-    crearCarga($lote->id_lote, $mesActual->copy()->addDays(2)->toDateTimeString(), 20000); // 20 tn
+    crearCarga($lote->id_lote, $mesActual->toDateString(), 20000); // 20 tn
 
     $service = new ForestalStatsService;
     $tendencia = $service->getTendenciaProduccionMensual(
