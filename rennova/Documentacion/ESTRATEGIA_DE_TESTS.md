@@ -19,7 +19,7 @@ suite completa.
 | Salteados | 9 | **7** |
 | Assertions | 2.350 | 2.353 |
 | Duración | ~273 s | ~374 s |
-| Cobertura de `app/` | **75,6 % statements** (8.449/11.177) | — |
+| Cobertura de `app/` | medida en CI (sin umbral ni gate) | — |
 | CI | GitHub Actions en `push` y `pull_request` a `develop`/`main` | igual |
 
 La diferencia entre motores son los 2 tests de `ILIKE`, que solo corren en
@@ -276,8 +276,8 @@ Si se habilitara 2FA, esos tests pasarían a ejecutarse sin cambios. Los 2 de
 ### Lo que no está cubierto
 
 - **Cobertura medida, sin umbral.** El job `ci` corre con `--coverage` y sube el
-  clover: hoy **73,6 % de statements** (8.228/11.177) y 71,8 % de elements. No
-  hay `--min` ni gate: el número informa, no bloquea el build.
+  clover como reporte informativo. No hay `--min` ni gate: el número informa,
+  no bloquea el build.
 - **No hay tests E2E de navegador** (Dusk, Playwright). La interacción se prueba
   a nivel Livewire, no en un navegador real.
 - **No hay análisis estático** (PHPStan/Larastan) en CI. El gate de calidad es
@@ -392,8 +392,8 @@ negocio nombra. Ese es el límite.
 
 ### No entra (fuera de alcance)
 
-- **100 % de cobertura.** Se apunta a ~76 % de statements; perseguir el resto
-  llena la suite de tests de getters y CRUD sin regla.
+- **100 % de cobertura.** Perseguir el resto llena la suite de tests de
+  getters y CRUD sin regla.
 - **Mutación de todo el código.** Es lenta; se corre acotada por clase.
 - **Análisis estático** (Larastan). Es otra herramienta, no tests.
 
@@ -412,7 +412,6 @@ el resto esté verde.
 ### Estado actual frente a ese alcance
 
 - 1013 tests, verdes en ambos motores.
-- 75,6 % de statements.
 - 3 flujos E2E, prueba de carga, prueba de concurrencia (5 corridas) y mutación
   acotada (ver §12).
 - 21 de 53 servicios sin test directo: casi todos CRUD finos cubiertos vía
@@ -497,9 +496,9 @@ que no se ejercita en SQLite). MSI total **18,5 %**; sobre código cubierto
 Segunda corrida (`VentaService`): 104 mutantes, 39 muertos, 62 supervivientes
 en código cubierto y 3 sin cubrir. MSI total **37,5 %**.
 
-Lectura: la cobertura de 75,6 % dice que los tests **ejecutan** el código; el
-MSI dice cuántos cambios detectan. Un 37,5 % en un servicio cubierto al 90,5 %
-muestra que las aserciones todavía pueden endurecerse (valores exactos, bordes,
+Lectura: la cobertura dice que los tests **ejecutan** el código; el
+MSI dice cuántos cambios detectan. Un MSI del 37,5 % en un servicio bien
+cubierto muestra que las aserciones todavía pueden endurecerse (valores exactos, bordes,
 estados). Por eso la mutación queda como diagnóstico y no como gate del
 proyecto.
 
@@ -515,5 +514,4 @@ log.
 ---
 
 _Medición final: SQLite 1004 passed / 9 skipped / 2.350 assertions / ~273 s;
-PostgreSQL 1006 passed / 7 skipped / 2.353 assertions / ~374 s; cobertura
-75,59 % de statements._
+PostgreSQL 1006 passed / 7 skipped / 2.353 assertions / ~374 s._

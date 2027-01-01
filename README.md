@@ -143,10 +143,9 @@ vendor/bin/pint --test
 ```
 
 La suite corre contra SQLite en memoria (configurada en `phpunit.xml`). Estado
-actual: **1013 tests** y **75,6 % de cobertura** de `app/`. En SQLite pasan 1004
-(9 salteados con motivo, 2.348 assertions); contra PostgreSQL, el motor de
-producción, pasan 1006 (7 salteados, 2.351 assertions). El CI corre ambos
-motores.
+actual: **1013 tests**. En SQLite pasan 1004 (9 salteados con motivo, 2.348
+assertions); contra PostgreSQL, el motor de producción, pasan 1006 (7
+salteados, 2.351 assertions). El CI corre ambos motores.
 
 Capas complementarias:
 

@@ -1,8 +1,9 @@
 # Deuda Técnica Dimensionada
 
-Ultima actualizacion: 18 de noviembre de 2026.
+Ultima actualizacion: 1 de enero de 2027.
 
-Estado del trabajo validado al cierre de F8: `php artisan test` = **711 passed, 9 skipped**. Este documento dimensiona lo que queda: severidad, esfuerzo estimado y riesgo. Es el insumo para planificar refactors a demanda.
+Estado del trabajo validado: `php artisan test` contra SQLite y PostgreSQL (ver
+`ESTRATEGIA_DE_TESTS.md` para el detalle por motor). Este documento dimensiona lo que queda: severidad, esfuerzo estimado y riesgo. Es el insumo para planificar refactors a demanda.
 
 ---
 
@@ -59,16 +60,16 @@ Estado del trabajo validado al cierre de F8: `php artisan test` = **711 passed, 
 `InventarioService` (registrarSalida/registrarEntrada), `EmpleadoPagoService` (generarRecibo/liquidarTodos), `PartesDiariosService::guardar`, `VentaService` (registrarVenta/darDeBaja/editarVenta). ~1 h mecanico.
 
 ### D8. N+1 y colecciones en memoria
-- `EmpleadoPagoService::calcularPagoRango`: `exists()` por cada parte diario del rango.
 - `MantenimientoService::obtenerInsumosParaCierre`: 2 consultas por insumo.
 - `PartesDiariosService::buscarJornalVigente`: consulta por empleado dentro del bucle. ~2-3 h.
+- ~~`EmpleadoPagoService::calcularPagoRango`: `exists()` por cada parte diario~~ **Resuelto:** el calculo hoy consulta con una unica query agregada (`parte_diario_empleado` + join).
 
 ### D9. Regla climatica duplicada y calculo hardcodeado — RESUELTA (fix/proceso-clima)
 Se retiro el comando `AnalizarRiesgoClimatico` redundante; la constante `UMBRAL_LLUVIA` duplicada desaparecio con el. El umbral canonico queda en `ClimaAnalisisService` + `config/clima.php` (`umbral_lluvia_mm`).
 
 ### D10. Tamanos/metodos > 80 lineas y servicios con multiples responsabilidades
 - `EmpleadoPagoService::calcularPagoRango` (~90).
-- `MantenimientoService` (~600 lineas): candidato a `MantenimientoCierreService` / `MantenimientoConsultaService`. Refactor estructural futuro; no urgente.
+- `MantenimientoService` (~730 lineas): candidato a `MantenimientoCierreService` / `MantenimientoConsultaService`. Refactor estructural futuro; no urgente.
 
 ### D11. Menores
 - `LoteService::listar` usa `ILIKE` directo (tolerable en PostgreSQL-only; alinear a `whereLike`).
@@ -104,8 +105,7 @@ Se retiro el comando `AnalizarRiesgoClimatico` redundante; la constante `UMBRAL_
 ## Sugerencia de orden para la proxima sesion de refactor
 
 1. D3 + D4 (SQL crudo, InventarioService/VentaService, desbloquean el gate).
-2. D13 (duplicacion de reglas de clima/tipo, toca la programacion por clima).
-3. D5 (renombre, mecanico pero transversal).
-4. D7-D14 a demanda.
+2. D5 (renombre, mecanico pero transversal).
+3. D7-D14 a demanda.
 
 Despues de cada bloque: commit con gate (deberia pasar), y al final: auditoria formal con jueces (judgment day, doble ciego) sobre el acumulado.
