@@ -7,8 +7,24 @@
         description="Análisis de costos, ingresos y rentabilidad por lote."
         icon="chart-bar"
     >
+        @if(!empty($rango_label))
+            <x-slot:badge>
+                <x-ui.badge variant="neutral">{{ $rango_label }}</x-ui.badge>
+            </x-slot:badge>
+        @endif
         <x-slot:actions>
-            <p class="text-xs text-tinta-suave">Rango actual: <span class="font-semibold text-tinta">{{ $rango_label ?? '' }}</span></p>
+            @if($lotes->isNotEmpty())
+                <form method="GET" action="{{ route('reportes.estadisticas-forestales') }}" class="flex flex-nowrap items-center gap-2">
+                    <input type="date" name="desde" value="{{ $filtro_desde ?? '' }}" max="{{ now()->toDateString() }}" aria-label="Desde"
+                        class="form-input h-8 w-32 min-w-[8rem] px-2 text-xs" />
+                    <span class="text-xs text-arena-oscura">—</span>
+                    <input type="date" name="hasta" value="{{ $filtro_hasta ?? '' }}" max="{{ now()->toDateString() }}" aria-label="Hasta"
+                        class="form-input h-8 w-32 min-w-[8rem] px-2 text-xs" />
+                    <x-ui.button type="submit" size="sm">
+                        Aplicar
+                    </x-ui.button>
+                </form>
+            @endif
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -17,22 +33,20 @@
             <span class="font-semibold text-tinta">No hay lotes activos.</span> Creá un lote primero para ver estadísticas.
         </x-ui.alert>
     @else
-        <x-ui.card class="mb-6">
-            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between p-4">
-                <div>
-                    <h2 class="type-card-title">Reportes PDF</h2>
-                    <p class="mt-1 text-xs text-tinta-suave">Generá reportes por lote o global con rango de fechas.</p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <x-ui.button type="button" id="openReporteModal" icon="document-arrow-down">
-                        Generar reporte
-                    </x-ui.button>
-                    <x-ui.button variant="secondary" href="{{ route('reportes.clima-lluvias.pdf') }}" target="_blank" rel="noopener" icon="document-arrow-down">
-                        Reporte de lluvias (PDF)
-                    </x-ui.button>
-                </div>
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="type-card-title">Reportes PDF</h2>
+                <p class="text-xs text-tinta-suave">Generá reportes por lote o global con rango de fechas.</p>
             </div>
-        </x-ui.card>
+            <div class="flex flex-wrap gap-2">
+                <x-ui.button type="button" id="openReporteModal" size="sm" icon="document-arrow-down">
+                    Generar reporte
+                </x-ui.button>
+                <x-ui.button variant="secondary" size="sm" href="{{ route('reportes.clima-lluvias.pdf') }}" target="_blank" rel="noopener" icon="document-arrow-down">
+                    Reporte de lluvias (PDF)
+                </x-ui.button>
+            </div>
+        </div>
 
         <div id="reporteModal"
             class="fixed inset-0 z-[9999] items-center justify-center bg-tinta/55 p-4"
@@ -89,63 +103,62 @@
             </div>
         </div>
 
-        <!-- KPI Cards -->
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
-            <x-ui.card class="p-4">
-                <p class="type-caption">Precio Promedio Venta</p>
-                <p class="type-metric mt-2">${{ number_format($estadisticas_globales['precio_promedio'], 2) }}/tn</p>
-            </x-ui.card>
-            <x-ui.card class="p-4">
-                <p class="type-caption">Costo Promedio</p>
-                <p class="type-metric mt-2">${{ number_format($estadisticas_globales['costo_promedio'], 2) }}/tn</p>
-            </x-ui.card>
-            <x-ui.card class="p-4">
-                <p class="type-caption">Punto de Equilibrio</p>
-                <p class="type-metric mt-2">{{ number_format($estadisticas_globales['punto_equilibrio'], 2) }} tn/día</p>
-            </x-ui.card>
-            <x-ui.card class="p-4">
-                <p class="type-caption">Rentabilidad Promedio</p>
-                <p class="type-metric mt-2 {{ $estadisticas_globales['rentabilidad_promedio'] >= 0 ? 'text-musgo' : 'text-tierra' }}">
-                    ${{ number_format($estadisticas_globales['rentabilidad_promedio'], 2) }}/tn
-                </p>
-            </x-ui.card>
-            <x-ui.card class="p-4">
-                <p class="type-caption">Ingresos Totales</p>
-                <p class="type-metric mt-2">${{ number_format($estadisticas_globales['ingresos_totales'], 2) }}</p>
-            </x-ui.card>
-            <x-ui.card class="p-4">
-                <p class="type-caption">Rendimiento</p>
-                <p class="type-metric mt-2">{{ number_format($estadisticas_globales['rendimiento'], 2) }} tn/ha</p>
-            </x-ui.card>
-            <x-ui.card class="p-4">
-                <p class="type-caption">Prod. por Día Operativo</p>
-                <p class="type-metric mt-2">{{ number_format($estadisticas_globales['tn_dia_operativo'], 2) }} tn/día</p>
-            </x-ui.card>
-            <x-ui.card class="p-4">
-                <p class="type-caption">Margen Bruto</p>
-                <p class="type-metric mt-2 {{ $estadisticas_globales['margen_bruto_pct'] >= 0 ? 'text-musgo' : 'text-tierra' }}">
-                    {{ number_format($estadisticas_globales['margen_bruto_pct'], 2) }}%
-                </p>
-            </x-ui.card>
-        </div>
+        <!-- KPIs agrupados -->
+        <x-ui.card class="mb-6">
+            <div class="grid gap-6 p-4 md:grid-cols-2">
+                <div>
+                    <p class="type-caption mb-3">Rentabilidad</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-tinta-suave">Precio Promedio Venta</p>
+                            <p class="type-metric mt-1">${{ number_format($estadisticas_globales['precio_promedio'], 2) }}/tn</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Costo Promedio</p>
+                            <p class="type-metric mt-1">${{ number_format($estadisticas_globales['costo_promedio'], 2) }}/tn</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Rentabilidad Promedio</p>
+                            <p class="type-metric mt-1 {{ $estadisticas_globales['rentabilidad_promedio'] >= 0 ? 'text-musgo' : 'text-tierra' }}">
+                                ${{ number_format($estadisticas_globales['rentabilidad_promedio'], 2) }}/tn
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Margen Bruto</p>
+                            <p class="type-metric mt-1 {{ $estadisticas_globales['margen_bruto_pct'] >= 0 ? 'text-musgo' : 'text-tierra' }}">
+                                {{ number_format($estadisticas_globales['margen_bruto_pct'], 2) }}%
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="md:border-l md:border-arena md:pl-6">
+                    <p class="type-caption mb-3">Operación</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-tinta-suave">Ingresos Totales</p>
+                            <p class="type-metric mt-1">${{ number_format($estadisticas_globales['ingresos_totales'], 2) }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Rendimiento</p>
+                            <p class="type-metric mt-1">{{ number_format($estadisticas_globales['rendimiento'], 2) }} tn/ha</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Prod. por Día Operativo</p>
+                            <p class="type-metric mt-1">{{ number_format($estadisticas_globales['tn_dia_operativo'], 2) }} tn/día</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Punto de Equilibrio</p>
+                            <p class="type-metric mt-1">{{ number_format($estadisticas_globales['punto_equilibrio'], 2) }} tn/día</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </x-ui.card>
 
         <!-- GRÁFICO 1: Producción vs Punto de Equilibrio -->
         <div class="mb-6">
             <x-ui.card>
-                <x-ui.card-header title="Producción vs Punto de Equilibrio ({{ $rango_label ?? '' }})">
-                    <x-slot:actions>
-                        <form method="GET" action="{{ route('reportes.estadisticas-forestales') }}" class="flex flex-nowrap items-center gap-2">
-                            <input type="date" name="desde" value="{{ $filtro_desde ?? '' }}" max="{{ now()->toDateString() }}"
-                                class="form-input h-8 w-32 min-w-[8rem] px-2 text-xs" />
-                            <span class="text-xs text-arena-oscura">—</span>
-                            <input type="date" name="hasta" value="{{ $filtro_hasta ?? '' }}" max="{{ now()->toDateString() }}"
-                                class="form-input h-8 w-32 min-w-[8rem] px-2 text-xs" />
-                            <x-ui.button type="submit" size="sm">
-                                Aplicar
-                            </x-ui.button>
-                        </form>
-                    </x-slot:actions>
-                </x-ui.card-header>
+                <x-ui.card-header title="Producción vs Punto de Equilibrio" />
                 <div class="p-4">
                     <div id="chartProduccion"></div>
                 </div>
@@ -153,7 +166,7 @@
         </div>
 
         <!-- GRÁFICOS 2 y 3 -->
-        <div class="grid grid-cols-1 gap-4 mb-6 lg:grid-cols-2">
+        <div class="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <x-ui.card>
                 <x-ui.card-header title="Distribución de Costos" />
                 <div class="p-4">
@@ -162,7 +175,7 @@
             </x-ui.card>
 
             <x-ui.card>
-                <x-ui.card-header title="Evolución Costo por Tonelada ({{ $rango_label ?? '' }})" />
+                <x-ui.card-header title="Evolución Costo por Tonelada" />
                 <div class="p-4">
                     <div id="chartEvolucion"></div>
                 </div>
@@ -171,7 +184,7 @@
 
         <!-- TABLA: Detalle por Lote -->
         <x-ui.card>
-            <x-ui.card-header title="Detalle por Lote" />
+            <x-ui.card-header title="Detalle por Lote" description="{{ $estadisticas_globales['total_lotes'] }} lote(s) activo(s)" />
             <x-ui.table-container>
                 <table class="data-table">
                     <colgroup>
@@ -188,8 +201,8 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nombre del Lote</th>
-                            <th>Hectáreas</th>
+                            <th>Lote</th>
+                            <th>Superficie</th>
                             <th>Precio Promedio</th>
                             <th>Costo Promedio</th>
                             <th>Punto Equilibrio</th>
@@ -207,23 +220,15 @@
                                     {{ $stat['nombre'] ?? 'Sin nombre' }}
                                 </td>
                                 <td class="text-tinta-suave">{{ number_format($stat['hectareas'], 2) }} ha</td>
-                                <td>
-                                    <x-ui.badge variant="success">${{ number_format($stat['precio_promedio'], 2) }}/tn</x-ui.badge>
+                                <td class="tabular-nums">${{ number_format($stat['precio_promedio'], 2) }}/tn</td>
+                                <td class="tabular-nums text-tinta-suave">${{ number_format($stat['costo_promedio'], 2) }}/tn</td>
+                                <td class="tabular-nums text-tinta-suave">{{ number_format($stat['punto_equilibrio'], 2) }} tn/día</td>
+                                <td class="tabular-nums text-tinta-suave">{{ number_format($stat['rendimiento'] ?? 0, 2) }} tn/ha</td>
+                                <td class="tabular-nums text-tinta-suave">{{ number_format($stat['tn_dia_operativo'] ?? 0, 2) }} tn/día</td>
+                                <td class="tabular-nums font-semibold {{ $stat['rentabilidad'] >= 0 ? 'text-musgo' : 'text-tierra' }}">
+                                    ${{ number_format($stat['rentabilidad'], 2) }}/tn
                                 </td>
-                                <td>
-                                    <x-ui.badge variant="warning">${{ number_format($stat['costo_promedio'], 2) }}/tn</x-ui.badge>
-                                </td>
-                                <td>
-                                    <x-ui.badge variant="info">{{ number_format($stat['punto_equilibrio'], 2) }} tn/día</x-ui.badge>
-                                </td>
-                                <td class="text-tinta-suave">{{ number_format($stat['rendimiento'] ?? 0, 2) }} tn/ha</td>
-                                <td class="text-tinta-suave">{{ number_format($stat['tn_dia_operativo'] ?? 0, 2) }} tn/día</td>
-                                <td>
-                                    <x-ui.badge variant="{{ $stat['rentabilidad'] >= 0 ? 'success' : 'danger' }}">
-                                        ${{ number_format($stat['rentabilidad'], 2) }}/tn
-                                    </x-ui.badge>
-                                </td>
-                                <td class="text-tinta-suave {{ ($stat['margen_pct'] ?? 0) >= 0 ? 'text-musgo' : 'text-tierra' }}">
+                                <td class="tabular-nums {{ ($stat['margen_pct'] ?? 0) >= 0 ? 'text-musgo' : 'text-tierra' }}">
                                     {{ number_format($stat['margen_pct'] ?? 0, 2) }}%
                                 </td>
                                 <td>
@@ -259,7 +264,7 @@
                                 <td class="font-semibold text-tinta">
                                     {{ $mes['label'] }}{{ $mes['parcial'] ? ' (parcial)' : '' }}
                                 </td>
-                                <td class="text-tinta-suave">{{ number_format($mes['toneladas'], 2) }} tn</td>
+                                <td class="tabular-nums text-tinta-suave">{{ number_format($mes['toneladas'], 2) }} tn</td>
                                 <td>
                                     @if($mes['variacion_pct'] === null)
                                         <span class="text-tinta-suave">—</span>
@@ -276,31 +281,28 @@
             </x-ui.table-container>
         </x-ui.card>
 
-        <!-- Información y Recomendaciones -->
-        <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <x-ui.card class="p-4">
-                <h3 class="type-card-title">Cómo interpretar los datos</h3>
-                <ul class="mt-3 space-y-2 text-sm text-tinta-suave">
-                    <li><span class="font-semibold text-tinta">Precio Promedio:</span> Precio unitario esperado por tonelada.</li>
-                    <li><span class="font-semibold text-tinta">Costo Promedio:</span> Costo operacional por tonelada (insumos + maquinaria + mano de obra).</li>
-                    <li><span class="font-semibold text-tinta">Punto de Equilibrio:</span> Toneladas por día necesarias para cubrir costos fijos y variables.</li>
-                    <li><span class="font-semibold text-tinta">Rentabilidad:</span> Diferencia entre ingreso y costo (Precio - Costo).</li>
-                </ul>
-            </x-ui.card>
-            <x-ui.card class="p-4">
-                <h3 class="type-card-title">Recomendaciones</h3>
-                <ul class="mt-3 space-y-2 text-sm text-tinta-suave">
-                    <li>Si rentabilidad &gt; 0: El lote es rentable.</li>
-                    <li>Si rentabilidad ≈ 0: Estar atento a variaciones de costo.</li>
-                    <li>Si rentabilidad &lt; 0: El lote está perdiendo dinero.</li>
-                    <li>Revisar constantemente para optimizar operaciones.</li>
-                </ul>
-            </x-ui.card>
-        </div>
-
-        <x-ui.card class="mt-6 p-4 text-sm text-tinta-suave">
-            <span class="font-semibold text-tinta">Resumen:</span> Analizando {{ $estadisticas_globales['total_lotes'] }} lote(s) activo(s)
-            con rentabilidad promedio de <span class="font-semibold text-tinta">${{ number_format($estadisticas_globales['rentabilidad_promedio'], 2) }}/tn</span>.
+        <!-- Ayuda plegable -->
+        <x-ui.card class="mt-6">
+            <details class="group">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-transparent px-4 py-3 group-open:border-arena [&::-webkit-details-marker]:hidden">
+                    <h2 class="type-card-title">Cómo interpretar los datos</h2>
+                    <flux:icon.chevron-down class="size-4 shrink-0 text-tinta-suave transition-transform group-open:rotate-180" />
+                </summary>
+                <div class="grid gap-6 p-4 md:grid-cols-2">
+                    <ul class="space-y-2 text-sm text-tinta-suave">
+                        <li><span class="font-semibold text-tinta">Precio Promedio:</span> Precio unitario esperado por tonelada.</li>
+                        <li><span class="font-semibold text-tinta">Costo Promedio:</span> Costo operacional por tonelada (insumos + maquinaria + mano de obra).</li>
+                        <li><span class="font-semibold text-tinta">Punto de Equilibrio:</span> Toneladas por día necesarias para cubrir costos fijos y variables.</li>
+                        <li><span class="font-semibold text-tinta">Rentabilidad:</span> Diferencia entre ingreso y costo (Precio - Costo).</li>
+                    </ul>
+                    <ul class="space-y-2 text-sm text-tinta-suave">
+                        <li>Si rentabilidad &gt; 0: El lote es rentable.</li>
+                        <li>Si rentabilidad ≈ 0: Estar atento a variaciones de costo.</li>
+                        <li>Si rentabilidad &lt; 0: El lote está perdiendo dinero.</li>
+                        <li>Revisar constantemente para optimizar operaciones.</li>
+                    </ul>
+                </div>
+            </details>
         </x-ui.card>
     @endif
 </div>
@@ -426,7 +428,7 @@
     const optionsProduccion = {
         chart: {
             type: 'bar',
-            height: 400,
+            height: 300,
             toolbar: { show: true, tools: { download: true, selection: true, zoom: true, zoomin: true, zoomout: true, pan: true, reset: true } }
         },
         colors: [colorMusgo],
@@ -497,7 +499,7 @@
     const optionsDistribucion = {
         chart: {
             type: 'donut',
-            height: 350
+            height: 300
         },
         colors: [colorResina, colorTierra, colorPino],
         labels: categoriasCostos,
@@ -547,7 +549,7 @@
     const optionsEvolucion = {
         chart: {
             type: 'area',
-            height: 350,
+            height: 300,
             toolbar: { show: true },
             zoom: { enabled: true }
         },
