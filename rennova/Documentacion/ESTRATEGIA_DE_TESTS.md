@@ -13,12 +13,12 @@ suite completa.
 | Métrica | SQLite (default) | PostgreSQL |
 |---|---:|---:|
 | Framework de tests | Pest 3.8 sobre PHPUnit 11 | igual |
-| Archivos de test | 114 | igual |
-| Tests totales | 1013 | 1013 |
-| Pasan | 1004 | **1006** |
+| Archivos de test | 130 | igual |
+| Tests totales | 1080 | 1080 |
+| Pasan | **1071** | **1073** |
 | Salteados | 9 | **7** |
-| Assertions | 2.350 | 2.353 |
-| Duración | ~273 s | ~374 s |
+| Assertions | 2.515 | 2.518 |
+| Duración | ~403 s | ~306 s |
 | Cobertura de `app/` | medida en CI (sin umbral ni gate) | — |
 | CI | GitHub Actions en `push` y `pull_request` a `develop`/`main` | igual |
 
@@ -44,7 +44,7 @@ php artisan test
 > el que define el contenedor de PostgreSQL en CI.
 
 La suite creció con el proyecto: al cierre de F8 el mismo documento de deuda
-técnica registraba **711 passed, 9 skipped**; hoy son **1004 passed**. La
+técnica registraba **711 passed, 9 skipped**; hoy son **1071 passed**. La
 diferencia son los tests agregados en las fases posteriores (compras, stock,
 propuestas, reportes).
 
@@ -137,16 +137,15 @@ archivo cubre una pieza (un servicio, un componente Livewire).
 | Carpeta | Tests | Assertions | Qué cubre |
 |---|---:|---:|---|
 | `tests/Unit` | 12 | 35 | Lógica pura sin base de datos y mensajes de error |
-| `tests/Feature/Services` | 141 | 349 | Reglas de negocio de los servicios, con base real |
-| `tests/Feature/Livewire` | 599 | 1.446 | Componentes Livewire: render, acciones, validación, permisos |
+| `tests/Feature/Services` | 181 | 434 | Reglas de negocio de los servicios, con base real |
+| `tests/Feature/Livewire` | 612 | 1.485 | Componentes Livewire: render, acciones, validación, permisos |
 | `tests/Feature/Ui` | 30 | 148 | Componentes de UI reutilizables (combobox, diálogos, pestañas) |
 | `tests/Feature/Auth` | 18 | 36 | Login, registro, verificación, reset, 2FA |
 | `tests/Feature/Settings` | 11 | 21 | Perfil, password y 2FA |
 | `tests/Feature/Seeders` | 8 | 18 | Roles/permisos y catálogo de cuadrillas |
-| `tests/Feature/Commands` | 4 | 8 | Comando Artisan (análisis de riesgo climático) |
 | `tests/Feature/Notifications` | 3 | 6 | Notificación por mail (mantenimiento creado) |
-| `tests/Feature` (raíz) | 187 | 283 | Comandos, controladores, smoke de pantallas, esquema, PDFs, reportes |
-| **Total** | **1013** | **2.350** | |
+| `tests/Feature` (raíz) | 205 | 332 | Comandos, controladores, smoke de pantallas, esquema, PDFs, reportes |
+| **Total** | **1080** | **2.515** | |
 
 Los tests de `Feature` (raíz) incluyen piezas transversales:
 
@@ -411,7 +410,7 @@ el resto esté verde.
 
 ### Estado actual frente a ese alcance
 
-- 1013 tests, verdes en ambos motores.
+- 1080 tests, verdes en ambos motores.
 - 3 flujos E2E, prueba de carga, prueba de concurrencia (5 corridas) y mutación
   acotada (ver §12).
 - 21 de 53 servicios sin test directo: casi todos CRUD finos cubiertos vía
@@ -513,5 +512,5 @@ log.
 
 ---
 
-_Medición final: SQLite 1004 passed / 9 skipped / 2.350 assertions / ~273 s;
-PostgreSQL 1006 passed / 7 skipped / 2.353 assertions / ~374 s._
+_Medición final: SQLite 1071 passed / 9 skipped / 2.515 assertions / ~403 s;
+PostgreSQL 1073 passed / 7 skipped / 2.518 assertions / ~306 s._
