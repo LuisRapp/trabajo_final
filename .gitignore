@@ -3,3 +3,9 @@
 # Secretos de produccion: el compose los toma con --env-file.
 # Solo se versiona el ejemplo.
 .env.production
+
+# Artefactos de build de node (la app instala en rennova/).
+node_modules/
+
+# Temporales de exportacion.
+.tmp_*/
