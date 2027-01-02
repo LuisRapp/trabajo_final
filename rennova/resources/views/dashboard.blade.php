@@ -48,74 +48,45 @@
             </x-ui.alert>
         @endif
 
-        {{-- Métricas --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-            {{-- Toneladas Extraídas (Mes) --}}
-            <x-ui.card class="p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="p-2.5 rounded-sm bg-musgo-suave text-musgo">
-                        <flux:icon.scale class="size-5" />
+        {{-- Indicadores --}}
+        <x-ui.card class="mb-6">
+            <div class="grid gap-6 p-4 md:grid-cols-2">
+                <div>
+                    <p class="type-caption mb-3">Operación</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-tinta-suave">Toneladas Extraídas (Mes)</p>
+                            <p class="type-metric mt-1">{{ number_format($toneladasExtraidas, 1) }} <span class="type-metric-unit">TN</span></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Cargas del Mes</p>
+                            <p class="type-metric mt-1">{{ number_format($cargasMes) }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Días Operativos (Mes)</p>
+                            <p class="type-metric mt-1">{{ number_format($diasOperativos) }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Mantenimientos Pendientes</p>
+                            <p class="type-metric mt-1">{{ number_format($mantenimientosPendientes) }}</p>
+                        </div>
                     </div>
                 </div>
-                <p class="type-caption">Toneladas Extraídas (Mes)</p>
-                <p class="type-metric mt-1">{{ number_format($toneladasExtraidas, 1) }} <span class="text-sm font-normal text-tinta-suave">TN</span></p>
-            </x-ui.card>
-
-            {{-- Cargas del Mes --}}
-            <x-ui.card class="p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="p-2.5 rounded-sm bg-pino-suave text-pino">
-                        <flux:icon.truck class="size-5" />
+                <div class="md:border-l md:border-arena md:pl-6">
+                    <p class="type-caption mb-3">Económico</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-tinta-suave">Costo Prom. por TN (Mes)</p>
+                            <p class="type-metric mt-1">${{ number_format($costoPromedioTn, 2) }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-tinta-suave">Precio Venta Prom. por TN (Mes)</p>
+                            <p class="type-metric mt-1">${{ number_format($precioVentaPromedioTn, 2) }}</p>
+                        </div>
                     </div>
                 </div>
-                <p class="type-caption">Cargas del Mes</p>
-                <p class="type-metric mt-1">{{ number_format($cargasMes) }}</p>
-            </x-ui.card>
-
-            {{-- Días Operativos (Mes) --}}
-            <x-ui.card class="p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="p-2.5 rounded-sm bg-resina-suave text-resina">
-                        <flux:icon.calendar class="size-5" />
-                    </div>
-                </div>
-                <p class="type-caption">Días Operativos (Mes)</p>
-                <p class="type-metric mt-1">{{ number_format($diasOperativos) }}</p>
-            </x-ui.card>
-
-            {{-- Costo Promedio por TN --}}
-            <x-ui.card class="p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="p-2.5 rounded-sm bg-tierra-suave text-tierra">
-                        <flux:icon.banknotes class="size-5" />
-                    </div>
-                </div>
-                <p class="type-caption">Costo Prom. por TN (Mes)</p>
-                <p class="type-metric mt-1">${{ number_format($costoPromedioTn, 2) }}</p>
-            </x-ui.card>
-
-            {{-- Precio Venta Promedio por TN --}}
-            <x-ui.card class="p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="p-2.5 rounded-sm bg-musgo-suave text-musgo">
-                        <flux:icon.tag class="size-5" />
-                    </div>
-                </div>
-                <p class="type-caption">Precio Venta Prom. por TN (Mes)</p>
-                <p class="type-metric mt-1">${{ number_format($precioVentaPromedioTn, 2) }}</p>
-            </x-ui.card>
-
-            {{-- Mantenimientos Pendientes --}}
-            <x-ui.card class="p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="p-2.5 rounded-sm bg-resina-suave text-resina">
-                        <flux:icon.wrench class="size-5" />
-                    </div>
-                </div>
-                <p class="type-caption">Mantenimientos Pendientes</p>
-                <p class="type-metric mt-1">{{ number_format($mantenimientosPendientes) }}</p>
-            </x-ui.card>
-        </div>
+            </div>
+        </x-ui.card>
 
         {{-- Accesos Rápidos --}}
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
