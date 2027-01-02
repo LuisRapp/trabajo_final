@@ -61,19 +61,19 @@
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
                     <label class="mb-1.5 block text-xs font-semibold text-tinta">Insumo</label>
-                    <x-ui.buscador busqueda="busquedaFiltroInsumo" :texto="$busquedaFiltroInsumo"
+                    <x-ui.buscador busqueda="busquedaFiltroInsumo"
                         :resultados="$this->resultadosFiltroInsumos" modelo="filtro_insumo"
                         :etiqueta="$this->etiquetaFiltroInsumo" placeholder="Todos" limpiar />
                 </div>
                 <div>
                     <label class="mb-1.5 block text-xs font-semibold text-tinta">Proveedor</label>
-                    <x-ui.buscador busqueda="busquedaFiltroProveedor" :texto="$busquedaFiltroProveedor"
+                    <x-ui.buscador busqueda="busquedaFiltroProveedor"
                         :resultados="$this->resultadosFiltroProveedores" modelo="filtro_proveedor"
                         :etiqueta="$this->etiquetaFiltroProveedor" placeholder="Todos" limpiar />
                 </div>
                 <div>
                     <label class="mb-1.5 block text-xs font-semibold text-tinta">Orden de compra</label>
-                    <x-ui.buscador busqueda="busquedaFiltroOrden" :texto="$busquedaFiltroOrden"
+                    <x-ui.buscador busqueda="busquedaFiltroOrden"
                         :resultados="$this->resultadosFiltroOrdenes" modelo="filtro_orden"
                         :etiqueta="$this->etiquetaFiltroOrden" placeholder="Todas" limpiar />
                 </div>
@@ -271,7 +271,7 @@
                                         </button>
                                     </div>
                                 @else
-                                    <x-ui.buscador modo="input" busqueda="busquedaOrden" :texto="$busquedaOrden"
+                                    <x-ui.buscador modo="input" busqueda="busquedaOrden"
                                         :resultados="$resultadosOrdenes" accion="seleccionarOrden"
                                         placeholder="Buscar por número o proveedor..." />
                                 @endif
@@ -280,9 +280,9 @@
 
                             <div>
                                 <label class="mb-1.5 block text-xs font-semibold text-tinta">Agregar insumo <span class="text-tierra">*</span></label>
-                                <x-ui.buscador modo="input" busqueda="busquedaInsumo" :texto="$busquedaInsumo"
+                                <x-ui.buscador modo="input" busqueda="busquedaInsumo"
                                     :resultados="$resultadosInsumos" accion="agregarInsumo"
-                                    placeholder="Escribí para buscar..." />
+                                    placeholder="Buscar..." />
                             </div>
 
                             <div>

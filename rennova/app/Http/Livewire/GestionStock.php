@@ -467,7 +467,6 @@ class GestionStock extends Component
             'resultadosOrdenes' => $resultadosOrdenes,
             'ordenSeleccionadaEntrada' => $ordenSeleccionadaEntrada,
             'proveedores' => $this->proveedores,
-            'ordenesCompra' => $this->ordenes,
             'ordenesAbiertas' => $ordenesAbiertas,
             'insumosOrden' => $insumosOrden,
             'estadisticas' => $estadisticas,
