@@ -60,32 +60,19 @@
         <div class="space-y-3 p-4">
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
-                    <label for="filtro_insumo" class="mb-1.5 block text-xs font-semibold text-tinta">Insumo</label>
-                    <select id="filtro_insumo" class="form-input" wire:model.live="filtro_insumo">
-                        <option value="">Todos</option>
-                        @foreach ($insumos as $insumo)
-                            <option value="{{ $insumo->id_insumo }}" wire:key="option-{{ $insumo->id_insumo }}">{{ $insumo->nombre }}</option>
-                        @endforeach
-                    </select>
+                    <label class="mb-1.5 block text-xs font-semibold text-tinta">Insumo</label>
+                    <x-ui.combobox modelo="filtro_insumo" :opciones="$this->opcionesFiltroInsumos"
+                        :seleccion="$filtro_insumo" placeholder="Todos" />
                 </div>
                 <div>
-                    <label for="filtro_proveedor" class="mb-1.5 block text-xs font-semibold text-tinta">Proveedor</label>
-                    <select id="filtro_proveedor" class="form-input" wire:model.live="filtro_proveedor">
-                        <option value="">Todos</option>
-                        @foreach ($proveedores as $proveedor)
-                            <option value="{{ $proveedor->id_proveedor }}" wire:key="option-{{ $proveedor->id_proveedor }}">{{ $proveedor->razon_social }}</option>
-                        @endforeach
-                    </select>
+                    <label class="mb-1.5 block text-xs font-semibold text-tinta">Proveedor</label>
+                    <x-ui.combobox modelo="filtro_proveedor" :opciones="$this->opcionesFiltroProveedores"
+                        :seleccion="$filtro_proveedor" placeholder="Todos" />
                 </div>
                 <div>
-                    <label for="filtro_orden" class="mb-1.5 block text-xs font-semibold text-tinta">Orden de compra</label>
-                    <select id="filtro_orden" class="form-input" wire:model.live="filtro_orden">
-                        <option value="">Todas</option>
-                        <option value="sin">Sin orden de compra</option>
-                        @foreach ($ordenesCompra as $orden)
-                            <option value="{{ $orden->id }}" wire:key="orden-{{ $orden->id }}">{{ $orden->numero }}</option>
-                        @endforeach
-                    </select>
+                    <label class="mb-1.5 block text-xs font-semibold text-tinta">Orden de compra</label>
+                    <x-ui.combobox modelo="filtro_orden" :opciones="$this->opcionesFiltroOrdenes"
+                        :seleccion="$filtro_orden" placeholder="Todas" />
                 </div>
                 <div>
                     <label for="filtro_tipo" class="mb-1.5 block text-xs font-semibold text-tinta">Tipo</label>

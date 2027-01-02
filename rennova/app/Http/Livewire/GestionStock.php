@@ -270,6 +270,53 @@ class GestionStock extends Component
             ->get(['id', 'numero']);
     }
 
+    /**
+     * Opciones del filtro de insumos (combobox con búsqueda).
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public function getOpcionesFiltroInsumosProperty(): array
+    {
+        return $this->insumos
+            ->map(fn (Insumo $insumo) => ['value' => (string) $insumo->id_insumo, 'label' => $insumo->nombre])
+            ->prepend(['value' => '', 'label' => 'Todos'])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Opciones del filtro de proveedores (combobox con búsqueda).
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public function getOpcionesFiltroProveedoresProperty(): array
+    {
+        return $this->proveedores
+            ->map(fn (Proveedor $proveedor) => ['value' => (string) $proveedor->id_proveedor, 'label' => $proveedor->razon_social])
+            ->prepend(['value' => '', 'label' => 'Todos'])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Órdenes que tienen movimientos de stock: son las únicas que el filtro
+     * puede encontrar. Con muchas órdenes cargadas, listar todas no sirve.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public function getOpcionesFiltroOrdenesProperty(): array
+    {
+        return \App\Models\OrdenCompra::query()
+            ->whereHas('movimientos')
+            ->orderByDesc('id')
+            ->get(['id', 'numero'])
+            ->map(fn (\App\Models\OrdenCompra $orden) => ['value' => (string) $orden->id, 'label' => $orden->numero])
+            ->prepend(['value' => 'sin', 'label' => 'Sin orden de compra'])
+            ->prepend(['value' => '', 'label' => 'Todas'])
+            ->values()
+            ->all();
+    }
+
     public function render()
     {
         $lotes = $this->obtenerLotes();

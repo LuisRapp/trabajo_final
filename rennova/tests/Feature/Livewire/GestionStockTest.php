@@ -550,6 +550,27 @@ class GestionStockTest extends TestCase
         $this->assertNull($lotes->first()->orden_numero);
     }
 
+    public function test_el_filtro_de_ordenes_solo_ofrece_las_que_tienen_movimientos(): void
+    {
+        $insumo = Insumo::factory()->create(['nombre' => 'Aceite de cadena']);
+
+        $conMovimientos = OrdenCompra::create(['origen_tipo' => 'manual', 'fecha_envio' => now()]);
+        $conMovimientos->update(['numero' => 'OC-000111']);
+
+        $sinMovimientos = OrdenCompra::create(['origen_tipo' => 'manual', 'fecha_envio' => now()]);
+        $sinMovimientos->update(['numero' => 'OC-000222']);
+
+        \App\Services\InventarioService::registrarEntrada($insumo->id_insumo, 5, 10, ['id_orden_compra' => $conMovimientos->id]);
+
+        $component = Livewire::actingAs($this->usuario)->test(GestionStock::class);
+
+        $valores = collect($component->instance()->opcionesFiltroOrdenes)->pluck('value')->all();
+
+        $this->assertContains((string) $conMovimientos->id, $valores);
+        $this->assertNotContains((string) $sinMovimientos->id, $valores);
+        $this->assertContains('sin', $valores);
+    }
+
     public function test_la_pestana_de_ordenes_muestra_las_ordenes(): void
     {
         $orden = OrdenCompra::create(['origen_tipo' => 'manual', 'fecha_envio' => now()]);
