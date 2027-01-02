@@ -251,8 +251,6 @@ class GestionStock extends Component
     public function mount()
     {
         $this->fecha_compra = now()->format('Y-m-d');
-        $this->filtro_fecha_inicio = now()->subMonths(1)->format('Y-m-d');
-        $this->filtro_fecha_fin = now()->format('Y-m-d');
     }
 
     public function getInsumosProperty()
@@ -668,8 +666,8 @@ class GestionStock extends Component
         $this->filtro_tipo = '';
         $this->filtro_estado = 'disponibles';
         $this->filtro_orden = '';
-        $this->filtro_fecha_inicio = now()->subMonths(1)->format('Y-m-d');
-        $this->filtro_fecha_fin = now()->format('Y-m-d');
+        $this->filtro_fecha_inicio = '';
+        $this->filtro_fecha_fin = '';
         $this->resetPage();
     }
 

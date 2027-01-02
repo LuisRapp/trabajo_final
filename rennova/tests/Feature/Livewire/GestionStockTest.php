@@ -132,7 +132,25 @@ class GestionStockTest extends TestCase
             ->assertStatus(200);
     }
 
-    public function test_mount_setea_fechas_por_defecto(): void
+    public function test_por_defecto_muestra_lotes_de_meses_anteriores_y_el_filtro_de_insumo_los_encuentra(): void
+    {
+        $insumo = Insumo::factory()->create(['nombre' => 'Hidro 98']);
+        LoteInventario::factory()->create([
+            'id_insumo' => $insumo->id_insumo,
+            'fecha_compra' => now()->subMonths(2)->format('Y-m-d'),
+        ]);
+
+        $component = Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class);
+
+        $this->assertCount(1, $component->viewData('lotes'));
+
+        $component->set('filtro_insumo', (string) $insumo->id_insumo);
+
+        $this->assertCount(1, $component->viewData('lotes'));
+    }
+
+    public function test_mount_setea_fecha_de_compra_y_no_filtra_por_periodo(): void
     {
         $component = Livewire::actingAs($this->usuario)
             ->test(GestionStock::class);
@@ -141,14 +159,9 @@ class GestionStockTest extends TestCase
             now()->format('Y-m-d'),
             $component->get('fecha_compra')
         );
-        $this->assertEquals(
-            now()->subMonths(1)->format('Y-m-d'),
-            $component->get('filtro_fecha_inicio')
-        );
-        $this->assertEquals(
-            now()->format('Y-m-d'),
-            $component->get('filtro_fecha_fin')
-        );
+        // El período arranca vacío: por defecto la tabla muestra todo el stock.
+        $this->assertSame('', $component->get('filtro_fecha_inicio'));
+        $this->assertSame('', $component->get('filtro_fecha_fin'));
     }
 
     // =========================================================================
