@@ -2,6 +2,7 @@
 @import "../../vendor/livewire/flux/dist/flux.css";
 
 @source '../views';
+@source '../js';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
@@ -410,6 +411,35 @@
     .form-input optgroup {
         background-color: var(--color-blanco);
         color: var(--color-tinta);
+    }
+
+    /* ── Select mejorado ────────────────────────────── */
+    /* Reemplaza el desplegable nativo del navegador (select-mejorado.js). */
+    .select-mejorado-panel {
+        @apply fixed z-[3000] overflow-hidden rounded-sm border border-arena bg-white shadow-xl;
+    }
+
+    .select-mejorado-lista {
+        @apply max-h-60 overflow-y-auto p-1;
+    }
+
+    .select-mejorado-opcion {
+        @apply flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-tinta transition-colors;
+    }
+
+    .select-mejorado-opcion:hover:not(:disabled) {
+        background-color: var(--color-corteza-suave);
+    }
+
+    .select-mejorado-opcion[aria-selected="true"] {
+        background-color: var(--color-pino-suave);
+        color: var(--color-pino);
+        font-weight: 500;
+    }
+
+    .select-mejorado-opcion:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
     }
 
     .form-input::placeholder {
