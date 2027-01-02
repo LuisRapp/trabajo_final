@@ -28,7 +28,7 @@
                 $wire.set('{{ $modelo }}', valor);
                 $wire.set('{{ $busqueda }}', '');
             @endif
-            abierto = false;
+            this.abierto = false;
         },
         quitar() {
             @if ($accion)
