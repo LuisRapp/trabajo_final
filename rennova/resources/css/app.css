@@ -399,6 +399,17 @@
         @apply w-full rounded-sm border px-3 py-2 text-sm outline-hidden transition-all;
         border-color: var(--color-arena);
         color: var(--color-tinta);
+        /* El preflight de Tailwind deja los controles con fondo transparente:
+           el desplegable nativo de <select> hereda ese fondo y se ve roto
+           (opciones transparentes sobre la página). Fondo y esquema explícitos. */
+        background-color: var(--color-blanco);
+        color-scheme: light;
+    }
+
+    .form-input option,
+    .form-input optgroup {
+        background-color: var(--color-blanco);
+        color: var(--color-tinta);
     }
 
     .form-input::placeholder {
