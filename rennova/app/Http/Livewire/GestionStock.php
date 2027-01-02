@@ -70,6 +70,12 @@ class GestionStock extends Component
 
     public $filtro_proveedor = '';
 
+    public $busquedaFiltroInsumo = '';
+
+    public $busquedaFiltroProveedor = '';
+
+    public $busquedaFiltroOrden = '';
+
     public $filtro_fecha_inicio = '';
 
     public $filtro_fecha_fin = '';
@@ -271,50 +277,145 @@ class GestionStock extends Component
     }
 
     /**
-     * Opciones del filtro de insumos (combobox con búsqueda).
+     * Resultados del buscador de insumos de los filtros.
      *
+     * @return array<int, array{value: string, label: string, detalle: string}>
+     */
+    public function getResultadosFiltroInsumosProperty(): array
+    {
+        return $this->buscarInsumosPorTexto($this->busquedaFiltroInsumo);
+    }
+
+    /**
      * @return array<int, array{value: string, label: string}>
      */
-    public function getOpcionesFiltroInsumosProperty(): array
+    public function getResultadosFiltroProveedoresProperty(): array
     {
-        return $this->insumos
-            ->map(fn (Insumo $insumo) => ['value' => (string) $insumo->id_insumo, 'label' => $insumo->nombre])
-            ->prepend(['value' => '', 'label' => 'Todos'])
+        $texto = trim((string) $this->busquedaFiltroProveedor);
+
+        if (mb_strlen($texto) < 2) {
+            return [];
+        }
+
+        $normalizado = $this->normalizarBusqueda($texto);
+
+        return Proveedor::query()
+            ->orderBy('razon_social')
+            ->get(['id_proveedor', 'razon_social'])
+            ->filter(fn (Proveedor $proveedor) => str_contains($this->normalizarBusqueda($proveedor->razon_social), $normalizado))
+            ->take(8)
+            ->map(fn (Proveedor $proveedor) => [
+                'value' => (string) $proveedor->id_proveedor,
+                'label' => $proveedor->razon_social,
+            ])
             ->values()
             ->all();
     }
 
     /**
-     * Opciones del filtro de proveedores (combobox con búsqueda).
-     *
-     * @return array<int, array{value: string, label: string}>
+     * @return array<int, array{value: string, label: string, detalle: string}>
      */
-    public function getOpcionesFiltroProveedoresProperty(): array
+    public function getResultadosFiltroOrdenesProperty(): array
     {
-        return $this->proveedores
-            ->map(fn (Proveedor $proveedor) => ['value' => (string) $proveedor->id_proveedor, 'label' => $proveedor->razon_social])
-            ->prepend(['value' => '', 'label' => 'Todos'])
+        return $this->buscarOrdenesPorTexto(trim((string) $this->busquedaFiltroOrden), soloConMovimientos: true)
+            ->map(fn (\App\Models\OrdenCompra $orden) => [
+                'value' => (string) $orden->id,
+                'label' => $orden->numero,
+                'detalle' => $orden->proveedor->razon_social ?? 'sin proveedor',
+            ])
+            ->all();
+    }
+
+    public function getEtiquetaFiltroInsumoProperty(): string
+    {
+        return $this->filtro_insumo
+            ? (string) ($this->insumos->firstWhere('id_insumo', (int) $this->filtro_insumo)?->nombre ?? '')
+            : '';
+    }
+
+    public function getEtiquetaFiltroProveedorProperty(): string
+    {
+        return $this->filtro_proveedor
+            ? (string) ($this->proveedores->firstWhere('id_proveedor', (int) $this->filtro_proveedor)?->razon_social ?? '')
+            : '';
+    }
+
+    public function getEtiquetaFiltroOrdenProperty(): string
+    {
+        if ($this->filtro_orden === 'sin') {
+            return 'Sin orden de compra';
+        }
+
+        if (! $this->filtro_orden) {
+            return '';
+        }
+
+        return (string) (\App\Models\OrdenCompra::query()->whereKey((int) $this->filtro_orden)->value('numero') ?? '');
+    }
+
+    /**
+     * Insumos que coinciden por nombre (ignora mayúsculas y acentos).
+     *
+     * @param  \Illuminate\Support\Collection<int, Insumo>|null  $catalogo
+     * @return array<int, array{value: string, label: string, detalle: string}>
+     */
+    private function buscarInsumosPorTexto(?string $texto, $catalogo = null): array
+    {
+        $texto = trim((string) $texto);
+
+        if (mb_strlen($texto) < 2) {
+            return [];
+        }
+
+        $normalizado = $this->normalizarBusqueda($texto);
+
+        return ($catalogo ?? $this->insumos)
+            ->filter(fn (Insumo $insumo) => str_contains($this->normalizarBusqueda($insumo->nombre), $normalizado))
+            ->take(8)
+            ->map(fn (Insumo $insumo) => [
+                'value' => (string) $insumo->id_insumo,
+                'label' => $insumo->nombre,
+                'detalle' => 'stock: '.number_format((float) ($insumo->stock ?? 0), 2, ',', '.'),
+            ])
             ->values()
             ->all();
     }
 
     /**
-     * Órdenes que tienen movimientos de stock: son las únicas que el filtro
-     * puede encontrar. Con muchas órdenes cargadas, listar todas no sirve.
+     * Órdenes que coinciden por número o proveedor, buscadas en la base
+     * (no se cargan todas: el catálogo crece con los años).
      *
-     * @return array<int, array{value: string, label: string}>
+     * @return \Illuminate\Support\Collection<int, \App\Models\OrdenCompra>
      */
-    public function getOpcionesFiltroOrdenesProperty(): array
+    private function buscarOrdenesPorTexto(string $texto, bool $soloConMovimientos = false, bool $soloAbiertas = false)
     {
-        return \App\Models\OrdenCompra::query()
-            ->whereHas('movimientos')
-            ->orderByDesc('id')
-            ->get(['id', 'numero'])
-            ->map(fn (\App\Models\OrdenCompra $orden) => ['value' => (string) $orden->id, 'label' => $orden->numero])
-            ->prepend(['value' => 'sin', 'label' => 'Sin orden de compra'])
-            ->prepend(['value' => '', 'label' => 'Todas'])
-            ->values()
-            ->all();
+        if (mb_strlen($texto) < 2) {
+            return collect();
+        }
+
+        $consulta = \App\Models\OrdenCompra::query()
+            ->with('proveedor')
+            ->where(function ($query) use ($texto) {
+                $query->whereLike('numero', '%'.$texto.'%', caseSensitive: false)
+                    ->orWhereHas('proveedor', fn ($proveedor) => $proveedor->whereLike('razon_social', '%'.$texto.'%', caseSensitive: false));
+            })
+            ->orderByDesc('id');
+
+        if ($soloConMovimientos) {
+            $consulta->whereHas('movimientos');
+        }
+
+        if ($soloAbiertas) {
+            $consulta->whereNull('fecha_cierre')->with(['items', 'movimientos']);
+
+            return $consulta->limit(20)
+                ->get()
+                ->reject(fn (\App\Models\OrdenCompra $orden) => $orden->estaCerrada())
+                ->take(8)
+                ->values();
+        }
+
+        return $consulta->limit(8)->get()->values();
     }
 
     public function render()
@@ -339,18 +440,15 @@ class GestionStock extends Component
                 ->values();
         }
 
-        // Buscador de órdenes: solo las que siguen abiertas.
+        // Buscador de órdenes del modal: solo las abiertas, buscadas en la base.
         $resultadosOrdenes = collect();
         if (mb_strlen(trim($this->busquedaOrden)) >= 2) {
-            $texto = $this->normalizarBusqueda($this->busquedaOrden);
-
-            $resultadosOrdenes = $ordenesAbiertas
-                ->filter(function (\App\Models\OrdenCompra $orden) use ($texto) {
-                    return str_contains($this->normalizarBusqueda((string) $orden->numero), $texto)
-                        || str_contains($this->normalizarBusqueda($orden->proveedor->nombre ?? ''), $texto);
-                })
-                ->take(8)
-                ->values();
+            $resultadosOrdenes = $this->buscarOrdenesPorTexto(trim($this->busquedaOrden), soloAbiertas: true)
+                ->map(fn (\App\Models\OrdenCompra $orden) => [
+                    'value' => (string) $orden->id,
+                    'label' => $orden->numero,
+                    'detalle' => $orden->proveedor->razon_social ?? 'sin proveedor',
+                ]);
         }
 
         $ordenSeleccionadaEntrada = $this->id_orden_compra
@@ -358,18 +456,8 @@ class GestionStock extends Component
                 ?? \App\Models\OrdenCompra::with('proveedor')->find($this->id_orden_compra)
             : null;
 
-        // Buscador de insumos para agregar a la entrada.
-        $candidatos = $insumosOrden ?? $this->insumos;
-        $resultadosInsumos = collect();
-
-        if (mb_strlen(trim($this->busquedaInsumo)) >= 2) {
-            $texto = $this->normalizarBusqueda($this->busquedaInsumo);
-
-            $resultadosInsumos = $candidatos
-                ->filter(fn ($insumo) => str_contains($this->normalizarBusqueda($insumo->nombre), $texto))
-                ->take(8)
-                ->values();
-        }
+        // Buscador de insumos del modal: catálogo acotado a la orden si hay una.
+        $resultadosInsumos = collect($this->buscarInsumosPorTexto($this->busquedaInsumo, $insumosOrden));
 
         return view('livewire.gestion-stock', [
             'lotes' => $lotes,

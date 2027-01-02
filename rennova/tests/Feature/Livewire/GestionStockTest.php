@@ -550,7 +550,7 @@ class GestionStockTest extends TestCase
         $this->assertNull($lotes->first()->orden_numero);
     }
 
-    public function test_el_filtro_de_ordenes_solo_ofrece_las_que_tienen_movimientos(): void
+    public function test_el_filtro_de_ordenes_busca_en_la_base_y_solo_devuelve_las_que_tienen_movimientos(): void
     {
         $insumo = Insumo::factory()->create(['nombre' => 'Aceite de cadena']);
 
@@ -562,13 +562,29 @@ class GestionStockTest extends TestCase
 
         \App\Services\InventarioService::registrarEntrada($insumo->id_insumo, 5, 10, ['id_orden_compra' => $conMovimientos->id]);
 
-        $component = Livewire::actingAs($this->usuario)->test(GestionStock::class);
+        $component = Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->set('busquedaFiltroOrden', 'oc-000');
 
-        $valores = collect($component->instance()->opcionesFiltroOrdenes)->pluck('value')->all();
+        $valores = collect($component->instance()->resultadosFiltroOrdenes)->pluck('value')->all();
 
         $this->assertContains((string) $conMovimientos->id, $valores);
         $this->assertNotContains((string) $sinMovimientos->id, $valores);
-        $this->assertContains('sin', $valores);
+    }
+
+    public function test_el_filtro_de_insumos_busca_al_escribir_y_no_lista_todo_el_catalogo(): void
+    {
+        Insumo::factory()->create(['nombre' => 'Aceite de cadena']);
+        Insumo::factory()->create(['nombre' => 'Hidrógeno']);
+        Insumo::factory()->create(['nombre' => 'Lima']);
+
+        $component = Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class)
+            ->set('busquedaFiltroInsumo', 'hidro');
+
+        $etiquetas = collect($component->instance()->resultadosFiltroInsumos)->pluck('label')->all();
+
+        $this->assertSame(['Hidrógeno'], $etiquetas);
     }
 
     public function test_la_pestana_de_ordenes_muestra_las_ordenes(): void

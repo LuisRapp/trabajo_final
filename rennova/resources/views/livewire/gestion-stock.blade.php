@@ -61,18 +61,21 @@
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
                     <label class="mb-1.5 block text-xs font-semibold text-tinta">Insumo</label>
-                    <x-ui.combobox modelo="filtro_insumo" :opciones="$this->opcionesFiltroInsumos"
-                        :seleccion="$filtro_insumo" placeholder="Todos" />
+                    <x-ui.buscador busqueda="busquedaFiltroInsumo" :texto="$busquedaFiltroInsumo"
+                        :resultados="$this->resultadosFiltroInsumos" modelo="filtro_insumo"
+                        :etiqueta="$this->etiquetaFiltroInsumo" placeholder="Todos" limpiar />
                 </div>
                 <div>
                     <label class="mb-1.5 block text-xs font-semibold text-tinta">Proveedor</label>
-                    <x-ui.combobox modelo="filtro_proveedor" :opciones="$this->opcionesFiltroProveedores"
-                        :seleccion="$filtro_proveedor" placeholder="Todos" />
+                    <x-ui.buscador busqueda="busquedaFiltroProveedor" :texto="$busquedaFiltroProveedor"
+                        :resultados="$this->resultadosFiltroProveedores" modelo="filtro_proveedor"
+                        :etiqueta="$this->etiquetaFiltroProveedor" placeholder="Todos" limpiar />
                 </div>
                 <div>
                     <label class="mb-1.5 block text-xs font-semibold text-tinta">Orden de compra</label>
-                    <x-ui.combobox modelo="filtro_orden" :opciones="$this->opcionesFiltroOrdenes"
-                        :seleccion="$filtro_orden" placeholder="Todas" />
+                    <x-ui.buscador busqueda="busquedaFiltroOrden" :texto="$busquedaFiltroOrden"
+                        :resultados="$this->resultadosFiltroOrdenes" modelo="filtro_orden"
+                        :etiqueta="$this->etiquetaFiltroOrden" placeholder="Todas" limpiar />
                 </div>
                 <div>
                     <label for="filtro_tipo" class="mb-1.5 block text-xs font-semibold text-tinta">Tipo</label>
@@ -261,59 +264,25 @@
                                     <div class="flex items-center justify-between rounded-sm border border-pino/30 bg-pino-suave px-3 py-2">
                                         <span class="text-sm text-tinta">
                                             <strong>{{ $ordenSeleccionadaEntrada->numero }}</strong>
-                                            · {{ $ordenSeleccionadaEntrada->proveedor->nombre ?? 'sin proveedor' }}
+                                            · {{ $ordenSeleccionadaEntrada->proveedor->razon_social ?? 'sin proveedor' }}
                                         </span>
                                         <button type="button" class="text-xs text-tierra" wire:click="quitarOrden" title="Quitar orden">
                                             ✕
                                         </button>
                                     </div>
                                 @else
-                                    <div class="relative">
-                                        <input autocomplete="off" type="text" class="form-input"
-                                            placeholder="Buscar por número o proveedor..."
-                                            wire:model.live.debounce.300ms="busquedaOrden">
-
-                                        @if ($resultadosOrdenes->isNotEmpty() || mb_strlen(trim($busquedaOrden)) >= 2)
-                                            <div class="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-sm border border-arena bg-white shadow-lg">
-                                                @forelse ($resultadosOrdenes as $orden)
-                                                    <button type="button" wire:key="buscar-orden-{{ $orden->id }}"
-                                                        class="block w-full border-b border-arena px-3 py-2 text-left text-sm last:border-0 hover:bg-corteza-suave"
-                                                        wire:click="seleccionarOrden({{ $orden->id }})">
-                                                        {{ $orden->numero }}
-                                                        <span class="text-xs text-tinta-suave">· {{ $orden->proveedor->nombre ?? 'sin proveedor' }}</span>
-                                                    </button>
-                                                @empty
-                                                    <p class="px-3 py-2 text-xs text-tinta-suave">Sin coincidencias.</p>
-                                                @endforelse
-                                            </div>
-                                        @endif
-                                    </div>
+                                    <x-ui.buscador modo="input" busqueda="busquedaOrden" :texto="$busquedaOrden"
+                                        :resultados="$resultadosOrdenes" accion="seleccionarOrden"
+                                        placeholder="Buscar por número o proveedor..." />
                                 @endif
                                 @error('id_orden_compra') <p class="mt-1 text-xs text-tierra">{{ $message }}</p> @enderror
                             </div>
 
                             <div>
                                 <label class="mb-1.5 block text-xs font-semibold text-tinta">Agregar insumo <span class="text-tierra">*</span></label>
-                                <div class="relative">
-                                    <input autocomplete="off" type="text" class="form-input"
-                                        placeholder="Escribí para buscar..."
-                                        wire:model.live.debounce.300ms="busquedaInsumo">
-
-                                    @if ($resultadosInsumos->isNotEmpty() || mb_strlen(trim($busquedaInsumo)) >= 2)
-                                        <div class="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-sm border border-arena bg-white shadow-lg">
-                                            @forelse ($resultadosInsumos as $insumo)
-                                                <button type="button" wire:key="buscar-{{ $insumo->id_insumo }}"
-                                                    class="block w-full border-b border-arena px-3 py-2 text-left text-sm last:border-0 hover:bg-corteza-suave"
-                                                    wire:click="agregarInsumo({{ $insumo->id_insumo }})">
-                                                    {{ $insumo->nombre }}
-                                                    <span class="text-xs text-tinta-suave">(stock: {{ number_format((float) ($insumo->stock ?? 0), 2, ',', '.') }})</span>
-                                                </button>
-                                            @empty
-                                                <p class="px-3 py-2 text-xs text-tinta-suave">Sin coincidencias.</p>
-                                            @endforelse
-                                        </div>
-                                    @endif
-                                </div>
+                                <x-ui.buscador modo="input" busqueda="busquedaInsumo" :texto="$busquedaInsumo"
+                                    :resultados="$resultadosInsumos" accion="agregarInsumo"
+                                    placeholder="Escribí para buscar..." />
                             </div>
 
                             <div>
