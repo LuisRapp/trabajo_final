@@ -209,8 +209,8 @@
                             @endif
                         </x-ui.alert>
                     @else
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                            <x-ui.card class="p-4">
+                        <div class="mb-4 grid grid-cols-1 gap-4 border-b border-arena pb-4 md:grid-cols-2">
+                            <div>
                                 <div class="flex justify-between">
                                     <div>
                                         <div class="font-semibold text-tinta">Propuesta #{{ $selectedProposal->id_allocation_proposal }}</div>
@@ -236,10 +236,10 @@
                                     <div>Especie: <strong class="text-tinta">{{ $selectedProposal->especie ?? 'N/A' }}</strong></div>
                                     <div>Superficie: <strong class="text-tinta">{{ $selectedProposal->superficie_ha ?? 'N/A' }}</strong> ha</div>
                                 </div>
-                            </x-ui.card>
+                            </div>
 
-                            <x-ui.card class="p-4">
-                                <div class="font-semibold text-tinta mb-2">Qué se propone</div>
+                            <div class="md:border-l md:border-arena md:pl-6">
+                                <p class="type-caption mb-2">Qué se propone</p>
 
                                 @php
                                     $cuadrilla = $selectedProposal->meta['cuadrilla'] ?? null;
@@ -295,7 +295,7 @@
                                         {{ $fmt($selectedProposal->estimated_machine_days ?? 0) }} máquina-día en total.
                                     </p>
                                 @endif
-                            </x-ui.card>
+                            </div>
                         </div>
 
                         @if (! empty($selectedProposal->meta['orden_compra']['numero']))
@@ -315,16 +315,15 @@
                             </x-ui.alert>
                         @endif
 
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <x-ui.card class="overflow-hidden border-arena">
-                                <div class="bg-tinta text-blanco px-6 py-4 flex justify-between items-center">
-                                    <strong class="flex items-center gap-2">
-                                        <flux:icon.users class="size-5" />
+                        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                            <div>
+                                <div class="mb-2 flex items-center justify-between gap-2">
+                                    <h3 class="type-caption flex items-center gap-1.5">
+                                        <flux:icon.users class="size-4" />
                                         Empleados sugeridos
-                                    </strong>
-                                    <x-ui.badge variant="neutral" class="bg-blanco/20 text-blanco">{{ $selectedProposal->proposedEmployees->count() }}</x-ui.badge>
+                                    </h3>
+                                    <x-ui.badge variant="neutral">{{ $selectedProposal->proposedEmployees->count() }}</x-ui.badge>
                                 </div>
-                                <div class="p-6">
                                     @if($selectedProposal->proposedEmployees->isEmpty())
                                         <div class="text-tinta-suave text-sm">Sin sugerencias (falta histórico/pivotes).</div>
                                     @else
@@ -356,18 +355,16 @@
                                             @endforeach
                                         </div>
                                     @endif
-                                </div>
-                            </x-ui.card>
+                            </div>
 
-                            <x-ui.card class="overflow-hidden border-pino/30">
-                                <div class="bg-pino text-blanco px-6 py-4 flex justify-between items-center">
-                                    <strong class="flex items-center gap-2">
-                                        <flux:icon.truck class="size-5" />
+                            <div class="md:border-l md:border-arena md:pl-6">
+                                <div class="mb-2 flex items-center justify-between gap-2">
+                                    <h3 class="type-caption flex items-center gap-1.5">
+                                        <flux:icon.truck class="size-4" />
                                         Maquinarias sugeridas
-                                    </strong>
-                                    <x-ui.badge variant="neutral" class="bg-blanco/20 text-blanco">{{ $selectedProposal->proposedMaquinarias->count() }}</x-ui.badge>
+                                    </h3>
+                                    <x-ui.badge variant="neutral">{{ $selectedProposal->proposedMaquinarias->count() }}</x-ui.badge>
                                 </div>
-                                <div class="p-6">
                                     @if($selectedProposal->proposedMaquinarias->isEmpty())
                                         <div class="text-tinta-suave text-sm">Sin sugerencias (falta histórico/pivotes).</div>
                                     @else
@@ -390,18 +387,16 @@
                                             @endforeach
                                         </div>
                                     @endif
-                                </div>
-                            </x-ui.card>
+                            </div>
 
-                            <x-ui.card class="overflow-hidden border-musgo/30">
-                                <div class="bg-musgo text-blanco px-6 py-4 flex justify-between items-center">
-                                    <strong class="flex items-center gap-2">
-                                        <flux:icon.cube class="size-5" />
+                            <div class="md:border-l md:border-arena md:pl-6">
+                                <div class="mb-2 flex items-center justify-between gap-2">
+                                    <h3 class="type-caption flex items-center gap-1.5">
+                                        <flux:icon.cube class="size-4" />
                                         Insumos (semana 1)
-                                    </strong>
-                                    <x-ui.badge variant="neutral" class="bg-blanco/20 text-blanco">{{ $selectedProposal->proposedInsumos->count() }}</x-ui.badge>
+                                    </h3>
+                                    <x-ui.badge variant="neutral">{{ $selectedProposal->proposedInsumos->count() }}</x-ui.badge>
                                 </div>
-                                <div class="p-6">
                                     <p class="mb-3 text-xs text-tinta-suave">
                                         Los insumos con más salidas en los últimos 24 meses. Marcá los que
                                         necesita este lote: solo los tildados entran en la orden de compra.
@@ -456,8 +451,7 @@
                                             @endcanany
                                         @endif
                                     @endif
-                                </div>
-                            </x-ui.card>
+                            </div>
                         </div>
 
                         @php
