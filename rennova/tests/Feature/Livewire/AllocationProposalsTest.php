@@ -19,6 +19,17 @@ beforeEach(function () {
     $this->usuario = usuarioConPermisos(['crear-propuestas-asignacion', 'editar-propuestas-asignacion']);
 });
 
+test('la ruta de propuestas con lote abre las sugerencias acotadas a ese lote', function () {
+    $lote = Lote::factory()->activo()->create();
+    $usuario = usuarioConPermisos(['ver-propuestas-asignacion']);
+
+    $this->actingAs($usuario)
+        ->get(route('propuestas-asignacion.index', ['lote' => $lote->id_lote]))
+        ->assertOk()
+        ->assertSee('Sugerencias de asignación')
+        ->assertSee('Lote #'.$lote->id_lote);
+});
+
 // =========================================================================
 // generarAhora()
 // =========================================================================

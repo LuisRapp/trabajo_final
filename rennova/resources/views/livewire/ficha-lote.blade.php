@@ -171,7 +171,12 @@
                                 <ul class="space-y-1">
                                     @foreach ($empleados as $empleado)
                                         <li wire:key="empleado-{{ $empleado->id_empleado }}" class="flex items-center justify-between gap-2 rounded-sm border border-arena px-3 py-1.5">
-                                            <span class="text-sm text-tinta">{{ $empleado->apellido }}, {{ $empleado->nombre }}</span>
+                                            <span class="flex items-center gap-2 text-sm text-tinta">
+                                                {{ $empleado->apellido }}, {{ $empleado->nombre }}
+                                                @if ($empleado->pivot->es_encargado ?? false)
+                                                    <x-ui.badge variant="warning">Encargado</x-ui.badge>
+                                                @endif
+                                            </span>
                                             <span class="text-xs text-tinta-suave">{{ $empleado->rolLaboral?->nombre ?? 'Sin rol' }}</span>
                                         </li>
                                     @endforeach

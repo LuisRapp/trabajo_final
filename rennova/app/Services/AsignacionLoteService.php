@@ -332,9 +332,9 @@ class AsignacionLoteService
      */
     public function obtenerHistorial(): \Illuminate\Database\Eloquent\Collection
     {
-        return Lote::with(['empleados' => function ($q) {
-            $q->select('empleados.id_empleado', 'apellido', 'nombre');
-        }, 'maquinarias' => function ($q) {
+        // Sin select() sobre empleados: el select explícito descarta las
+        // columnas del pivote (es_encargado) y el historial pierde al encargado.
+        return Lote::with(['empleados', 'maquinarias' => function ($q) {
             $q->select('maquinarias.id_maquinaria', 'modelo');
         }])
             ->has('empleados')

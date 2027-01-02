@@ -70,6 +70,18 @@ test('un lote cerrado no ofrece acciones de escritura', function () {
         ->assertDontSee('Planificar tareas');
 });
 
+test('la ficha muestra quién es el encargado de la cuadrilla', function () {
+    $usuario = usuarioConPermisos(['ver-lotes', 'editar-lotes']);
+    $lote = Lote::factory()->create(['estado' => 'activo']);
+    $empleado = Empleado::factory()->create(['fecha_fin_actividades' => null]);
+
+    $lote->empleados()->attach($empleado->id_empleado, ['es_encargado' => true]);
+
+    Livewire::actingAs($usuario)
+        ->test(FichaLote::class, ['loteId' => $lote->id_lote])
+        ->assertSee('Encargado');
+});
+
 test('la ficha de un lote inexistente da 404', function () {
     $usuario = usuarioConPermisos(['ver-lotes']);
 

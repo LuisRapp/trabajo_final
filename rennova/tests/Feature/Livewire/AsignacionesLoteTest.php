@@ -354,6 +354,21 @@ class AsignacionesLoteTest extends TestCase
             ->assertDontSeeHtml('role="dialog"');
     }
 
+    public function test_nueva_asignacion_deriva_a_las_propuestas_del_lote(): void
+    {
+        $usuario = usuarioConPermisos(['crear-asignaciones-lote', 'ver-propuestas-asignacion']);
+        $lote = Lote::factory()->activo()->create();
+
+        Livewire::actingAs($usuario)
+            ->test(AsignacionesLote::class)
+            ->assertSeeHtml('href="'.route('propuestas-asignacion.index').'"')
+            ->assertDontSeeHtml('wire:click="nuevaAsignacion"');
+
+        Livewire::actingAs($usuario)
+            ->test(AsignacionesLote::class, ['loteId' => $lote->id_lote])
+            ->assertSeeHtml('href="'.e(route('propuestas-asignacion.index', ['lote' => $lote->id_lote])).'"');
+    }
+
     public function test_montar_con_lote_preselecciona_el_lote_y_el_formulario(): void
     {
         $lote = Lote::factory()->create(['estado' => 'activo']);

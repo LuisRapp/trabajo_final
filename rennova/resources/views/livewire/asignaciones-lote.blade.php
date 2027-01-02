@@ -15,10 +15,17 @@
             <x-ui.card class="overflow-hidden">
                 <x-ui.card-header title="Historial de Asignaciones por Lote" icon="list-bullet">
                     <x-slot:actions>
-                        @can('crear-asignaciones-lote')
-                            <x-ui.button variant="primary" icon="plus" wire:click="nuevaAsignacion">
+                        @can('ver-propuestas-asignacion')
+                            <x-ui.button variant="primary" icon="sparkles"
+                                href="{{ route('propuestas-asignacion.index', $loteVolverId ? ['lote' => $loteVolverId] : []) }}">
                                 Nueva Asignación
                             </x-ui.button>
+                        @else
+                            @can('crear-asignaciones-lote')
+                                <x-ui.button variant="primary" icon="plus" wire:click="nuevaAsignacion">
+                                    Nueva Asignación
+                                </x-ui.button>
+                            @endcan
                         @endcan
                     </x-slot:actions>
                 </x-ui.card-header>
@@ -68,7 +75,8 @@
                                             @if($lote->empleados->count() > 0)
                                                 <small>
                                                     @foreach($lote->empleados as $emp)
-                                                        <x-ui.badge variant="info" class="mr-1" wire:key="emp-{{ $emp->id_empleado }}">{{ $emp->apellido }}</x-ui.badge>
+                                                        @php $esEncargado = $emp->pivot->es_encargado ?? false; @endphp
+                                                        <x-ui.badge variant="{{ $esEncargado ? 'warning' : 'info' }}" class="mr-1" wire:key="emp-{{ $emp->id_empleado }}">{{ $emp->apellido.($esEncargado ? ' · Encargado' : '') }}</x-ui.badge>
                                                     @endforeach
                                                 </small>
                                                 <br><small class="text-tinta-suave">Total: {{ $lote->empleados->count() }}</small>

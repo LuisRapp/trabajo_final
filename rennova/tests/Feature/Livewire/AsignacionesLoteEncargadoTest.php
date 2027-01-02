@@ -95,6 +95,18 @@ class AsignacionesLoteEncargadoTest extends TestCase
             ->assertHasErrors(['encargado_id']);
     }
 
+    public function test_el_historial_muestra_quien_es_el_encargado(): void
+    {
+        $lote = Lote::factory()->activo()->create();
+        $empleado = Empleado::factory()->create(['fecha_fin_actividades' => null]);
+
+        $lote->empleados()->attach($empleado->id_empleado, ['es_encargado' => true]);
+
+        Livewire::actingAs($this->usuario)
+            ->test(AsignacionesLote::class)
+            ->assertSee($empleado->apellido.' · Encargado');
+    }
+
     public function test_cargar_asignaciones_carga_encargado_desde_pivot(): void
     {
         $lote = Lote::factory()->activo()->create();
