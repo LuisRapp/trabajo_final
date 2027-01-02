@@ -154,9 +154,17 @@ function mejorar(select) {
     const clases = [...select.classList];
     const deError = (clase) => /tierra/.test(clase);
 
+    // El select original es w-full por .form-input; si el markup le puso un
+    // ancho propio (w-auto, w-32...) se respeta; si no, el contenedor lo hereda.
+    const anchoPropio = clases.some((clase) => /^w-(?!full$)/.test(clase));
+
     const contenedor = document.createElement('div');
     contenedor.dataset.selectMejorado = '1';
-    contenedor.className = ['relative inline-block', ...clases.filter((c) => c !== 'form-input' && !deError(c))].join(' ');
+    contenedor.className = [
+        'relative',
+        anchoPropio ? '' : 'w-full',
+        ...clases.filter((c) => c !== 'form-input' && !deError(c)),
+    ].join(' ');
 
     select.parentNode.insertBefore(contenedor, select);
     contenedor.appendChild(select);
