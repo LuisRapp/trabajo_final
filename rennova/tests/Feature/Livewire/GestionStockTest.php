@@ -449,6 +449,45 @@ class GestionStockTest extends TestCase
         $this->assertEquals(10000, $estadisticas['valor_inventario']);
     }
 
+    public function test_los_indicadores_siguen_los_mismos_filtros_que_la_tabla(): void
+    {
+        $insumo1 = Insumo::factory()->create();
+        $insumo2 = Insumo::factory()->create();
+
+        LoteInventario::factory()->create([
+            'id_insumo' => $insumo1->id_insumo,
+            'cantidad_inicial' => 100,
+            'cantidad_disponible' => 100,
+            'precio_unitario' => 10,
+            'fecha_compra' => now()->subMonths(3)->format('Y-m-d'),
+        ]);
+        LoteInventario::factory()->create([
+            'id_insumo' => $insumo2->id_insumo,
+            'cantidad_inicial' => 50,
+            'cantidad_disponible' => 50,
+            'precio_unitario' => 10,
+            'fecha_compra' => now()->subDays(2)->format('Y-m-d'),
+        ]);
+
+        $component = Livewire::actingAs($this->usuario)
+            ->test(GestionStock::class);
+
+        $this->assertEquals(2, $component->viewData('estadisticas')['total_lotes']);
+
+        $component->set('filtro_insumo', (string) $insumo1->id_insumo);
+        $estadisticas = $component->viewData('estadisticas');
+
+        $this->assertEquals(1, $estadisticas['total_lotes']);
+        $this->assertEquals(100, $estadisticas['stock_total']);
+        $this->assertEquals(1000, $estadisticas['valor_inventario']);
+
+        $component->set('filtro_insumo', '');
+        $component->set('filtro_fecha_inicio', now()->subDays(7)->format('Y-m-d'));
+        $component->set('filtro_fecha_fin', now()->format('Y-m-d'));
+
+        $this->assertEquals(1, $component->viewData('estadisticas')['total_lotes']);
+    }
+
     public function test_lotes_proximos_a_agotar(): void
     {
         $insumo = Insumo::factory()->create();

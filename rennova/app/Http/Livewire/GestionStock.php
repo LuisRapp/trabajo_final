@@ -492,23 +492,20 @@ class GestionStock extends Component
         ];
     }
 
-    private function calcularEstadisticas()
+    /**
+     * Indicadores sobre el mismo conjunto que la tabla: aplican los mismos
+     * filtros (insumo, proveedor, tipo, orden, estado y período).
+     */
+    private function calcularEstadisticas(): array
     {
-        $query = LoteInventario::disponibles();
-
-        if ($this->filtro_insumo) {
-            $query->where('id_insumo', $this->filtro_insumo);
-        }
-
-        $lotes = $query->get();
+        $lotes = InventarioService::consultaLotesFiltrados($this->filtrosStock())
+            ->get(['cantidad_inicial', 'cantidad_disponible', 'precio_unitario', 'agotado']);
 
         return [
             'total_lotes' => $lotes->count(),
             'stock_total' => $lotes->sum('cantidad_disponible'),
-            'valor_inventario' => $lotes->sum(function ($lote) {
-                return $lote->cantidad_disponible * $lote->precio_unitario;
-            }),
-            'lotes_proximos_agotar' => $lotes->filter(fn ($l) => InventarioService::estaProximoAgotar($l))->count(),
+            'valor_inventario' => $lotes->sum(fn ($lote) => $lote->cantidad_disponible * $lote->precio_unitario),
+            'lotes_proximos_agotar' => $lotes->filter(fn ($lote) => InventarioService::estaProximoAgotar($lote))->count(),
         ];
     }
 

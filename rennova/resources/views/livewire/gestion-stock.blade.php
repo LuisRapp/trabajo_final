@@ -35,7 +35,7 @@
     <x-ui.card class="mb-4">
         <div class="grid grid-cols-2 gap-4 p-4 lg:grid-cols-4">
             <div>
-                <p class="type-caption">Lotes activos</p>
+                <p class="type-caption">Lotes</p>
                 <p class="type-metric mt-1">{{ $estadisticas['total_lotes'] }}</p>
             </div>
             <div>
