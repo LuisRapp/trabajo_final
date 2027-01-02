@@ -32,26 +32,28 @@
     @endif
 
     <!-- Indicadores -->
-    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <x-ui.card class="px-4 py-3">
-            <p class="type-caption">Lotes activos</p>
-            <p class="type-metric mt-1">{{ $estadisticas['total_lotes'] }}</p>
-        </x-ui.card>
-        <x-ui.card class="px-4 py-3">
-            <p class="type-caption">Stock total</p>
-            <p class="type-metric mt-1">{{ number_format($estadisticas['stock_total'], 2) }}</p>
-        </x-ui.card>
-        <x-ui.card class="px-4 py-3">
-            <p class="type-caption">Valor del inventario</p>
-            <p class="type-metric mt-1 text-pino">$ {{ number_format($estadisticas['valor_inventario'], 2, ',', '.') }}</p>
-        </x-ui.card>
-        <x-ui.card class="px-4 py-3">
-            <p class="type-caption">Próximos a agotar</p>
-            <p class="type-metric mt-1 {{ $estadisticas['lotes_proximos_agotar'] > 0 ? 'text-tierra' : 'text-arena-oscura' }}">
-                {{ $estadisticas['lotes_proximos_agotar'] }}
-            </p>
-        </x-ui.card>
-    </div>
+    <x-ui.card class="mb-4">
+        <div class="grid grid-cols-2 gap-4 p-4 lg:grid-cols-4">
+            <div>
+                <p class="type-caption">Lotes activos</p>
+                <p class="type-metric mt-1">{{ $estadisticas['total_lotes'] }}</p>
+            </div>
+            <div>
+                <p class="type-caption">Stock total</p>
+                <p class="type-metric mt-1">{{ number_format($estadisticas['stock_total'], 2) }}</p>
+            </div>
+            <div>
+                <p class="type-caption">Valor del inventario</p>
+                <p class="type-metric mt-1 text-pino">$ {{ number_format($estadisticas['valor_inventario'], 2, ',', '.') }}</p>
+            </div>
+            <div>
+                <p class="type-caption">Próximos a agotar</p>
+                <p class="type-metric mt-1 {{ $estadisticas['lotes_proximos_agotar'] > 0 ? 'text-tierra' : 'text-arena-oscura' }}">
+                    {{ $estadisticas['lotes_proximos_agotar'] }}
+                </p>
+            </div>
+        </div>
+    </x-ui.card>
 
     <!-- Filtros -->
     <x-ui.card class="mb-4">
@@ -132,17 +134,14 @@
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th style="width: 7%;">Lote</th>
-                            <th style="width: 17%;">Insumo</th>
-                            <th style="width: 12%;">Proveedor</th>
-                            <th style="width: 9%;">Fecha</th>
-                            <th style="width: 13%;">Tipo</th>
-                            <th style="width: 9%;">Orden</th>
-                            <th style="width: 14%;" class="text-right">Disponible</th>
-                            <th style="width: 9%;" class="text-right">Precio unit.</th>
-                            <th style="width: 10%;" class="text-right">Valor</th>
-                            <th style="width: 9%;">Estado</th>
-                            <th style="width: 4%;"></th>
+                            <th>Lote</th>
+                            <th>Insumo / Proveedor</th>
+                            <th>Fecha / Tipo</th>
+                            <th>Orden</th>
+                            <th class="text-right">Disponible</th>
+                            <th class="text-right">Precio · Valor</th>
+                            <th>Estado</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -159,13 +158,13 @@
                             @endphp
                             <tr wire:key="lote-{{ $lote->id_lote_inventario }}">
                                 <td class="font-medium text-tinta">#{{ $lote->id_lote_inventario }}</td>
-                                <td class="text-tinta">{{ $lote->insumo->nombre ?? '—' }}</td>
-                                <td class="text-tinta-suave">{{ $lote->proveedor->razon_social ?? '—' }}</td>
-                                <td class="text-tinta-suave">{{ $lote->fecha_compra->format('d/m/Y') }}</td>
                                 <td>
-                                    <x-ui.badge variant="{{ $lote->tipo_movimiento === 'compra' ? 'info' : 'neutral' }}">
-                                        {{ $tipoLabel }}
-                                    </x-ui.badge>
+                                    <span class="text-tinta">{{ $lote->insumo->nombre ?? '—' }}</span>
+                                    <span class="block text-xs text-tinta-suave">{{ $lote->proveedor->razon_social ?? '—' }}</span>
+                                </td>
+                                <td>
+                                    <span class="text-tinta-suave">{{ $lote->fecha_compra->format('d/m/Y') }}</span>
+                                    <span class="block text-xs text-tinta-suave">{{ $tipoLabel }}</span>
                                 </td>
                                 <td class="text-xs">
                                     @if ($lote->orden_numero)
@@ -174,12 +173,14 @@
                                         <span class="text-tinta-suave">sin orden</span>
                                     @endif
                                 </td>
-                                <td class="text-right {{ $proximo ? 'font-semibold text-tierra' : 'text-tinta' }}">
+                                <td class="text-right tabular-nums {{ $proximo ? 'font-semibold text-tierra' : 'text-tinta' }}">
                                     {{ number_format($lote->cantidad_disponible, 2) }}
-                                    <span class="text-xs text-arena-oscura">de {{ number_format($lote->cantidad_inicial, 2) }}</span>
+                                    <span class="block text-xs font-normal text-arena-oscura">de {{ number_format($lote->cantidad_inicial, 2) }}</span>
                                 </td>
-                                <td class="text-right text-tinta-suave">$ {{ number_format($lote->precio_unitario, 2, ',', '.') }}</td>
-                                <td class="text-right text-tinta-suave">$ {{ number_format($lote->valor_disponible, 2, ',', '.') }}</td>
+                                <td class="text-right text-tinta-suave tabular-nums">
+                                    $ {{ number_format($lote->precio_unitario, 2, ',', '.') }}
+                                    <span class="block text-xs">$ {{ number_format($lote->valor_disponible, 2, ',', '.') }}</span>
+                                </td>
                                 <td>
                                     @if ($lote->agotado)
                                         <x-ui.badge variant="neutral">Agotado</x-ui.badge>
